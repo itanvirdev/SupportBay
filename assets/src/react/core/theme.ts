@@ -79,9 +79,13 @@ export const supportBayTheme: ThemeConfig = {
 		// Modal: {
 		// 	borderRadiusLG: 8,
 		// },
-		// Menu: {
-		// 	itemBorderRadius: 6,
-		// },
+		Menu: {
+			itemColor: "rgba(0,0,0,0.88)",
+		},
+		Tabs: {
+			itemColor: "rgba(0,0,0,0.88)",
+			fontWeightStrong: 500,
+		},
 	},
 };
 
