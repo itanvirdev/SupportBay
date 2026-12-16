@@ -164,3 +164,18 @@ export interface PortalVerification {
   status: string;
   verified_at: string | null;
 }
+
+export interface PortalAccount {
+  first_name: string;
+  last_name: string;
+  display_name: string;
+  email: string;
+  avatar_url: string | null;
+  has_custom_avatar: boolean;
+}
+
+export interface ChangePasswordInput {
+  current_password: string;
+  new_password: string;
+  confirm_password: string;
+}

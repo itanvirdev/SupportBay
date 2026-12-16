@@ -22,6 +22,7 @@ export function usePortalTitle(route: string): void {
     else if (route === "tickets") suffix = " — Tickets";
     else if (route === "purchases") suffix = " — Purchases";
     else if (route === "profile") suffix = " — Profile";
+    else if (route === "change-password") suffix = " — Change Password";
 
     document.title = `${base}${suffix}`;
   }, [config.pageTitle, route]);

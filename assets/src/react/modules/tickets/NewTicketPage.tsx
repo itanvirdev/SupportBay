@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { portalApi } from '../../api/portal';
 import type { PortalCategory, PortalCustomField, PortalPurchaseProvider, PortalTag } from '../../api/types';
 import { FilePicker } from '../../components/FilePicker';
-import { Preloader } from '../../../shared/components/Preloader';
+import { Spin } from 'antd';
+import { PortalState } from '../../components/PortalState';
 import { RichTextEditor } from '../../../shared/editor/RichTextEditor';
 import { getConfig } from '../../core/config';
 import { TagMultiSelect } from '../../../shared/tickets/TagMultiSelect';
@@ -107,7 +108,7 @@ export function NewTicketPage({ navigate }: NewTicketPageProps) {
         </div>
       </header>
 
-      {loading ? <Preloader label="Loading ticket options…" /> : (
+      {loading ? <PortalState loading message="Loading ticket options…" /> : (
         <form className="sbay-ticket-form" onSubmit={submit}>
           {providers.length > 1 ? <label>
             <span>{config.purchaseProviderFieldLabel} <b aria-hidden="true">*</b></span>
@@ -118,7 +119,7 @@ export function NewTicketPage({ navigate }: NewTicketPageProps) {
               ))}
             </select>
           </label> : null}
-          {categoriesLoading ? <Preloader label="Loading categories…" compact /> : (
+          {categoriesLoading ? <Spin /> : (
             <label>
               <span>Category <b aria-hidden="true">*</b></span>
               <select value={categoryId} onChange={(event) => setCategoryId(Number(event.target.value))} required disabled={categories.length===0}>

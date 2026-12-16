@@ -35,6 +35,9 @@ export function RichTextEditor({
 	const id = `sbay-editor-${useId().replace(/:/g, "")}`;
 	const changeRef = useRef(onChange);
 	changeRef.current = onChange;
+	const savedRepliesRef = useRef(onSavedRepliesClick);
+	savedRepliesRef.current = onSavedRepliesClick;
+	const savedRepliesEnabled = showSavedReplies && Boolean(onSavedRepliesClick);
 	const insertPlaceholder = (placeholder: string) => {
 		const editor = window.tinymce?.get(id);
 		const token = `{{${placeholder}}}`;
@@ -55,16 +58,26 @@ export function RichTextEditor({
 				statusbar: true,
 				height: 180,
 				plugins: "lists link textcolor",
-				toolbar1: "bold italic underline bullist numlist alignleft aligncenter alignright link forecolor removeformat",
+				toolbar1: `bold italic underline bullist numlist alignleft aligncenter alignright link forecolor removeformat${savedRepliesEnabled ? " sbaysavedreplies" : ""}`,
 				valid_elements: "p[style],br,strong/b,em/i,u,ul,ol,li,div[style],span[style],a[href|target|rel]",
 				invalid_elements: "script,style,table,iframe,video,audio,object,embed,img",
-				setup: (editor: { on: (events: string, callback: () => void) => void; getContent: () => string }) => {
+				setup: (editor: {
+					on: (events: string, callback: () => void) => void;
+					getContent: () => string;
+					addButton: (name: string, settings: { text: string; classes?: string; onclick: () => void }) => void;
+				}) => {
+					if (savedRepliesEnabled) {
+						editor.addButton("sbaysavedreplies", {
+							text: "Saved Replies",
+							onclick: () => savedRepliesRef.current?.(),
+						});
+					}
 					editor.on("change input undo redo", () => changeRef.current(editor.getContent()));
 				},
 			},
 		});
 		return () => window.wp?.editor?.remove(id);
-	}, [id, placeholderOptions]);
+	}, [id, placeholderOptions, savedRepliesEnabled]);
 
 	useEffect(() => {
 		const editor = window.tinymce?.get(id);
@@ -90,17 +103,6 @@ export function RichTextEditor({
 					))}
 				</select>
 			) : null}
-			{showSavedReplies && onSavedRepliesClick ? (
-				<button
-					className={`sbay-rich-text-editor__saved-replies${placeholderOptions.length ? " has-placeholders" : ""}`}
-					type="button"
-					disabled={disabled}
-					onClick={onSavedRepliesClick}
-				>
-					Saved Replies
-				</button>
-			) : null}
-
 			<TextArea id={id} defaultValue={value} disabled={disabled} />
 		</div>
 	);

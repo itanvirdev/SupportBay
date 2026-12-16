@@ -1,13 +1,10 @@
-import { Card, Col, Divider, Input, Radio, RadioChangeEvent, Row, Space, Switch } from "antd";
-import Text from "antd/es/typography/Text";
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getConfig } from "../../react/core/config";
-import { Preloader } from "../components/Preloader";
+import { ClearOutlined } from "@ant-design/icons";
+import type { SelectProps } from "antd";
+import { Alert, Badge, Button, Card, Divider, Flex, Input, Radio, Select, Space, Switch, Table, Typography } from "antd";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RequestState } from "../components/RequestState";
-import { TagMultiSelect } from "./TagMultiSelect";
-import { TicketPagination } from "./workspace/TicketPagination";
 import { TicketQueueTabs } from "./workspace/TicketQueueTabs";
-import { TicketRow, TicketTableHeader } from "./workspace/TicketRow";
+import { ticketColumns } from "./workspace/TicketRow";
 import type { TicketPage, TicketQueryParams, TicketWorkspaceOptions, WorkspaceTicket } from "./workspace/types";
 export type { TicketPage, TicketQueryParams, WorkspaceTicket } from "./workspace/types";
 
@@ -72,7 +69,6 @@ export function TicketWorkspace({
 	needReplyFilterEnabled = true,
 	statusLabels = {},
 }: TicketWorkspaceProps) {
-	const config = getConfig();
 	const [query, setQuery] = useState(defaults);
 	const [draftSearch, setDraftSearch] = useState("");
 	const [result, setResult] = useState<TicketPage | null>(null);
@@ -152,10 +148,6 @@ export function TicketWorkspace({
 		setSelected([]);
 	}, [result]);
 
-	const submitSearch = (event: FormEvent) => {
-		event.preventDefault();
-		update({ search: draftSearch.trim() });
-	};
 	const applyBulkAction = async () => {
 		if (!bulk || !selected.length || !bulkAction) return;
 		const [action, value = ""] = bulkAction.split(":");
@@ -189,488 +181,428 @@ export function TicketWorkspace({
 			setBulkPending(false);
 		}
 	};
-	const allSelected = Boolean(result?.items.length && result.items.every(ticket => selected.includes(ticket.id)));
+	const hasFilters = Boolean(
+		query.search ||
+			query.priority ||
+			query.status ||
+			query.assignment ||
+			query.agentId ||
+			query.categoryId ||
+			query.tagId ||
+			query.customFieldId ||
+			query.needReply
+	);
+	const filtersPristine =
+		query.search === "" &&
+		query.priority === "" &&
+		query.status === "" &&
+		query.state === "active" &&
+		query.assignment === "" &&
+		query.agentId === "" &&
+		query.categoryId === "" &&
+		query.tagId === "" &&
+		query.customFieldId === "" &&
+		!query.needReply;
+	const activeFilterCount = [
+		query.search,
+		query.priority,
+		query.status,
+		query.state !== "active" ? query.state : "",
+		query.assignment,
+		query.agentId,
+		query.categoryId,
+		query.tagId,
+		query.customFieldId,
+		query.needReply ? "1" : "",
+	].filter(Boolean).length;
+	const resetFilters = () => {
+		setDraftSearch("");
+		setQuery(defaults);
+	};
 	const first = result && result.total ? (result.page - 1) * query.perPage + 1 : 0;
 	const last = result ? Math.min(result.page * query.perPage, result.total) : 0;
-	const bulkCustomFieldControl =
-		bulkCustomField?.type === "select" ? (
-			<select
-				aria-label="Bulk custom field value"
-				value={bulkCustomFieldValue}
-				onChange={event => setBulkCustomFieldValue(event.target.value)}
-			>
-				<option value="">Clear value</option>
-				{bulkCustomField.options.map(option => (
-					<option key={option}>{option}</option>
-				))}
-			</select>
-		) : bulkCustomField?.type === "checkbox" ? (
-			<select
-				aria-label="Bulk custom field value"
-				value={bulkCustomFieldValue}
-				onChange={event => setBulkCustomFieldValue(event.target.value)}
-			>
-				<option value="">Clear value</option>
-				<option value="1">Checked</option>
-				<option value="0">Not checked</option>
-			</select>
-		) : bulkCustomField ? (
-			<input
-				aria-label="Bulk custom field value"
-				type={["number", "date", "email", "url"].includes(bulkCustomField.type) ? bulkCustomField.type : "text"}
-				value={bulkCustomFieldValue}
-				onChange={event => setBulkCustomFieldValue(event.target.value)}
-				placeholder="Leave empty to clear"
+
+	const tagOptions: SelectProps["options"] = (options?.tags ?? []).map(tag => ({
+		value: tag.id,
+		label: (
+			<Space size={6}>
+				<span className="sbay-tag-dot" style={{ background: tag.color ?? "#a7b2ac" }} />
+				{tag.name}
+			</Space>
+		),
+		title: tag.name,
+	}));
+	const optionList = (items: Array<{ id: number; name: string }> | undefined, first: SelectProps["options"] = []) => [
+		...first,
+		...(items ?? []).map(item => ({ value: String(item.id), label: item.name })),
+	];
+	const valueControl = (
+		field: typeof selectedCustomField,
+		value: string,
+		change: (value: string) => void,
+		emptyLabel: string,
+		checkedLabel: [string, string]
+	) => {
+		if (field?.type === "select")
+			return (
+				<Select
+					aria-label="Custom field value"
+					style={{ minWidth: 160 }}
+					value={value}
+					onChange={change}
+					options={[{ value: "", label: emptyLabel }, ...field.options.map(option => ({ value: option, label: option }))]}
+				/>
+			);
+		if (field?.type === "checkbox")
+			return (
+				<Select
+					aria-label="Custom field value"
+					style={{ minWidth: 160 }}
+					value={value}
+					onChange={change}
+					options={[
+						{ value: "", label: emptyLabel },
+						{ value: "1", label: checkedLabel[0] },
+						{ value: "0", label: checkedLabel[1] },
+					]}
+				/>
+			);
+		return field ? (
+			<Input
+				aria-label="Custom field value"
+				style={{ width: 200 }}
+				type={["number", "date", "email", "url"].includes(field.type) ? field.type : "text"}
+				value={value}
+				onChange={event => change(event.target.value)}
+				placeholder={emptyLabel === "Any Value" ? "Exact custom field value" : "Leave empty to clear"}
+				allowClear
 			/>
 		) : null;
-
-	// 1. Fixed Radio Value Calculation Logic
-	let currentRadioValue = "all"; // Default fallback value
-
-	if (query.status === "closed") {
-		currentRadioValue = "closed";
-	} else if (query.state === "active" && !query.status) {
-		currentRadioValue = "active";
-	} else if (query.state === "inactive" && !query.status) {
-		currentRadioValue = "inactive";
-	} else if (!query.state && !query.status) {
-		currentRadioValue = "all"; // Explicitly maps to All when both parameters are empty
-	}
-
-	// 2. Handle selection changes from the Radio button group
-	const handleRadioChange = (e: RadioChangeEvent) => {
-		const val = e.target.value;
-		switch (val) {
-			case "active":
-				update({ state: "active", status: "" });
-				break;
-			case "inactive":
-				update({ state: "inactive", status: "" });
-				break;
-			case "closed":
-				update({ state: "", status: "closed" });
-				break;
-			case "all":
-				update({ state: "", status: "" });
-				break;
-			default:
-				break;
-		}
 	};
 
-	// 3. Condition to show the Switch layout panel
+	const bulkOptions: SelectProps["options"] = [
+		{
+			label: "Assignment",
+			options: [
+				{ value: "assignment:me", label: "Assign to Me" },
+				{ value: "assignment:0", label: "Unassign" },
+				...(options?.agents ?? []).map(agent => ({ value: `assignment:${agent.id}`, label: `Assign to ${agent.name}` })),
+			],
+		},
+		...(showCategories
+			? [
+					{
+						label: "Category",
+						options: [
+							{ value: "category:0", label: "Clear Category" },
+							...(options?.categories ?? []).map(category => ({
+								value: `category:${category.id}`,
+								label: `Category: ${category.name}`,
+							})),
+						],
+					},
+				]
+			: []),
+		...(showTags
+			? [
+					{
+						label: "Tags",
+						options: [
+							{ value: "tags_add", label: "Add Tags…" },
+							...(options?.tags ?? []).map(tag => ({ value: `tag_remove:${tag.id}`, label: `Remove tag: ${tag.name}` })),
+						],
+					},
+				]
+			: []),
+		...(showCustomFields
+			? [
+					{
+						label: "Custom Fields",
+						options: (options?.custom_fields ?? []).map(field => ({
+							value: `custom_field:${field.id}`,
+							label: `Set field: ${field.name}`,
+						})),
+					},
+				]
+			: []),
+		{
+			label: "Priority",
+			options: ["normal", "medium", "high", "urgent"].map(priority => ({
+				value: `priority:${priority}`,
+				label: `Priority: ${priority.charAt(0).toUpperCase()}${priority.slice(1)}`,
+			})),
+		},
+		{
+			label: "State",
+			options: [
+				{ value: "state:trash", label: "Move to Trash" },
+				{ value: "state:active", label: "Restore" },
+			],
+		},
+	];
+
+	let currentRadioValue = "all";
+	if (query.status === "closed") currentRadioValue = "closed";
+	else if (query.state === "active" && !query.status) currentRadioValue = "active";
+	else if (query.state === "inactive" && !query.status) currentRadioValue = "inactive";
+	const handleRadioChange = (value: string) => {
+		if (value === "active") update({ state: "active", status: "" });
+		else if (value === "inactive") update({ state: "inactive", status: "" });
+		else if (value === "closed") update({ state: "", status: "closed" });
+		else update({ state: "", status: "" });
+	};
 	const showNeedReplySwitch =
 		mode === "staff" && needReplyFilterEnabled && (currentRadioValue === "active" || currentRadioValue === "all");
 
-	// 4. Accessible click toggle action for the label text string
-	const handleLabelClick = () => {
-		toggleNeedReply();
-	};
+	const columns = useMemo(
+		() => ticketColumns({ mode, open: openTicket, showCategories, statusLabels }),
+		[mode, openTicket, showCategories, statusLabels]
+	);
+	const emptyNode = loading ? (
+		<span />
+	) : error && !result ? (
+		<RequestState compact title="Tickets could not be loaded" message={error} retry={() => reload(false)} />
+	) : (
+		<RequestState
+			compact
+			title={hasFilters ? "No matching tickets" : "No tickets yet"}
+			message={
+				hasFilters
+					? "Adjust or reset the filters to see other conversations."
+					: mode === "customer"
+						? "Your support conversations will appear here after you create a ticket."
+						: "New customer conversations will appear here."
+			}
+			action={hasFilters ? resetFilters : createTicket}
+			actionLabel={hasFilters ? "Reset filters" : createTicket ? "Create ticket" : undefined}
+		/>
+	);
 
 	return (
-		<section
-			className={`sbay-ticket-workspace sbay-ticket-workspace--${mode}`}
-			style={{ padding: "8px", background: "rgb(255, 255, 255)", borderRadius: "8px" }}
-		>
-			<div className="sbay-ticket-workspace-inner" style={{ padding: "8px 16px 16px" }}>
-				{/* tabs */}
-				<Row>
-					<Col span={24}>
-						<TicketQueueTabs
-							mode={mode}
-							query={query}
-							update={update}
-							refresh={() => setRefresh(value => value + 1)}
-							createTicket={createTicket}
-						/>
-					</Col>
-				</Row>
+		<section className={`sbay-ticket-workspace sbay-ticket-workspace--${mode}`}>
+			<TicketQueueTabs
+				mode={mode}
+				query={query}
+				update={update}
+				refresh={() => setRefresh(value => value + 1)}
+				createTicket={createTicket}
+			/>
 
-				<Row>
-					<Col span={24}>
-						<Card size={"small"} style={{ margin: "0px 0px 32px", background: "rgb(250, 250, 250)" }}>
-							<Row align={"middle"}>
-								<Col style={{ padding: "4px" }}>
-									{/* Ant Design Solid styled Radio Button options */}
-									<Radio.Group value={currentRadioValue} onChange={handleRadioChange} buttonStyle="solid">
-										<Radio.Button value="active">Active</Radio.Button>
-										<Radio.Button value="inactive">Inactive</Radio.Button>
-										<Radio.Button value="closed">{statusLabels?.closed ?? "Closed"}</Radio.Button>
-										<Radio.Button value="all">All</Radio.Button>
-									</Radio.Group>
-								</Col>
-
-								<Col style={{ padding: "4px" }}>
-									{/* Dynamically mounted Switcher layout box */}
-									{showNeedReplySwitch && (
-										<Space align={"center"} size={"small"} onClick={handleLabelClick} style={{ cursor: "pointer" }}>
-											<Switch
-												checked={!!query.needReply}
-												// Fix: Call with 0 arguments to match your function signature
-												onChange={() => toggleNeedReply()}
-												// Fix: Ant Design's onClick handler only passes the event object when used like this
-												onClick={(_, event) => event.stopPropagation()}
-												size="small"
-											/>
-											<Text style={{ userSelect: "none" }}>Need Reply</Text>
-										</Space>
-									)}
-								</Col>
-
-								<Col style={{ paddingLeft: "4px", paddingRight: "4px", flex: "1 1 auto" }}></Col>
-
-								<Col order={3} style={{ padding: "4px" }}>
-									<Input.Search
-										placeholder="Search keyword"
-										aria-label="Search tickets"
-										value={draftSearch}
-										onChange={e => setDraftSearch(e.target.value)}
-										enterButton
-										allowClear
-										// Handles BOTH pressing Enter and clicking the magnifying glass button
-										onSearch={value => {
-											//Sync the state text string
-											setDraftSearch(value);
-
-											// Pass the direct value straight to your update function to bypass React async delay
-											// Change "search" to whatever key your query object uses (e.g., keyword, q)
-											update({ search: value });
-										}}
-										onClear={() => {
-											setDraftSearch("");
-											update({ search: "" });
-										}}
-									/>
-								</Col>
-							</Row>
-							<Divider style={{ margin: "8px 0px" }} />
-							<Row>Content</Row>
-						</Card>
-					</Col>
-				</Row>
-			</div>
-
-			{bulkNotice ? (
-				<p className="sbay-ticket-bulk-notice" role="status">
-					{bulkNotice}
-				</p>
-			) : null}
-
-			<div className="sbay-ticket-filters">
-				<div className="sbay-ticket-filter-row">
+			<Card size="small" className="sbay-ticket-filters">
+				<Flex align="center" gap={8} wrap>
+					<Radio.Group
+						value={currentRadioValue}
+						onChange={event => handleRadioChange(event.target.value)}
+						buttonStyle="solid"
+						options={[
+							{ value: "active", label: "Active" },
+							{ value: "inactive", label: "Inactive" },
+							{ value: "closed", label: statusLabels?.closed ?? "Closed" },
+							{ value: "all", label: "All" },
+						]}
+						optionType="button"
+					/>
+					{showNeedReplySwitch ? (
+						<Space size="small">
+							<Switch size="small" checked={query.needReply} onChange={toggleNeedReply} aria-label="Need Reply" />
+							<Typography.Text onClick={toggleNeedReply} style={{ cursor: "pointer", userSelect: "none" }}>
+								Need Reply
+							</Typography.Text>
+						</Space>
+					) : null}
+					<Input.Search
+						style={{ marginLeft: "auto", width: 260, maxWidth: "100%" }}
+						placeholder="Search keyword"
+						aria-label="Search tickets"
+						value={draftSearch}
+						onChange={event => setDraftSearch(event.target.value)}
+						enterButton
+						allowClear
+						onSearch={value => {
+							setDraftSearch(value);
+							update({ search: value.trim() });
+						}}
+						onClear={() => {
+							setDraftSearch("");
+							update({ search: "" });
+						}}
+					/>
+				</Flex>
+				<Divider style={{ margin: "12px 0" }} />
+				<Flex gap={8} wrap align="center">
 					{showCategories ? (
-						<select
+						<Select
 							aria-label="Category"
+							style={{ minWidth: 160 }}
 							value={query.categoryId}
-							onChange={event => update({ categoryId: event.target.value, customFieldId: "", customFieldValue: "" })}
-						>
-							<option value="">All Categories</option>
-							<option value="uncategorized">Uncategorized</option>
-							{options?.categories.map(item => (
-								<option value={item.id} key={item.id}>
-									{item.name}
-								</option>
-							))}
-						</select>
+							onChange={value => update({ categoryId: value, customFieldId: "", customFieldValue: "" })}
+							options={optionList(options?.categories, [
+								{ value: "", label: "All Categories" },
+								{ value: "uncategorized", label: "Uncategorized" },
+							])}
+						/>
 					) : null}
 					{showTags ? (
-						<TagMultiSelect
-							label="Tag Filter"
-							tags={options?.tags ?? []}
+						<Select
+							mode="multiple"
+							aria-label="Tag Filter"
+							style={{ minWidth: 180 }}
+							maxTagCount="responsive"
+							placeholder="All Tags"
 							value={query.tagId ? query.tagId.split(",").map(Number).filter(Boolean) : []}
-							change={ids => update({ tagId: ids.join(",") })}
+							onChange={(ids: number[]) => update({ tagId: ids.join(",") })}
+							options={tagOptions}
+							optionFilterProp="title"
 						/>
 					) : null}
 					{showCustomFields ? (
-						<select
+						<Select
 							aria-label="Custom field"
+							style={{ minWidth: 170 }}
 							value={query.customFieldId}
-							onChange={event => update({ customFieldId: event.target.value, customFieldValue: "" })}
-						>
-							<option value="">All Custom Fields</option>
-							{filterCustomFields.map(item => (
-								<option value={item.id} key={item.id}>
-									{item.name}
-								</option>
-							))}
-						</select>
+							onChange={value => update({ customFieldId: value, customFieldValue: "" })}
+							options={optionList(
+								filterCustomFields.map(field => ({ id: field.id, name: field.name })),
+								[{ value: "", label: "All Custom Fields" }]
+							)}
+						/>
 					) : null}
-					{mode === "staff" && query.customFieldId ? (
-						selectedCustomField?.type === "select" ? (
-							<select
-								aria-label="Custom field value"
-								value={query.customFieldValue}
-								onChange={event => update({ customFieldValue: event.target.value })}
-							>
-								<option value="">Any Value</option>
-								{selectedCustomField.options.map(option => (
-									<option key={option}>{option}</option>
-								))}
-							</select>
-						) : selectedCustomField?.type === "checkbox" ? (
-							<select
-								aria-label="Custom field value"
-								value={query.customFieldValue}
-								onChange={event => update({ customFieldValue: event.target.value })}
-							>
-								<option value="">Any Value</option>
-								<option value="1">Checked</option>
-								<option value="0">Not Checked</option>
-							</select>
-						) : (
-							<input
-								aria-label="Custom field value"
-								value={query.customFieldValue}
-								onChange={event => update({ customFieldValue: event.target.value })}
-								placeholder="Exact custom field value"
-							/>
-						)
-					) : null}
+					{mode === "staff" && query.customFieldId
+						? valueControl(
+								selectedCustomField,
+								query.customFieldValue,
+								value => update({ customFieldValue: value }),
+								"Any Value",
+								["Checked", "Not Checked"]
+							)
+						: null}
 					{mode === "staff" && query.assignment !== "mine" ? (
-						<select
+						<Select
 							aria-label="Agent"
+							style={{ minWidth: 150 }}
 							value={query.agentId}
-							onChange={event => update({ agentId: event.target.value, assignment: "" })}
-						>
-							<option value="">All Agents</option>
-							{options?.agents.map(item => (
-								<option value={item.id} key={item.id}>
-									{item.name}
-								</option>
-							))}
-						</select>
+							onChange={value => update({ agentId: value, assignment: "" })}
+							options={optionList(options?.agents, [{ value: "", label: "All Agents" }])}
+						/>
 					) : null}
-					<select
+					<Select
 						aria-label="Priority"
+						style={{ minWidth: 150 }}
 						value={query.priority}
-						onChange={event => update({ priority: event.target.value })}
-					>
-						<option value="">All Priorities</option>
-						<option value="normal">Normal</option>
-						<option value="medium">Medium</option>
-						<option value="high">High</option>
-						<option value="urgent">Urgent</option>
-					</select>
-					<select
+						onChange={value => update({ priority: value })}
+						options={[
+							{ value: "", label: "All Priorities" },
+							{ value: "normal", label: "Normal" },
+							{ value: "medium", label: "Medium" },
+							{ value: "high", label: "High" },
+							{ value: "urgent", label: "Urgent" },
+						]}
+					/>
+					<Select
 						aria-label="Sort tickets"
+						style={{ minWidth: 260 }}
 						value={`${query.orderby}:${query.order}`}
-						onChange={event => {
-							const [orderby, order] = event.target.value.split(":");
+						onChange={value => {
+							const [orderby, order] = value.split(":");
 							update({ orderby, order });
 						}}
-					>
-						<option value="last_reply_at:desc">Sort: Reply Date (Newest First)</option>
-						<option value="last_reply_at:asc">Sort: Reply Date (Oldest First)</option>
-						<option value="created_at:desc">Sort: Opening Date (Newest First)</option>
-						<option value="created_at:asc">Sort: Opening Date (Oldest First)</option>
-					</select>
-					<button
-						disabled={
-							query.search === "" &&
-							query.priority === "" &&
-							query.status === "" &&
-							query.state === "active" &&
-							query.assignment === "" &&
-							query.agentId === "" &&
-							query.categoryId === "" &&
-							query.tagId === "" &&
-							query.customFieldId === "" &&
-							!query.needReply
-						}
-						onClick={() => {
-							setDraftSearch("");
-							setQuery(defaults);
-						}}
-					>
-						Reset Filters
-					</button>
-				</div>
-			</div>
-
-			{error && result ? (
-				<div className="sbay-admin-error" role="alert">
-					{error}
-				</div>
-			) : null}
-			<div className="sbay-ticket-table">
-				<TicketTableHeader
-					mode={mode}
-					allSelected={allSelected}
-					toggleAll={() => setSelected(allSelected ? [] : (result?.items.map(ticket => ticket.id) ?? []))}
-				/>
-				{loading ? (
-					<Preloader label="Loading tickets…" />
-				) : error && !result ? (
-					<RequestState compact title="Tickets could not be loaded" message={error} retry={() => reload(false)} />
-				) : !result || result.items.length === 0 ? (
-					<RequestState
-						compact
-						title={
-							query.search ||
-							query.priority ||
-							query.status ||
-							query.assignment ||
-							query.agentId ||
-							query.categoryId ||
-							query.tagId ||
-							query.customFieldId ||
-							query.needReply
-								? "No matching tickets"
-								: "No tickets yet"
-						}
-						message={
-							query.search ||
-							query.priority ||
-							query.status ||
-							query.assignment ||
-							query.agentId ||
-							query.categoryId ||
-							query.tagId ||
-							query.customFieldId ||
-							query.needReply
-								? "Adjust or reset the filters to see other conversations."
-								: mode === "customer"
-									? "Your support conversations will appear here after you create a ticket."
-									: "New customer conversations will appear here."
-						}
-						action={
-							query.search ||
-							query.priority ||
-							query.status ||
-							query.assignment ||
-							query.agentId ||
-							query.categoryId ||
-							query.tagId ||
-							query.customFieldId ||
-							query.needReply
-								? () => {
-										setDraftSearch("");
-										setQuery(defaults);
-									}
-								: createTicket
-						}
-						actionLabel={
-							query.search ||
-							query.priority ||
-							query.status ||
-							query.assignment ||
-							query.agentId ||
-							query.categoryId ||
-							query.tagId ||
-							query.customFieldId ||
-							query.needReply
-								? "Reset filters"
-								: createTicket
-									? "Create ticket"
-									: undefined
-						}
+						options={[
+							{ value: "last_reply_at:desc", label: "Sort: Reply Date (Newest First)" },
+							{ value: "last_reply_at:asc", label: "Sort: Reply Date (Oldest First)" },
+							{ value: "created_at:desc", label: "Sort: Opening Date (Newest First)" },
+							{ value: "created_at:asc", label: "Sort: Opening Date (Oldest First)" },
+						]}
 					/>
-				) : (
-					result.items.map(ticket => (
-						<TicketRow
-							key={ticket.id}
-							mode={mode}
-							ticket={ticket}
-							selected={selected.includes(ticket.id)}
-							toggle={() =>
-								setSelected(current =>
-									current.includes(ticket.id) ? current.filter(id => id !== ticket.id) : [...current, ticket.id]
-								)
-							}
-							open={() => openTicket(ticket)}
-							showCategories={showCategories}
-							statusLabels={statusLabels}
-						/>
-					))
+					<Button icon={<ClearOutlined />} disabled={filtersPristine} onClick={resetFilters}>
+						Reset Filters
+					</Button>
+					{activeFilterCount ? <Badge count={activeFilterCount} color="#8c8c8c" /> : null}
+				</Flex>
+			</Card>
+
+			{bulkNotice ? (
+				<Alert type="success" showIcon closable title={bulkNotice} onClose={() => setBulkNotice(null)} className="sbay-ticket-alert" />
+			) : null}
+			{error && result ? <Alert type="error" showIcon title={error} className="sbay-ticket-alert" /> : null}
+
+			<Table<WorkspaceTicket>
+				className="sbay-ticket-table"
+				rowKey="id"
+				columns={columns}
+				dataSource={result?.items ?? []}
+				loading={{ spinning: loading, size: "large" }}
+				tableLayout="fixed"
+				rowClassName="sbay-ticket-row"
+				onRow={ticket => ({
+					onClick: event => {
+						if ((event.target as HTMLElement).closest('button, a, [class*="selection-column"], input')) return;
+						openTicket(ticket);
+					},
+				})}
+				locale={{ emptyText: emptyNode }}
+				scroll={{ x: 640 }}
+				footer={() => (
+					<Flex justify="space-between" align="center" gap={12} wrap>
+						{mode === "staff" ? (
+							<Flex gap={8} wrap align="center">
+												<Select
+													aria-label="Bulk actions"
+													style={{ minWidth: 220 }}
+													placeholder="Bulk Actions"
+													disabled={!selected.length || bulkPending}
+													value={bulkAction || undefined}
+													onChange={value => {
+														setBulkAction(value);
+														setBulkCustomFieldValue("");
+														setBulkTagIds([]);
+													}}
+													options={bulkOptions}
+												/>
+												{bulkAction === "tags_add" ? (
+													<Select
+														mode="multiple"
+														aria-label="Tags to add"
+														style={{ minWidth: 200 }}
+														placeholder="Select tags"
+														value={bulkTagIds}
+														onChange={(ids: number[]) => setBulkTagIds(ids)}
+														options={tagOptions}
+														optionFilterProp="title"
+													/>
+												) : (
+													valueControl(bulkCustomField, bulkCustomFieldValue, setBulkCustomFieldValue, "Clear value", ["Checked", "Not checked"])
+												)}
+												<Button
+													type="primary"
+													loading={bulkPending}
+													disabled={!bulkAction || (bulkAction === "tags_add" && !bulkTagIds.length)}
+													onClick={applyBulkAction}
+												>
+													{bulkPending ? "Applying…" : "Apply"}
+												</Button>
+												{selected.length ? <Typography.Text type="secondary">{selected.length} selected</Typography.Text> : null}
+											</Flex>
+						) : (
+							<span />
+						)}
+						<Typography.Text>
+							Showing {first}–{last} of {result?.total ?? 0}
+						</Typography.Text>
+					</Flex>
 				)}
-				<footer>
-					{mode === "staff" ? (
-						<div>
-							<select
-								aria-label="Bulk actions"
-								disabled={!selected.length || bulkPending}
-								value={bulkAction}
-								onChange={event => {
-									setBulkAction(event.target.value);
-									setBulkCustomFieldValue("");
-									setBulkTagIds([]);
-								}}
-							>
-								<option value="">Bulk Actions</option>
-								<optgroup label="Assignment">
-									<option value="assignment:me">Assign to Me</option>
-									<option value="assignment:0">Unassign</option>
-									{options?.agents.map(agent => (
-										<option value={`assignment:${agent.id}`} key={`agent-${agent.id}`}>
-											Assign to {agent.name}
-										</option>
-									))}
-								</optgroup>
-								{showCategories ? (
-									<optgroup label="Category">
-										<option value="category:0">Clear Category</option>
-										{options?.categories.map(category => (
-											<option value={`category:${category.id}`} key={`category-${category.id}`}>
-												Category: {category.name}
-											</option>
-										))}
-									</optgroup>
-								) : null}
-								{showTags ? (
-									<optgroup label="Tags">
-										<option value="tags_add">Add Tags…</option>
-										{options?.tags.map(tag => (
-											<option value={`tag_remove:${tag.id}`} key={`tag-remove-${tag.id}`}>
-												Remove tag: {tag.name}
-											</option>
-										))}
-									</optgroup>
-								) : null}
-								{showCustomFields ? (
-									<optgroup label="Custom Fields">
-										{options?.custom_fields.map(field => (
-											<option value={`custom_field:${field.id}`} key={`custom-field-${field.id}`}>
-												Set field: {field.name}
-											</option>
-										))}
-									</optgroup>
-								) : null}
-								<optgroup label="Priority">
-									<option value="priority:normal">Priority: Normal</option>
-									<option value="priority:medium">Priority: Medium</option>
-									<option value="priority:high">Priority: High</option>
-									<option value="priority:urgent">Priority: Urgent</option>
-								</optgroup>
-								<optgroup label="State">
-									<option value="state:trash">Move to Trash</option>
-									<option value="state:active">Restore</option>
-								</optgroup>
-							</select>
-							{bulkAction === "tags_add" ? (
-								<TagMultiSelect tags={options?.tags ?? []} value={bulkTagIds} change={setBulkTagIds} />
-							) : (
-								bulkCustomFieldControl
-							)}
-							<button
-								disabled={!bulkAction || bulkPending || (bulkAction === "tags_add" && !bulkTagIds.length)}
-								onClick={applyBulkAction}
-							>
-								{bulkPending ? "Applying…" : "Apply"}
-							</button>
-						</div>
-					) : (
-						<span />
-					)}
-					<span>
-						Showing {first}–{last} of {result?.total ?? 0}
-					</span>
-				</footer>
-			</div>
-			<TicketPagination
-				page={result?.page ?? 1}
-				totalPages={result?.totalPages ?? 1}
-				previous={() => update({ page: query.page - 1 })}
-				next={() => update({ page: query.page + 1 })}
+				rowSelection={
+					mode === "staff"
+						? { selectedRowKeys: selected, onChange: keys => setSelected(keys.map(Number)) }
+						: undefined
+				}
+				pagination={{
+					current: result?.page ?? query.page,
+					pageSize: query.perPage,
+					total: result?.total ?? 0,
+					showSizeChanger: false,
+					hideOnSinglePage: false,
+					onChange: page => update({ page }),
+				}}
 			/>
 		</section>
 	);

@@ -17,6 +17,7 @@ const ProfilePage = lazy(() => import('./modules/profile/ProfilePage').then((mod
 const TicketDetailPage = lazy(() => import('./modules/tickets/TicketDetailPage').then((module) => ({ default: module.TicketDetailPage })));
 const NewTicketPage = lazy(() => import('./modules/tickets/NewTicketPage').then((module) => ({ default: module.NewTicketPage })));
 const TicketsPage = lazy(() => import('./modules/tickets/TicketsPage').then((module) => ({ default: module.TicketsPage })));
+const ChangePasswordPage = lazy(() => import('./modules/profile/ChangePasswordPage').then((module) => ({ default: module.ChangePasswordPage })));
 const StaffPortalWorkspace = lazy(() => import('./modules/tickets/StaffPortalWorkspace').then((module) => ({ default: module.StaffPortalWorkspace })));
 
 interface RouteMatch {
@@ -50,6 +51,10 @@ function matchRoute(pathname: string): RouteMatch {
 
   if (/^\/support\/profile\/?$/.test(pathname)) {
     return { active: 'profile' };
+  }
+
+  if (/^\/support\/change-password\/?$/.test(pathname)) {
+    return { active: 'change-password' };
   }
 
   return { active: 'overview' };
@@ -143,6 +148,8 @@ function App() {
       : <TicketsPage navigate={navigate} />;
   } else if (route.active === 'purchases') {
     page = <PurchasesPage />;
+  } else if (route.active === 'change-password') {
+    page = <ChangePasswordPage />;
   } else if (route.active === 'profile') {
     page = (
       <ProfilePage
@@ -162,7 +169,12 @@ function App() {
   }
 
   return (
-    <PortalLayout overview={overview} active={route.active} navigate={navigate}>
+    <PortalLayout
+      overview={overview}
+      active={route.active}
+      navigate={navigate}
+      showAccount={!(route.active === 'tickets' && !route.ticketId && !route.newTicket)}
+    >
       <Suspense fallback={<PortalState loading message="Loading page…" />}>{page}</Suspense>
     </PortalLayout>
   );

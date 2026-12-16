@@ -1,10 +1,5 @@
-import type { MenuProps } from "antd";
-import { Col, Flex, Image, Layout, Menu, Row } from "antd";
-import { Content, Header } from "antd/es/layout/layout";
-import MenuItem from "antd/es/menu/MenuItem";
-import Link from "antd/es/typography/Link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Preloader } from "../../../shared/components/Preloader";
+import { PortalState } from "../../components/PortalState";
 import { RequestState } from "../../../shared/components/RequestState";
 import type { SavedReply } from "../../../shared/tickets/SavedReplyPicker";
 import {
@@ -23,8 +18,10 @@ import {
 } from "../../../shared/tickets/TicketWorkspace";
 import "../../../shared/tickets/workspace.scss";
 import { apiDownload, apiGet, apiGetResponse, apiPost, apiPostResponse, apiUpload } from "../../api/client";
-import { PortalCopyright } from "../../components/PortalCopyright";
+import { PortalShell } from "../../components/PortalShell";
 import { getConfig } from "../../core/config";
+import { ChangePasswordPage } from "../profile/ChangePasswordPage";
+import { ProfilePage } from "../profile/ProfilePage";
 import { StaffTicketCreateModal } from "./StaffTicketCreateModal";
 
 interface StaffDetail {
@@ -50,27 +47,6 @@ function currentTicketId(): number | null {
 	return match ? Number(match[1]) : null;
 }
 
-type MenuItem = Required<MenuProps>["items"][number];
-
-const items: MenuItem[] = [
-	{
-		key: "home",
-		label: (
-			<a href="https://ant.design" target="_blank" rel="noopener noreferrer">
-				Home
-			</a>
-		),
-	},
-	{
-		key: "tickets",
-		label: (
-			<a href="https://ant.design" target="_blank" rel="noopener noreferrer">
-				Tickets
-			</a>
-		),
-	},
-];
-
 export function StaffPortalWorkspace({ navigate }: Props) {
 	const config = getConfig();
 	const [ticketId, setTicketId] = useState<number | null>(currentTicketId());
@@ -80,6 +56,17 @@ export function StaffPortalWorkspace({ navigate }: Props) {
 	const [creating, setCreating] = useState(false);
 	const requestId = useRef(0);
 	const mutationPending = useRef(false);
+
+	// Keep the view in step with the browser's Back and Forward buttons.
+	useEffect(() => {
+		const onPopState = () => {
+			setTicketId(currentTicketId());
+			setDetail(null);
+			setError(null);
+		};
+		window.addEventListener("popstate", onPopState);
+		return () => window.removeEventListener("popstate", onPopState);
+	}, []);
 
 	useEffect(() => {
 		if (ticketId !== null) return;
@@ -152,15 +139,27 @@ export function StaffPortalWorkspace({ navigate }: Props) {
 		};
 	};
 
-	const submit = async (content: string, type: "reply" | "internal_note", files: File[], close: boolean) => {
+	const submit = async (
+		content: string,
+		type: "reply" | "internal_note",
+		files: File[],
+		close: boolean,
+		onUploaded?: (count: number) => void
+	) => {
 		if (!detail || ticketId === null) return;
 		mutationPending.current = true;
 		requestId.current++;
 		try {
 			const message = await apiPost<ConversationMessage>(`tickets/${ticketId}/messages`, { content, type });
+			let finished = 0;
 			const uploads = await Promise.all(
 				files.map(file =>
-					apiUpload<TicketAttachment>(`admin/tickets/${ticketId}/messages/${message.id}/attachments`, file)
+					apiUpload<TicketAttachment>(`admin/tickets/${ticketId}/messages/${message.id}/attachments`, file).then(
+						attachment => {
+							onUploaded?.(++finished);
+							return attachment;
+						}
+					)
 				)
 			);
 			let ticket = detail.ticket;
@@ -223,83 +222,22 @@ export function StaffPortalWorkspace({ navigate }: Props) {
 	};
 
 	const shell = (content: ReactNode) => (
-		<>
-			<Layout style={{ background: "transparent" }}>
-				<Header style={{ background: "rgb(255, 255, 255)", padding: "0" }}>
-					<div className="sbay-header-wrapper">
-						<Row align={"middle"} justify={"space-between"}>
-							{/* Portal Logo */}
-							<Col>
-								<Link href={config.portalUrl} aria-label={`${config.siteName} support portal`}>
-									<Image
-										className="sbay-portal-logo"
-										src={config.portalLogoUrl}
-										alt={config.siteName}
-										width={"auto"}
-										height={40}
-										preview={false}
-									/>
-								</Link>
-							</Col>
-
-							<Col>
-								<Menu
-									mode="horizontal"
-									defaultSelectedKeys={["tickets"]}
-									items={[
-										{
-											key: "home",
-											label: <Link href={config.portalUrl}>Home</Link>,
-										},
-										{
-											key: "tickets",
-											label: <Link href={`${config.portalUrl}tickets/`}>Tickets</Link>,
-										},
-									]}
-								/>
-							</Col>
-						</Row>
-					</div>
-				</Header>
-				<Content style={{ padding: "16px" }}>
-					<Flex align={"stretch"} justify={"space-between"} vertical>
-						{content}
-
-						{/* Copyright Text */}
-						<PortalCopyright />
-					</Flex>
-				</Content>
-			</Layout>
-
-			<div className="sbay-shell sbay-shell--staff">
-				<aside className="sbay-sidebar">
-					<nav aria-label="Staff portal">
-						<a className="is-active" href={`${config.portalUrl}tickets/`}>
-							Support Tickets
-						</a>
-						<a href={config.staffDashboardUrl}>WordPress Dashboard</a>
-					</nav>
-					<div className="sbay-sidebar__help">
-						<span>Staff workspace</span>
-						<p>Tickets and customer context are managed here with your assigned permissions.</p>
-					</div>
-				</aside>
-
-				<main className="sbay-main">
-					<div className="sbay-topbar">
-						<span className="sbay-account">
-							<span>{(config.currentUserName || "S").charAt(0).toUpperCase()}</span>
-							<strong>{config.currentUserName || "Support staff"}</strong>
-						</span>
-						<a className="sbay-logout" href={config.logoutUrl}>
-							Sign out
-						</a>
-					</div>
-					{/* {content} */}
-				</main>
-			</div>
-		</>
+		<PortalShell
+			items={[
+				{ key: "home", label: "Home", href: config.homeUrl },
+				{ key: "tickets", label: "Tickets", href: `${config.portalUrl}tickets/`, onClick: back },
+			]}
+			activeKey="tickets"
+			// The tickets list already has its own account menu in the queue tabs.
+			account={ticketId !== null ? { name: config.currentUserName || "Support staff", avatarUrl: config.currentUserAvatarUrl } : undefined}
+		>
+			{content}
+		</PortalShell>
 	);
+
+	const accountPage = window.location.pathname.match(/\/(profile|change-password)\/?$/)?.[1];
+	if (accountPage === "change-password") return shell(<ChangePasswordPage />);
+	if (accountPage === "profile") return shell(<ProfilePage showProviders={false} />);
 
 	if (ticketId !== null) {
 		if (detail)
@@ -325,7 +263,7 @@ export function StaffPortalWorkspace({ navigate }: Props) {
 			);
 		if (error)
 			return shell(<RequestState title="Ticket could not be loaded" message={error} retry={() => void loadDetail()} />);
-		return shell(<Preloader label="Loading ticket conversation…" />);
+		return shell(<PortalState loading message="Loading ticket conversation…" />);
 	}
 
 	return shell(

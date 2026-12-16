@@ -1,9 +1,11 @@
-import { apiDownload, apiGet, apiGetResponse, apiPost, apiUpload } from './client';
+import { apiDelete, apiDownload, apiGet, apiGetResponse, apiPost, apiPostForm, apiUpload } from './client';
 import type {
+  ChangePasswordInput,
   CreateTicketInput,
   CreatedPortalTicket,
   PortalCategory,
   PortalCustomField,
+  PortalAccount,
   PortalAttachment,
   PortalMessage,
   PortalOverview,
@@ -22,6 +24,17 @@ export const portalApi = {
   profile: () => apiGet<PortalProfile>('portal/profile'),
   updateProfile: (input: UpdateProfileInput) =>
     apiPost<PortalProfile>('portal/profile', input),
+  account: () => apiGet<PortalAccount>('portal/account'),
+  updateName: (firstName: string, lastName: string) =>
+    apiPost<PortalAccount>('portal/account/name', { first_name: firstName, last_name: lastName }),
+  uploadAvatar: (file: File) => {
+    const body = new FormData();
+    body.append('avatar', file);
+    return apiPostForm<PortalAccount>('portal/account/avatar', body);
+  },
+  removeAvatar: () => apiDelete<PortalAccount>('portal/account/avatar'),
+  changePassword: (input: ChangePasswordInput) =>
+    apiPost<Record<string, never>>('portal/account/password', input),
   providerConnections: () =>
     apiGet<PortalProviderConnection[]>('portal/providers'),
   tickets: (query = '') => apiGetResponse<PortalTicket[]>(`portal/tickets${query ? `?${query}` : ''}`),

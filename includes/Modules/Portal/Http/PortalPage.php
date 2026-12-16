@@ -13,7 +13,7 @@ use SupportBay\Modules\Settings\Services\RecaptchaService;
 final class PortalPage {
   private const QUERY_VAR = 'sbay_customer_portal';
   private const SHORTCODE_PAGE_QUERY_VAR = 'sbay_shortcode_portal_page';
-  private const REWRITE_VERSION = '5';
+  private const REWRITE_VERSION = '6';
 
   public function __construct(
     private readonly MagicLoginService $magicLogin,
@@ -116,11 +116,13 @@ final class PortalPage {
     wp_add_inline_style('supportbay-customer', $this->settings->supportBayCss());
 
     wp_enqueue_editor();
+    // wp.editor.initialize() lives in this script; the portal editor needs it.
+    wp_enqueue_script('editor');
 
     wp_enqueue_script(
       'supportbay-customer',
       SBAY_PLUGIN_URL . 'assets/dist/supportbay-customer.js',
-      [],
+      ['editor'],
       (string) filemtime($scriptPath),
       true,
     );
@@ -162,6 +164,8 @@ final class PortalPage {
         'oauthLoginProviders' => $this->portal->oauthLoginProviders(),
         'availabilityNotices' => $this->availability->activeNotices(),
         'authenticated' => is_user_logged_in(),
+        'siteUtcOffsetMinutes' => (int) round(wp_timezone()->getOffset(new \DateTimeImmutable('now')) / 60),
+        'currentUserAvatarUrl' => is_user_logged_in() ? esc_url_raw((string) get_avatar_url(get_current_user_id(), ['size' => 96])) : '',
         'currentUserName' => is_user_logged_in() ? sanitize_text_field(wp_get_current_user()->display_name) : '',
         'staffDashboardUrl' => esc_url_raw(admin_url('admin.php?page=supportbay')),
         'staffDashboardAccess' => current_user_can('sbay_access_dashboard'),
@@ -380,7 +384,7 @@ final class PortalPage {
 
             $path = self::relativeRewritePath($url);
             $pattern = $path === ''
-              ? '^(?:login|register|guest-ticket|tickets(?:/.*)?|purchases|profile|reset-password)/?$'
+              ? '^(?:login|register|guest-ticket|tickets(?:/.*)?|purchases|profile|change-password|reset-password)/?$'
               : '^' . preg_quote($path, '#') . '(?:/.*)?$';
             $target = 'index.php?' . self::QUERY_VAR . '=1';
 

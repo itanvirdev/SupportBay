@@ -10,6 +10,7 @@ import type { SavedReply } from '../shared/tickets/SavedReplyPicker';
 import { Preloader } from '../shared/components/Preloader';
 import { RequestState } from '../shared/components/RequestState';
 import { StaffTicketCreateModal } from './StaffTicketCreateModal';
+import { SupportBayConfigProvider } from '../react/core/ConfigProvider';
 
 const ReportsWorkspace = lazy(() => import('./ReportsWorkspace').then((module) => ({ default: module.ReportsWorkspace })));
 const SettingsWorkspace = lazy(() => import('./SettingsWorkspace').then((module) => ({ default: module.SettingsWorkspace })));
@@ -200,5 +201,5 @@ function AdminApp() {
 const root = document.getElementById('supportbay-admin-app');
 
 if (root) {
-  createRoot(root).render(<StrictMode><AdminApp /></StrictMode>);
+  createRoot(root).render(<StrictMode><SupportBayConfigProvider><AdminApp /></SupportBayConfigProvider></StrictMode>);
 }

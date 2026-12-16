@@ -1,81 +1,47 @@
-import type { ReactNode } from 'react';
-import type { PortalOverview } from '../api/types';
-import { getConfig } from '../core/config';
+import type { ReactNode } from "react";
+import type { PortalOverview } from "../api/types";
+import { getConfig } from "../core/config";
+import { PortalShell, type PortalNavItem } from "./PortalShell";
 
-export type PortalRoute = 'overview' | 'tickets' | 'purchases' | 'profile' | 'reset-password';
+export type PortalRoute = "overview" | "tickets" | "purchases" | "profile" | "change-password" | "reset-password";
 
 interface PortalLayoutProps {
-  overview: PortalOverview;
-  active: PortalRoute;
-  navigate: (path: string) => void;
-  children: ReactNode;
+	overview: PortalOverview;
+	active: PortalRoute;
+	navigate: (path: string) => void;
+	/** Hide the header account menu where the page already provides one. */
+	showAccount?: boolean;
+	children: ReactNode;
 }
 
-export function PortalLayout({
-  overview,
-  active,
-  navigate,
-  children,
-}: PortalLayoutProps) {
-  const name = overview.customer.company ?? 'Customer';
-  const config = getConfig();
+export function PortalLayout({ overview, active, navigate, showAccount = true, children }: PortalLayoutProps) {
+	const config = getConfig();
+	const name = overview.customer.company ?? "Customer";
 
-  const link = (route: PortalRoute, path: string, label: string) => (
-    <a
-      className={active === route ? 'is-active' : undefined}
-      href={path}
-      onClick={(event) => {
-        event.preventDefault();
-        navigate(path);
-      }}
-    >
-      {label}
-    </a>
-  );
+	const link = (route: PortalRoute, path: string, label: string): PortalNavItem => ({
+		key: route,
+		label,
+		href: path,
+		onClick: () => navigate(path),
+	});
 
-  return (
-    <div className="sbay-shell">
-      <aside className="sbay-sidebar">
-        <a
-          className="sbay-brand"
-          href="/support/"
-          aria-label="SupportBay dashboard"
-          onClick={(event) => {
-            event.preventDefault();
-            navigate('/support/');
-          }}
-        >
-          <img src={config.portalLogoUrl} alt={config.siteName}/>
-        </a>
-        <nav aria-label="Customer portal">
-          {link('overview', '/support/', 'Overview')}
-          {link('tickets', '/support/tickets/', 'Tickets')}
-          {link('purchases', '/support/purchases/', 'Purchases')}
-          {config.wordpressProfileEnabled
-            ? <a href={config.wordpressProfileUrl}>Profile</a>
-            : link('profile', '/support/profile/', 'Profile')}
-        </nav>
-        <div className="sbay-sidebar__help">
-          <span>Need a hand?</span>
-          <p>Your support history and purchases stay together here.</p>
-        </div>
-      </aside>
+	const items: PortalNavItem[] = [
+		link("overview", "/support/", "Overview"),
+		link("tickets", "/support/tickets/", "Tickets"),
+		link("purchases", "/support/purchases/", "Purchases"),
+		config.wordpressProfileEnabled
+			? { key: "profile", label: "Profile", href: config.wordpressProfileUrl }
+			: link("profile", "/support/profile/", "Profile"),
+	];
 
-      <main className="sbay-main">
-        <div className="sbay-topbar">
-          <span className="sbay-account">
-            {overview.customer.avatar_url ? (
-              <img src={overview.customer.avatar_url} alt="" />
-            ) : (
-              <span>{name.charAt(0).toUpperCase()}</span>
-            )}
-            <strong>{name}</strong>
-          </span>
-          <a className="sbay-logout" href={config.logoutUrl}>Sign out</a>
-        </div>
-        {config.availabilityNotices.map(notice=><aside className={`sbay-availability-notice is-${notice.type}`} role="status" key={notice.type}>{notice.message}</aside>)}
-        {children}
-      </main>
-    </div>
-  );
+	return (
+		<PortalShell
+			items={items}
+			activeKey={active}
+			account={showAccount ? { name, avatarUrl: overview.customer.avatar_url } : undefined}
+			notices={config.availabilityNotices}
+		>
+			{children}
+		</PortalShell>
+	);
 }

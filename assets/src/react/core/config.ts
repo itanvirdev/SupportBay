@@ -33,6 +33,9 @@ export interface SupportBayConfig {
   availabilityNotices: Array<{type:'weekend'|'holiday';message:string}>;
   authenticated: boolean;
   currentUserName: string;
+  currentUserAvatarUrl: string;
+  /** Site timezone offset from UTC in minutes; API timestamps are in site time. */
+  siteUtcOffsetMinutes?: number;
   staffDashboardUrl: string;
   staffDashboardAccess: boolean;
 }

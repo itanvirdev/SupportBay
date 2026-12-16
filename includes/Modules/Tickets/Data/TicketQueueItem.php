@@ -24,13 +24,7 @@ final class TicketQueueItem {
       'assigned_agent_id' => $this->row['assigned_agent_id'] !== null ? (int) $this->row['assigned_agent_id'] : null,
       'agent_name' => $this->row['agent_name'] ?: null,
       'customer_name' => $this->row['customer_name'] ?: null,
-      'customer_avatar_url' => ! empty($this->row['customer_avatar_url'])
-        ? (string) $this->row['customer_avatar_url']
-        : (! empty($this->row['customer_user_id'])
-          ? get_avatar_url((int) $this->row['customer_user_id'], [
-            'size' => 64,
-          ])
-          : null),
+      'customer_avatar_url' => $this->customerAvatarUrl(),
       'category_id' => $this->row['category_id'] !== null
         ? (int) $this->row['category_id']
         : null,
@@ -49,5 +43,24 @@ final class TicketQueueItem {
       'created_at' => (string) $this->row['created_at'],
       'updated_at' => $this->row['updated_at'] ?: null,
     ];
+  }
+
+  /**
+   * A stored customer image (for example one set from the profile) wins;
+   * otherwise fall back to the WordPress avatar for the user, then the email.
+   */
+  private function customerAvatarUrl(): ?string {
+    if (! empty($this->row['customer_avatar_url'])) {
+      return (string) $this->row['customer_avatar_url'];
+    }
+    if (! empty($this->row['customer_user_id'])) {
+      $url = get_avatar_url((int) $this->row['customer_user_id'], ['size' => 64]);
+      return $url ?: null;
+    }
+    if (! empty($this->row['customer_email'])) {
+      $url = get_avatar_url((string) $this->row['customer_email'], ['size' => 64]);
+      return $url ?: null;
+    }
+    return null;
   }
 }

@@ -48,10 +48,15 @@ export const supportBayTheme: ThemeConfig = {
 		// colorTextTertiary: "#8a9992",
 		// colorTextQuaternary: "#b3bdb7",
 
+		// List item states (Select options, menus)
+		controlItemBgHover: "#f5f5f5",
+		controlItemBgActive: "#e8f5ee",
+		controlItemBgActiveHover: "#dcefe5",
+
 		// Link
-		// colorLink: "#1677ff",
-		// colorLinkHover: "#010302",
-		// colorLinkActive: "#090b0a",
+		colorLink: "#216e52",
+		colorLinkHover: "#2f8f6b",
+		colorLinkActive: "#1a5840",
 
 		// Box Shadow
 		// boxShadow: "0 2px 0 rgba(0,0,0,0.02)",
@@ -70,17 +75,28 @@ export const supportBayTheme: ThemeConfig = {
 			borderRadius: 8,
 			colorBorder: "#f0f0f0",
 		},
-		// Select: {
-		// 	borderRadius: 6,
-		// },
+		Select: {
+			optionSelectedBg: "#e8f5ee",
+			optionSelectedColor: "rgba(0,0,0,0.88)",
+			optionSelectedFontWeight: 600,
+			optionActiveBg: "#f5f5f5",
+		},
 		// Table: {
 		// 	borderRadius: 8,
 		// },
 		// Modal: {
 		// 	borderRadiusLG: 8,
 		// },
+		Layout: {
+			bodyBg: "transparent",
+			headerBg: "#ffffff",
+			headerHeight: 64,
+			headerPadding: 0,
+		},
 		Menu: {
 			itemColor: "rgba(0,0,0,0.88)",
+			horizontalLineHeight: "62px",
+			activeBarBorderWidth: 0,
 		},
 		Tabs: {
 			itemColor: "rgba(0,0,0,0.88)",

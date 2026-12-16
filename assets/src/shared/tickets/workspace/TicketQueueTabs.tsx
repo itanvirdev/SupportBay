@@ -8,7 +8,8 @@ import {
 	UserOutlined,
 } from "@ant-design/icons";
 import type { MenuProps, TabsProps } from "antd";
-import { Avatar, Button, Dropdown, Space, Tabs } from "antd";
+import { Avatar, Button, Dropdown, Grid, Space, Tabs } from "antd";
+import { accountLinks } from "../../../react/core/accountLinks";
 import { getConfig } from "../../../react/core/config";
 import type { TicketQueryParams, WorkspaceMode } from "./types";
 
@@ -23,8 +24,11 @@ interface Props {
 	onLogoutClick?: () => void;
 }
 
+const { useBreakpoint } = Grid;
+
 export function TicketQueueTabs({ mode, query, update, refresh, createTicket }: Props) {
 	const config = getConfig();
+	const screens = useBreakpoint();
 
 	// Calculate active visual tab key based on incoming query state
 	let activeKey = "T";
@@ -88,13 +92,11 @@ export function TicketQueueTabs({ mode, query, update, refresh, createTicket }: 
 	const avatarMenuItems: MenuProps["items"] = [
 		{
 			key: "profile",
-			label: "Profile",
-			// onClick: onProfileClick,
+			label: <a href={accountLinks().profile}>Profile</a>,
 		},
 		{
 			key: "password",
-			label: "Change Password",
-			// onClick: onPasswordClick,
+			label: <a href={accountLinks().password}>Change Password</a>,
 		},
 		{
 			type: "divider", // Adds a clean line above destructive actions like logout
@@ -119,14 +121,19 @@ export function TicketQueueTabs({ mode, query, update, refresh, createTicket }: 
 					<Button variant={"solid"} ghost icon={<ReloadOutlined />} onClick={refresh} />
 				</Space>
 				<Space>
-					<Button variant={"solid"} icon={<PlusOutlined />} onClick={createTicket}>
-						Add Ticket
+					<Button
+						variant={"solid"}
+						icon={<PlusOutlined />}
+						onClick={createTicket}
+						aria-label={!screens.lg ? "Add Ticket" : undefined}
+					>
+						{screens.lg && "Add Ticket"}
 					</Button>
 				</Space>
 			</Space>
 			<Space>
 				<Dropdown menu={{ items: avatarMenuItems }} arrow={true} trigger={["click"]}>
-					<Avatar size={"medium"} icon={<UserOutlined />} style={{ cursor: "pointer" }} />
+					<Avatar size={"medium"} src={config.currentUserAvatarUrl || undefined} icon={<UserOutlined />} style={{ cursor: "pointer" }} />
 				</Dropdown>
 			</Space>
 		</Space>

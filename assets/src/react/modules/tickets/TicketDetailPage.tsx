@@ -1,12 +1,15 @@
+import { ArrowLeftOutlined, CheckCircleOutlined, LockOutlined, RollbackOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Col, Descriptions, Divider, Empty, Flex, Modal, Row, Space, Tag, Typography } from 'antd';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { portalApi } from '../../api/portal';
 import type { PortalAttachment, PortalTicketDetail } from '../../api/types';
 import { formatDate, formatDateTime } from '../../core/date';
-import { Preloader } from '../../../shared/components/Preloader';
+import { PortalState } from '../../components/PortalState';
 import { RequestState } from '../../../shared/components/RequestState';
 import { FilePicker } from '../../components/FilePicker';
 import { getConfig } from '../../core/config';
 import { RichTextEditor } from '../../../shared/editor/RichTextEditor';
+import { AttachmentPreviewModal, ConversationMessageBlock, type AttachmentPreviewState } from '../../../shared/tickets/ConversationMessageBlock';
 
 interface TicketDetailPageProps {
   ticketId: number;
@@ -25,7 +28,8 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
   const [transitionError, setTransitionError] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
-  const [preview,setPreview]=useState<{url:string;name:string;mime:string}|null>(null);
+  const [preview,setPreview]=useState<AttachmentPreviewState|null>(null);
+  const [modal, modalHolder] = Modal.useModal();
   const [creationWarning] = useState<string | null>(() => {
     const key = `sbay-ticket-attachment-warning:${ticketId}`;
     const warning = window.sessionStorage.getItem(key);
@@ -61,7 +65,7 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
   }
 
   if (!detail) {
-    return <Preloader label="Loading ticket conversation…" />;
+    return <PortalState loading message="Loading ticket conversation…" />;
   }
 
   const canReply = ['open', 'pending', 'answered'].includes(detail.ticket.status);
@@ -92,18 +96,19 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
     }
   };
 
-  const transitionTicket = async () => {
+  const transitionTicket = () => {
     const reopening = ['resolved', 'closed'].includes(detail.ticket.status);
-    const confirmed = window.confirm(
-      reopening
+    modal.confirm({
+      title: reopening ? 'Reopen ticket' : 'Close ticket',
+      content: reopening
         ? 'Reopen this ticket and continue the conversation?'
         : 'Close this ticket? You will not be able to reply until it is reopened.',
-    );
+      okText: reopening ? 'Reopen' : 'Close ticket',
+      onOk: () => runTransition(reopening),
+    });
+  };
 
-    if (!confirmed) {
-      return;
-    }
-
+  const runTransition = async (reopening: boolean) => {
     setTransitioning(true);
     setTransitionError(null);
     requestId.current++;
@@ -154,107 +159,126 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
     }
   };
 
+  const closedTicket = ['resolved', 'closed'].includes(detail.ticket.status);
+  const statusText = config.ticketStatusLabels[detail.ticket.status] ?? detail.ticket.status;
+  const previewable = (mime: string) => config.attachmentPopupPreviewEnabled && (mime.startsWith('image/') || mime === 'application/pdf');
+
   return (
-    <section className="sbay-page">
-      <button className="sbay-back" type="button" onClick={() => navigate('/support/tickets/')}>
-        ← Back to tickets
-      </button>
-      <header className="sbay-ticket-header">
-        <div>
-          <span className="sbay-kicker">Ticket #{detail.ticket.track_id}</span>
-          <h1>{detail.ticket.subject}</h1>
-          <p>Opened {formatDate(detail.ticket.created_at)}</p>
-        </div>
-        <div className="sbay-ticket-actions">
-          <span className={`sbay-badge sbay-badge--${detail.ticket.status}`}>
-            {config.ticketStatusLabels[detail.ticket.status]??detail.ticket.status}
-          </span>
-          <button
-            className={['resolved', 'closed'].includes(detail.ticket.status) ? 'sbay-primary-button' : 'sbay-secondary-button'}
-            type="button"
+    <section className="sbay-ticket-detail sbay-detail-card">
+      {modalHolder}
+      <div className="sbay-conversation-header">
+        <Flex align="center" gap={12}>
+          <Button type="text" icon={<ArrowLeftOutlined />} onClick={() => navigate('/support/tickets/')} aria-label="Back to tickets" />
+          <Flex vertical>
+            <Typography.Title level={4} style={{ margin: 0 }}>{detail.ticket.subject}</Typography.Title>
+            <Typography.Text type="secondary">Ticket #{detail.ticket.track_id} · Opened {formatDate(detail.ticket.created_at)}</Typography.Text>
+          </Flex>
+        </Flex>
+        <Divider style={{ margin: '12px 0' }} />
+        <Flex justify="space-between" align="center" gap={8} wrap>
+          <Tag color={closedTicket ? 'default' : 'green'} variant="filled">{statusText}</Tag>
+          <Button
+            icon={closedTicket ? <RollbackOutlined /> : <CheckCircleOutlined />}
+            loading={transitioning}
             onClick={transitionTicket}
-            disabled={transitioning}
           >
-            {transitioning
-              ? 'Updating…'
-              : ['resolved', 'closed'].includes(detail.ticket.status) ? 'Reopen ticket' : 'Close ticket'}
-          </button>
-        </div>
-      </header>
-
-      {transitionError ? <p className="sbay-form-error" role="alert">{transitionError}</p> : null}
-      {creationWarning ? <p className="sbay-form-error" role="alert">{creationWarning}</p> : null}
-
-      <div className="sbay-detail-grid">
-        <section className="sbay-thread" aria-label="Ticket conversation">
-          {detail.messages.length === 0 ? (
-            <p className="sbay-empty">No messages have been added yet.</p>
-          ) : detail.messages.map((message) => (
-            <article
-              className={message.author_type === 'agent' ? 'is-support' : 'is-customer'}
-              key={message.id}
-            >
-              <div className="sbay-message__meta">
-                <strong>{message.author_type === 'agent' ? 'Support team' : 'You'}</strong>
-                <time>{formatDateTime(message.created_at)}</time>
-              </div>
-              <div className="sbay-rich-content" dangerouslySetInnerHTML={{ __html: message.content }} />
-              {message.attachments.length > 0 ? (
-                <ul className="sbay-attachments" aria-label="Attachments">
-                  {message.attachments.map((attachment) => (
-                    <li key={attachment.id}>
-                      <span>
-                        <strong>{attachment.original_name}</strong>
-                        <small>{Math.max(1, Math.round(attachment.file_size / 1024))} KB</small>
-                      </span>
-                      <button
-                        type="button"
-                        disabled={downloadingId === attachment.id}
-                        onClick={() => downloadAttachment(attachment)}
-                      >
-                        {downloadingId === attachment.id ? 'Loading…' : config.attachmentPopupPreviewEnabled&&(attachment.mime_type.startsWith('image/')||attachment.mime_type==='application/pdf')?'View':'Download'}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </article>
-          ))}
-          {downloadError ? <p className="sbay-form-error" role="alert">{downloadError}</p> : null}
-          {preview?<div className="sbay-attachment-preview" role="dialog" aria-modal="true" aria-label={preview.name}><header><strong>{preview.name}</strong><button type="button" aria-label="Close preview" onClick={()=>{URL.revokeObjectURL(preview.url);setPreview(null);}}>×</button></header>{preview.mime==='application/pdf'?<iframe src={preview.url} title={preview.name}/>:<img src={preview.url} alt={preview.name}/>}</div>:null}
-          {canReply ? (
-            <form className="sbay-reply-form" onSubmit={submitReply}>
-              <label htmlFor="sbay-ticket-reply">Add a reply</label>
-              <RichTextEditor value={reply} onChange={setReply} disabled={submitting}/>
-              {config.fileUploadEnabled?<FilePicker files={files} onChange={setFiles} disabled={submitting} maxSizeMb={config.fileUploadMaxSizeMb} allowedExtensions={config.fileUploadAllowedExtensions}/>:null}
-              {error ? <p className="sbay-form-error" role="alert">{error}</p> : null}
-              <button className="sbay-primary-button" type="submit" disabled={submitting}>
-                {submitting ? 'Sending…' : 'Send reply'}
-              </button>
-            </form>
-          ) : (
-            <p className="sbay-reply-closed">This ticket is closed to new replies.</p>
-          )}
-        </section>
-
-        <aside className="sbay-ticket-aside sbay-client-ticket-sidebar">
-          <section className="sbay-client-ticket-id"><strong>#{detail.ticket.track_id}</strong></section>
-          <section className="sbay-client-detail-card"><h2>Information</h2><dl>
-            <div><dt>Category</dt><dd>{detail.information.category||'Uncategorized'}</dd></div>
-            <div><dt>Status</dt><dd>{config.ticketStatusLabels[detail.ticket.status]??detail.ticket.status}</dd></div>
-            {detail.tags.length?<div><dt>Tags</dt><dd className="sbay-client-ticket-tags">{detail.tags.map(tag=><i style={{borderColor:tag.color??undefined}} key={tag.id}>{tag.name}</i>)}</dd></div>:null}
-          </dl></section>
-          {detail.verification ? (
-            <section className="sbay-client-detail-card"><h2>Additional Data</h2><dl>
-              <div><dt>Purchase Code/Key</dt><dd>{detail.verification.reference||'—'}</dd></div>
-              <div><dt>Product Name</dt><dd>{detail.verification.product_name||detail.verification.product_id||'Verified product'}</dd></div>
-              <div><dt>License Type</dt><dd>{detail.verification.license_type||'—'}</dd></div>
-              <div><dt>Support Time</dt><dd>{detail.verification.support_expires_at?formatDate(detail.verification.support_expires_at):'—'}</dd></div>
-              <div><dt>Provider</dt><dd>{detail.verification.provider}</dd></div>
-            </dl></section>
-          ) : null}
-        </aside>
+            {closedTicket ? 'Reopen ticket' : 'Close ticket'}
+          </Button>
+        </Flex>
       </div>
+
+      <Flex vertical gap={8} style={{ marginBottom: 16 }}>
+        {transitionError ? <Alert type="error" showIcon title={transitionError} /> : null}
+        {creationWarning ? <Alert type="warning" showIcon title={creationWarning} /> : null}
+        {downloadError ? <Alert type="error" showIcon closable title={downloadError} onClose={() => setDownloadError(null)} /> : null}
+      </Flex>
+
+      <Row gutter={[0, 16]} className="sbay-detail-columns">
+        <Col xs={24} lg={18} className="sbay-detail-main">
+          <Flex vertical gap={16} aria-label="Ticket conversation">
+            {canReply ? (
+              <Card size="small" title="Add a reply">
+                <form onSubmit={submitReply}>
+                  <RichTextEditor value={reply} onChange={setReply} disabled={submitting}/>
+                  {config.fileUploadEnabled?<FilePicker files={files} onChange={setFiles} disabled={submitting} maxSizeMb={config.fileUploadMaxSizeMb} allowedExtensions={config.fileUploadAllowedExtensions}/>:null}
+                  {error ? <Alert type="error" showIcon title={error} style={{ marginTop: 12 }} /> : null}
+                  <Button type="primary" htmlType="submit" loading={submitting} style={{ marginTop: 12 }}>
+                    {submitting ? 'Sending…' : 'Send reply'}
+                  </Button>
+                </form>
+              </Card>
+            ) : (
+              <Alert type="info" showIcon title="This ticket is closed to new replies." />
+            )}
+            <div className="sbay-thread">
+            {detail.messages.length === 0 ? (
+              <Empty description="No messages have been added yet." />
+            ) : detail.messages.map((message, index) => ({ message, index })).reverse().map(({ message, index }) => {
+              const agent = message.author_type === 'agent';
+              return (
+                <ConversationMessageBlock
+                  key={message.id}
+                  role={agent ? 'agent' : index === 0 ? 'starter' : 'customer'}
+                  name={agent ? 'Support team' : 'You'}
+                  time={message.created_at}
+                  html={message.content}
+                  attachments={message.attachments.map((attachment) => ({
+                    id: attachment.id,
+                    name: attachment.original_name,
+                    sizeKb: attachment.file_size / 1024,
+                    loading: downloadingId === attachment.id,
+                    actionLabel: previewable(attachment.mime_type) ? 'View' : 'Download',
+                    open: () => void downloadAttachment(attachment),
+                  }))}
+                />
+              );
+            })}
+            </div>
+          </Flex>
+        </Col>
+
+        <Col xs={24} lg={6} className="sbay-detail-side">
+          <Flex vertical gap={16}>
+            <Card size="small">
+              <Flex justify="space-between" align="center">
+                <Typography.Text strong>#{detail.ticket.track_id}</Typography.Text>
+                <LockOutlined aria-label="Private ticket" />
+              </Flex>
+            </Card>
+            <Card size="small" title="Information" styles={{ header: { background: '#fafafa', minHeight: 38, fontWeight: 500 } }}>
+              <Descriptions
+                column={1}
+                size="small"
+                items={[
+                  { key: 'category', label: 'Category', children: detail.information.category || 'Uncategorized' },
+                  { key: 'status', label: 'Status', children: statusText },
+                  ...(detail.tags.length ? [{
+                    key: 'tags',
+                    label: 'Tags',
+                    children: <Space size={[4, 4]} wrap>{detail.tags.map((tag) => <Tag key={tag.id} color={tag.color ?? undefined} variant="outlined">{tag.name}</Tag>)}</Space>,
+                  }] : []),
+                ]}
+              />
+            </Card>
+            {detail.verification ? (
+              <Card size="small" title="Additional Data" styles={{ header: { background: '#fafafa', minHeight: 38, fontWeight: 500 } }}>
+                <Descriptions
+                  column={1}
+                  size="small"
+                  items={[
+                    { key: 'code', label: 'Purchase Code/Key', children: detail.verification.reference || '—' },
+                    { key: 'product', label: 'Product Name', children: detail.verification.product_name || detail.verification.product_id || 'Verified product' },
+                    { key: 'license', label: 'License Type', children: detail.verification.license_type || '—' },
+                    { key: 'support', label: 'Support Time', children: detail.verification.support_expires_at ? formatDate(detail.verification.support_expires_at) : '—' },
+                    { key: 'provider', label: 'Provider', children: detail.verification.provider },
+                  ]}
+                />
+              </Card>
+            ) : null}
+          </Flex>
+        </Col>
+      </Row>
+      <AttachmentPreviewModal preview={preview} close={() => setPreview(null)} />
     </section>
   );
 }

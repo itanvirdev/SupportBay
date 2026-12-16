@@ -1,150 +1,222 @@
-import { useCallback, useEffect, useState } from 'react';
-import { portalApi } from '../../api/portal';
-import type { PortalProfile, PortalProviderConnection, UpdateProfileInput } from '../../api/types';
-import { Preloader } from '../../../shared/components/Preloader';
-import { RequestState } from '../../../shared/components/RequestState';
+import { DeleteOutlined, UploadOutlined, UserOutlined } from "@ant-design/icons";
+import { Alert, Avatar, Button, Col, Divider, Flex, Form, Input, List, Row, Space, Tag, Typography, Upload } from "antd";
+import { useCallback, useEffect, useState } from "react";
+import { PortalState } from "../../components/PortalState";
+import { RequestState } from "../../../shared/components/RequestState";
+import { portalApi } from "../../api/portal";
+import type { PortalAccount, PortalProfile, PortalProviderConnection, UpdateProfileInput } from "../../api/types";
+import { AccountLayout } from "../../components/AccountLayout";
 
 interface ProfilePageProps {
-  onUpdated: (profile: PortalProfile) => void;
+	/** Called after the profile or image changes so the shell can refresh. */
+	onUpdated?: (profile: PortalProfile) => void;
+	showProviders?: boolean;
 }
 
-const emptyForm: UpdateProfileInput = {
-  company: '',
-  phone: '',
-  country: '',
-  timezone: '',
-  language: '',
-};
+interface FormValues extends UpdateProfileInput {
+	first_name: string;
+	last_name: string;
+}
 
-export function ProfilePage({ onUpdated }: ProfilePageProps) {
-  const [profile, setProfile] = useState<PortalProfile | null>(null);
-  const [providers, setProviders] = useState<PortalProviderConnection[]>([]);
-  const [form, setForm] = useState<UpdateProfileInput>(emptyForm);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
-  const load = useCallback(async () => {
-    setLoadError(null);
-    try {
-      const [data, connections] = await Promise.all([
-      portalApi.profile(),
-      portalApi.providerConnections(),
-      ]);
-      setProfile(data);
-      setProviders(connections);
-      setForm({
-        company: data.company ?? '',
-        phone: data.phone ?? '',
-        country: data.country ?? '',
-        timezone: data.timezone ?? '',
-        language: data.language ?? '',
-      });
-    } catch (reason) {
-      setLoadError(reason instanceof Error ? reason.message : 'Your profile could not be loaded.');
-    }
-  }, []);
+export function ProfilePage({ onUpdated, showProviders = true }: ProfilePageProps) {
+	const [account, setAccount] = useState<PortalAccount | null>(null);
+	const [profile, setProfile] = useState<PortalProfile | null>(null);
+	const [providers, setProviders] = useState<PortalProviderConnection[]>([]);
+	const [loadError, setLoadError] = useState<string | null>(null);
+	const [saving, setSaving] = useState(false);
+	const [imageBusy, setImageBusy] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const [notice, setNotice] = useState<string | null>(null);
+	const [form] = Form.useForm<FormValues>();
 
-  useEffect(() => { void load(); }, [load]);
+	const load = useCallback(async () => {
+		setLoadError(null);
+		try {
+			const [accountData, profileData, connections] = await Promise.all([
+				portalApi.account(),
+				portalApi.profile(),
+				showProviders ? portalApi.providerConnections() : Promise.resolve([]),
+			]);
+			setAccount(accountData);
+			setProfile(profileData);
+			setProviders(connections);
+			form.setFieldsValue({
+				first_name: accountData.first_name,
+				last_name: accountData.last_name,
+				company: profileData.company ?? "",
+				phone: profileData.phone ?? "",
+				country: profileData.country ?? "",
+				timezone: profileData.timezone ?? "",
+				language: profileData.language ?? "",
+			});
+		} catch (reason) {
+			setLoadError(reason instanceof Error ? reason.message : "Your profile could not be loaded.");
+		}
+	}, [form, showProviders]);
 
-  const field = (name: keyof UpdateProfileInput, value: string) => {
-    setForm({ ...form, [name]: value });
-    setSaved(false);
-  };
+	useEffect(() => {
+		void load();
+	}, [load]);
 
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSaving(true);
-    setSaved(false);
-    setError(null);
+	const changeImage = async (task: () => Promise<PortalAccount>) => {
+		setImageBusy(true);
+		setError(null);
+		setNotice(null);
+		try {
+			const updated = await task();
+			setAccount(updated);
+			setNotice("Profile image updated.");
+			if (profile) onUpdated?.({ ...profile, avatar_url: updated.avatar_url });
+		} catch (reason) {
+			setError(reason instanceof Error ? reason.message : "The profile image could not be updated.");
+		} finally {
+			setImageBusy(false);
+		}
+	};
 
-    try {
-      const updated = await portalApi.updateProfile(form);
-      setProfile(updated);
-      onUpdated(updated);
-      setSaved(true);
-    } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'Profile could not be updated.');
-    } finally {
-      setSaving(false);
-    }
-  };
+	const beforeUpload = (file: File) => {
+		if (!file.type.startsWith("image/")) {
+			setError("Please choose an image file (JPG, PNG, GIF or WebP).");
+		} else if (file.size > MAX_AVATAR_BYTES) {
+			setError("The image must be 2 MB or smaller.");
+		} else {
+			void changeImage(() => portalApi.uploadAvatar(file));
+		}
+		return false;
+	};
 
-  if (!profile && loadError) {
-    return <RequestState title="Profile unavailable" message={loadError} retry={()=>void load()} />;
-  }
+	const submit = async ({ first_name, last_name, ...details }: FormValues) => {
+		setSaving(true);
+		setError(null);
+		setNotice(null);
+		try {
+			const updatedAccount = await portalApi.updateName(first_name, last_name);
+			const updatedProfile = await portalApi.updateProfile(details);
+			setAccount(updatedAccount);
+			setProfile(updatedProfile);
+			onUpdated?.(updatedProfile);
+			setNotice("Profile saved.");
+		} catch (reason) {
+			setError(reason instanceof Error ? reason.message : "Profile could not be updated.");
+		} finally {
+			setSaving(false);
+		}
+	};
 
-  if (!profile) {
-    return <Preloader label="Loading your profile…" />;
-  }
+	if (!account && loadError) return <RequestState title="Profile unavailable" message={loadError} retry={() => void load()} />;
+	if (!account || !profile) return <PortalState loading message="Loading your profile…" />;
 
-  return (
-    <section className="sbay-page sbay-form-page">
-      <header className="sbay-page__header">
-        <div>
-          <span className="sbay-kicker">Account details</span>
-          <h1>Your profile</h1>
-          <p>Keep your contact and regional information current.</p>
-        </div>
-      </header>
+	return (
+		<AccountLayout
+			active="profile"
+			title="Profile"
+			person={{ name: account.display_name, email: account.email, avatarUrl: account.avatar_url }}
+		>
+			<Flex align="center" gap={16} wrap style={{ margin: "24px 0 8px" }}>
+				<Avatar size={72} src={account.avatar_url || undefined} icon={<UserOutlined />} />
+				<Space wrap>
+					<Upload accept="image/*" showUploadList={false} beforeUpload={beforeUpload} disabled={imageBusy}>
+						<Button icon={<UploadOutlined />} loading={imageBusy}>
+							Upload image
+						</Button>
+					</Upload>
+					{account.has_custom_avatar ? (
+						<Button
+							danger
+							icon={<DeleteOutlined />}
+							disabled={imageBusy}
+							onClick={() => void changeImage(() => portalApi.removeAvatar())}
+						>
+							Remove
+						</Button>
+					) : null}
+					<Typography.Text type="secondary">JPG, PNG, GIF or WebP up to 2 MB.</Typography.Text>
+				</Space>
+			</Flex>
 
-      {profile ? (
-        <div className="sbay-profile-stack">
-          <section className="sbay-provider-connections" aria-labelledby="connected-providers-title">
-            <div>
-              <span className="sbay-kicker">Marketplace access</span>
-              <h2 id="connected-providers-title">Connected providers</h2>
-              <p>Connect an account to verify new Purchase Codes/Keys securely.</p>
-            </div>
-            {providers.length > 0 ? providers.map((provider) => (
-              <article key={provider.slug}>
-                <span className={`sbay-provider-status${provider.connected ? ' is-connected' : ''}`} aria-hidden="true" />
-                <div>
-                  <strong>{provider.name}</strong>
-                  <small>{provider.connected ? `Connected as ${provider.reference}` : 'Not connected'}</small>
-                </div>
-                <a className="sbay-secondary-button" href={provider.connect_url}>
-                  {provider.connected ? 'Reconnect' : 'Connect'}
-                </a>
-              </article>
-            )) : <p className="sbay-empty">No OAuth providers are currently available.</p>}
-          </section>
+			<Form form={form} layout="vertical" requiredMark onFinish={submit} style={{ marginTop: 16 }}>
+				<Row gutter={16}>
+					<Col xs={24} md={12}>
+						<Form.Item name="first_name" label="First Name" rules={[{ required: true, message: "Enter your first name." }]}>
+							<Input maxLength={100} />
+						</Form.Item>
+					</Col>
+					<Col xs={24} md={12}>
+						<Form.Item name="last_name" label="Last Name" rules={[{ required: true, message: "Enter your last name." }]}>
+							<Input maxLength={100} />
+						</Form.Item>
+					</Col>
+					<Col xs={24} md={12}>
+						<Form.Item name="company" label="Company">
+							<Input maxLength={150} />
+						</Form.Item>
+					</Col>
+					<Col xs={24} md={12}>
+						<Form.Item name="phone" label="Phone">
+							<Input maxLength={50} inputMode="tel" />
+						</Form.Item>
+					</Col>
+					<Col xs={24} md={12}>
+						<Form.Item name="country" label="Country">
+							<Input maxLength={100} />
+						</Form.Item>
+					</Col>
+					<Col xs={24} md={12}>
+						<Form.Item name="timezone" label="Timezone" extra="Example: Asia/Dhaka">
+							<Input maxLength={100} />
+						</Form.Item>
+					</Col>
+					<Col xs={24} md={12}>
+						<Form.Item name="language" label="Language" extra="Example: en or en_US">
+							<Input maxLength={20} />
+						</Form.Item>
+					</Col>
+				</Row>
+				{error ? <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} /> : null}
+				{notice ? <Alert type="success" showIcon closable title={notice} onClose={() => setNotice(null)} style={{ marginBottom: 16 }} /> : null}
+				<Flex justify="flex-end">
+					<Button type="primary" htmlType="submit" loading={saving}>
+						Update
+					</Button>
+				</Flex>
+			</Form>
 
-          <form className="sbay-ticket-form" onSubmit={submit}>
-            <div className="sbay-readonly-profile">
-              <strong>{profile.display_name || 'Customer'}</strong>
-              <span>{profile.email || 'No email address'}</span>
-              <small>Display name and email are managed by your WordPress account.</small>
-            </div>
-            <label>
-              <span>Company</span>
-              <input value={form.company} onChange={(event) => field('company', event.target.value)} maxLength={150} />
-            </label>
-            <label>
-              <span>Phone</span>
-              <input value={form.phone} onChange={(event) => field('phone', event.target.value)} maxLength={50} inputMode="tel" />
-            </label>
-            <label>
-              <span>Country</span>
-              <input value={form.country} onChange={(event) => field('country', event.target.value)} maxLength={100} />
-            </label>
-            <label>
-              <span>Timezone <small>Example: Asia/Dhaka</small></span>
-              <input value={form.timezone} onChange={(event) => field('timezone', event.target.value)} maxLength={100} />
-            </label>
-            <label>
-              <span>Language <small>Example: en or en_US</small></span>
-              <input value={form.language} onChange={(event) => field('language', event.target.value)} maxLength={20} />
-            </label>
-            {error ? <p className="sbay-form-error" role="alert">{error}</p> : null}
-            {saved ? <p className="sbay-form-success" role="status">Profile saved.</p> : null}
-            <button className="sbay-primary-button" type="submit" disabled={saving}>
-              {saving ? 'Saving…' : 'Save profile'}
-            </button>
-          </form>
-        </div>
-      ) : null}
-    </section>
-  );
+			{showProviders ? (
+				<>
+					<Divider />
+					<Typography.Title level={5}>Connected providers</Typography.Title>
+					<Typography.Paragraph type="secondary">
+						Connect an account to verify new Purchase Codes/Keys securely.
+					</Typography.Paragraph>
+					{providers.length ? (
+						<List
+							dataSource={providers}
+							renderItem={provider => (
+								<List.Item
+									key={provider.slug}
+									actions={[
+										<Button key="connect" href={provider.connect_url}>
+											{provider.connected ? "Reconnect" : "Connect"}
+										</Button>,
+									]}
+								>
+									<List.Item.Meta
+										title={provider.name}
+										description={provider.connected ? `Connected as ${provider.reference}` : "Not connected"}
+									/>
+									<Tag color={provider.connected ? "green" : "default"}>
+										{provider.connected ? "Connected" : "Not connected"}
+									</Tag>
+								</List.Item>
+							)}
+						/>
+					) : (
+						<Alert type="info" showIcon title="No OAuth providers are currently available." />
+					)}
+				</>
+			) : null}
+		</AccountLayout>
+	);
 }
