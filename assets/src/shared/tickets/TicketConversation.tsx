@@ -42,7 +42,7 @@ export interface TicketContext {
   options:{categories:Array<{id:number;name:string}>;tags:Array<{id:number;name:string;color:string|null}>;custom_fields:Array<{id:number;name:string;type:string;options:string[];category_ids:number[]}>;agents:Array<{id:number;name:string}>};
   permissions:{reply:boolean;internal_note:boolean;assign:boolean;category:boolean;tags:boolean;custom_fields:boolean;priority:boolean;status:boolean;email:boolean;verification:boolean;delete:boolean};
 }
-interface Props { ticket:ConversationTicket;messages:ConversationMessage[];context?:TicketContext;statusLabels?:Record<string,string>;back:()=>void;refresh?:()=>void;submit:(content:string,type:'reply'|'internal_note',files:File[],close:boolean,onUploaded?:(count:number)=>void)=>Promise<void>;transition:(action:'resolve'|'close'|'reopen')=>Promise<void>;download:(file:TicketAttachment)=>Promise<Blob>;previewAttachments?:boolean;mutate:(action:string,value:unknown)=>Promise<void>;permDelete?:()=>Promise<void>;loadSavedReplies?:()=>Promise<SavedReply[]>;trackSavedReply?:(id:number)=>Promise<void>;openCustomer?:(id:number)=>void }
+interface Props { ticket:ConversationTicket;messages:ConversationMessage[];context?:TicketContext;statusLabels?:Record<string,string>;back:()=>void;refresh?:()=>void;submit:(content:string,type:'reply'|'internal_note',files:File[],close:boolean,onUploaded?:(count:number)=>void)=>Promise<void>;transition:(action:'resolve'|'close'|'reopen')=>Promise<void>;download:(file:TicketAttachment)=>Promise<Blob>;previewAttachments?:boolean;mutate:(action:string,value:unknown)=>Promise<void>;permDelete?:()=>Promise<void>;loadSavedReplies?:()=>Promise<SavedReply[]>;trackSavedReply?:(id:number)=>Promise<void>;openCustomer?:(id:number)=>void;audience?:'staff'|'customer';fileUpload?:{enabled:boolean;maxSizeMb:number;allowedExtensions:string[]};notices?:Array<{type:'info'|'warning'|'error';text:string}> }
 
 export function TicketConversation({
 	ticket,
@@ -60,7 +60,11 @@ export function TicketConversation({
 	loadSavedReplies,
 	trackSavedReply,
 	openCustomer,
+	audience = "staff",
+	fileUpload,
+	notices = [],
 }: Props) {
+	const customerView = audience === "customer";
 	const [modal, modalHolder] = Modal.useModal();
 	const [drafts, setDrafts] = useState({ reply: "", internal_note: "" });
 	const [type, setType] = useState<"reply" | "internal_note">(
@@ -72,7 +76,7 @@ export function TicketConversation({
 	const [preview, setPreview] = useState<AttachmentPreviewState | null>(null);
 	const [savedReplies, setSavedReplies] = useState<SavedReply[]>([]);
 	const [savedRepliesOpen, setSavedRepliesOpen] = useState(false);
-	const [composerOpen, setComposerOpen] = useState(false);
+	const [composerOpen, setComposerOpen] = useState(customerView);
 	const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 	const [deleting, setDeleting] = useState(false);
 
@@ -95,7 +99,8 @@ export function TicketConversation({
 	};
 	const [uploaded, setUploaded] = useState(0);
 	const [pending, setPending] = useState<{ close: boolean; progress: number } | null>(null);
-	const UNDO_SECONDS = 5;
+	// Staff get a short Undo window before a message is sent; customers send straight away.
+	const UNDO_SECONDS = customerView ? 0 : 5;
 	const pendingTimer = useRef<number | null>(null);
 	const clearPending = () => {
 		if (pendingTimer.current !== null) window.clearInterval(pendingTimer.current);
@@ -109,6 +114,10 @@ export function TicketConversation({
 	const queueSend = (event: FormEvent, close = false) => {
 		event.preventDefault();
 		if (pendingTimer.current !== null) return;
+		if (UNDO_SECONDS === 0) {
+			void send(undefined, close);
+			return;
+		}
 		const startedAt = Date.now();
 		setPending({ close, progress: 0 });
 		pendingTimer.current = window.setInterval(() => {
@@ -197,6 +206,21 @@ export function TicketConversation({
 	const permissions = context?.permissions;
 	const closed = ticket.status === "closed" || ticket.status === "resolved";
 	const canCompose = !["resolved", "closed"].includes(ticket.status) && (permissions?.reply || permissions?.internal_note);
+	const changeStatus = (action: "close" | "reopen") => {
+		if (!customerView) {
+			void transition(action);
+			return;
+		}
+		modal.confirm({
+			title: action === "reopen" ? "Reopen ticket" : "Close ticket",
+			content:
+				action === "reopen"
+					? "Reopen this ticket and continue the conversation?"
+					: "Close this ticket? You will not be able to reply until it is reopened.",
+			okText: action === "reopen" ? "Reopen" : "Close ticket",
+			onOk: () => transition(action).catch(reason => setError(reason instanceof Error ? reason.message : "Ticket status could not be changed.")),
+		});
+	};
 	const openComposer = (next: "reply" | "internal_note") => {
 		setType(next);
 		setComposerOpen(true);
@@ -261,7 +285,7 @@ export function TicketConversation({
 							<Button className={composerOpen && type === "reply" ? "is-active" : undefined} onClick={() => toggleComposer("reply")}>Reply</Button>
 						) : null}
 						{permissions?.internal_note ? <Button className={composerOpen && type === "internal_note" ? "is-active" : undefined} onClick={() => toggleComposer("internal_note")}>Note</Button> : null}
-						{permissions?.priority ? (
+						{customerView ? null : permissions?.priority ? (
 							<Dropdown menu={priorityMenu} trigger={["click"]}>
 								<Tooltip title={`Priority: ${priorityLabel(ticket.priority)}`}>
 									<Button icon={<FlagOutlined />} aria-label="Change priority" />
@@ -286,9 +310,9 @@ export function TicketConversation({
 						{refresh ? <Button icon={<ReloadOutlined />} onClick={() => void refresh()} aria-label="Reload ticket" /> : null}
 						{permissions?.status ? (
 							closed ? (
-								<Button onClick={() => void transition("reopen")}>Reopen</Button>
+								<Button onClick={() => changeStatus("reopen")}>Reopen</Button>
 							) : (
-								<Button onClick={() => void transition("close")}>Close</Button>
+								<Button onClick={() => changeStatus("close")}>Close</Button>
 							)
 						) : null}
 						{moreItems.length ? (
@@ -303,6 +327,9 @@ export function TicketConversation({
 			<Row gutter={[0, 16]} className="sbay-detail-columns">
 				<Col xs={24} lg={context ? 18 : 24} className="sbay-detail-main">
 					<Flex vertical gap={16}>
+						{notices.map(item => (
+							<Alert key={item.text} type={item.type} showIcon title={item.text} />
+						))}
 						{composerOpen && canCompose ? (
 							<Card size="small" className={`sbay-composer is-${type}`}>
 								<form onSubmit={queueSend}>
@@ -324,7 +351,16 @@ export function TicketConversation({
 												))}
 											</div>
 										) : (
-											<FilePicker files={files} onChange={setFiles} disabled={busy} uploadedCount={busy ? uploaded : undefined} />
+											fileUpload?.enabled === false ? null : (
+												<FilePicker
+													files={files}
+													onChange={setFiles}
+													disabled={busy}
+													uploadedCount={busy ? uploaded : undefined}
+													maxSizeMb={fileUpload?.maxSizeMb}
+													allowedExtensions={fileUpload?.allowedExtensions}
+												/>
+											)
 										)
 									) : null}
 									{error ? <Alert type="error" showIcon title={error} style={{ marginTop: 12 }} /> : null}
@@ -385,13 +421,27 @@ export function TicketConversation({
 							const customer = message.author_type === "customer";
 							const note = message.type === "internal_note";
 							const role: MessageRole = note ? "note" : customer ? (index === 0 ? "starter" : "customer") : "agent";
-							const name = customer ? context?.customer?.name || "Customer" : message.author_name || "Support team";
+							const name = customerView
+								? customer
+									? "You"
+									: "Support team"
+								: customer
+									? context?.customer?.name || "Customer"
+									: message.author_name || "Support team";
 							return (
 								<ConversationMessageBlock
 									key={message.id}
 									role={role}
 									name={name}
-									avatarUrl={customer ? context?.customer?.avatar_url : message.author_avatar_url}
+									avatarUrl={
+										customerView
+											? customer
+												? window.supportBayPortal?.currentUserAvatarUrl || undefined
+												: undefined
+											: customer
+												? context?.customer?.avatar_url
+												: message.author_avatar_url
+									}
 									time={message.created_at}
 									html={message.content}
 									attachments={context?.attachments
@@ -419,6 +469,7 @@ export function TicketConversation({
 							mutate={mutate}
 							transition={transition}
 							openCustomer={openCustomer}
+							audience={audience}
 						/>
 					</Col>
 				) : null}

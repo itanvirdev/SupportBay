@@ -13,9 +13,11 @@ interface Props {
 	mutate: (action: string, value: unknown) => Promise<void>;
 	transition: (action: "resolve" | "close" | "reopen") => Promise<void>;
 	openCustomer?: (id: number) => void;
+	audience?: "staff" | "customer";
 }
 
-export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, transition, openCustomer }: Props) {
+export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, transition, openCustomer, audience = "staff" }: Props) {
+	const staffView = audience === "staff";
 	const [editing, setEditing] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -64,6 +66,7 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 					</Tooltip>
 				</Flex>
 			</Card>
+			{staffView ? (
 			<Card size="small" title="Ticket User" styles={cardStyles}>
 				{context.customer ? (
 					<Flex vertical gap={4} align="flex-start">
@@ -86,22 +89,27 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 					<Text type="secondary">No linked customer</Text>
 				)}
 			</Card>
+			) : null}
 			<Card size="small" title="Information" styles={cardStyles} extra={editButton}>
 				<Descriptions
 					column={1}
 					size="small"
 					items={[
-						{ key: "agent", label: "Agent", children: context.information.agent || "Unassigned" },
+						...(staffView ? [{ key: "agent", label: "Agent", children: context.information.agent || "Unassigned" }] : []),
 						{ key: "category", label: "Category", children: context.information.category || "Uncategorized" },
-						{
-							key: "priority",
-							label: "Priority",
-							children: (
-								<Tag color={priorityColors[context.information.priority] ?? "default"} variant="filled">
-									{priorityLabel(context.information.priority)}
-								</Tag>
-							),
-						},
+						...(staffView
+							? [
+									{
+										key: "priority",
+										label: "Priority",
+										children: (
+											<Tag color={priorityColors[context.information.priority] ?? "default"} variant="filled">
+												{priorityLabel(context.information.priority)}
+											</Tag>
+										),
+									},
+								]
+							: []),
 						{ key: "status", label: "Status", children: statusText },
 						...(context.tags.length
 							? [
@@ -142,6 +150,7 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 					/>
 				</Card>
 			) : null}
+			{staffView ? (
 			<Card size="small" title={`Ticket Logs (${context.activities.length})`} styles={cardStyles}>
 				{context.activities.length ? (
 					<Timeline
@@ -164,6 +173,7 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 					<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No activity yet" />
 				)}
 			</Card>
+			) : null}
 
 			<Modal open={editing} title="Edit Information" footer={null} onCancel={() => setEditing(false)} destroyOnHidden>
 				<Form layout="vertical">
