@@ -269,6 +269,51 @@ final class PortalService {
     return $providers;
   }
 
+  /**
+   * Verified purchases a staff member can attach to a ticket for the given customer.
+   *
+   * @return Verification[]
+   */
+  public function customerVerifiedPurchases(int $customerId): array {
+    return array_values(array_filter(
+      $this->verifications->findByCustomer($customerId),
+      static fn (Verification $verification): bool => $verification->isVerified(),
+    ));
+  }
+
+  /**
+   * Resolve a purchase code typed by staff for a customer. Support expiry is not enforced
+   * for staff-created tickets.
+   */
+  public function resolvePurchaseForStaff(int $customerId, string $provider, string $reference): Verification {
+    $provider = sanitize_key($provider);
+    $reference = trim($reference);
+    $available = [];
+    foreach ($this->purchaseProviders() as $option) {
+      $available[$option['slug']] = $option;
+    }
+    if (! isset($available[$provider])) {
+      throw new InvalidArgumentException('Please select an available purchase provider.');
+    }
+    if ($reference === '') {
+      throw new InvalidArgumentException(sprintf('%s is required.', $available[$provider]['purchase_field_label']));
+    }
+
+    $context = $this->providerConfiguration->all($provider);
+    if ($this->verifications->findByReference($provider, $reference) === null && empty($context['access_token'])) {
+      $context = array_merge($this->oauth->providerContext($customerId, $provider), $context);
+    }
+    $context['check_support_expiry'] = false;
+
+    $verification = $this->verifications->resolveTicketEntitlement($provider, $reference, $customerId, $context);
+    $customer = $this->customers->find($customerId);
+    if ($customer && ! $customer->isVerified()) {
+      $this->customers->verify($customer->id());
+    }
+
+    return $verification;
+  }
+
   /** @return array<int, array{slug:string,name:string,url:string}> */
   public function oauthLoginProviders(): array {
     $providers = [];

@@ -163,79 +163,6 @@
 	font: 700 14px/1.2 inherit;
 	cursor: pointer;
 }
-.sbay-tag-picker {
-	display: grid;
-	gap: 8px;
-}
-.sbay-tag-picker details {
-	position: relative;
-}
-.sbay-tag-picker summary {
-	min-height: 44px;
-	box-sizing: border-box;
-	padding: 9px 38px 9px 12px;
-	border: 1px solid #cfd8d3;
-	border-radius: 8px;
-	background: #fff;
-	cursor: pointer;
-	list-style: none;
-}
-.sbay-tag-picker summary::-webkit-details-marker {
-	display: none;
-}
-.sbay-tag-picker summary::after {
-	content: "\\2304";
-	position: absolute;
-	right: 13px;
-	top: 9px;
-	color: #718078;
-}
-.sbay-tag-picker summary i {
-	display: inline-block;
-	margin: 0 6px 2px 0;
-	padding: 2px 8px;
-	border: 1px solid #b9c8c0;
-	border-radius: 5px;
-	font-style: normal;
-}
-.sbay-tag-picker summary em {
-	color: #7d8983;
-	font-style: normal;
-}
-.sbay-tag-picker details > div {
-	position: absolute;
-	z-index: 50;
-	left: 0;
-	right: 0;
-	top: calc(100% + 4px);
-	max-height: 230px;
-	overflow: auto;
-	padding: 7px;
-	border: 1px solid #dbe3df;
-	border-radius: 8px;
-	background: #fff;
-	box-shadow: 0 12px 30px rgba(24, 35, 29, 0.16);
-}
-.sbay-tag-picker details > div label {
-	display: flex;
-	align-items: center;
-	gap: 9px;
-	padding: 9px;
-	border-radius: 6px;
-	cursor: pointer;
-}
-.sbay-tag-picker details > div label:hover {
-	background: #f1f7f4;
-}
-.sbay-tag-picker details > div input {
-	width: 18px;
-	height: 18px;
-}
-.sbay-tag-picker details > div i {
-	width: 10px;
-	height: 10px;
-	border-radius: 50%;
-}
 
 @keyframes sbay-spin {
 	from {
@@ -362,6 +289,37 @@
 	padding: 0;
 	border: 0;
 	line-height: 1.5714;
+	background: transparent;
+	box-shadow: none;
+}
+
+// wp-admin restyles every text input (taller, darker border, square corners).
+// Restore the Ant Design look so the dashboard matches the front-end portal.
+input.sbay-ant-input:not([type="checkbox"]):not([type="radio"]),
+textarea.sbay-ant-input {
+	min-height: 0;
+	margin: 0;
+	padding: 4px 11px;
+	border: 1px solid var(--sbay-ant-color-border, #dfe7e2);
+	border-radius: var(--sbay-ant-border-radius, 6px);
+	background: var(--sbay-ant-color-bg-container, #fff);
+	color: var(--sbay-ant-color-text, rgba(0, 0, 0, 0.75));
+	line-height: 1.5714;
+	box-shadow: none;
+}
+input.sbay-ant-input:not([type="checkbox"]):not([type="radio"]):hover,
+textarea.sbay-ant-input:hover {
+	border-color: var(--sbay-ant-color-primary-hover, #3d8f70);
+}
+input.sbay-ant-input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea.sbay-ant-input:focus {
+	border-color: var(--sbay-ant-color-primary, #216e52);
+	box-shadow: 0 0 0 2px rgba(33, 110, 82, 0.12);
+	outline: 0;
+}
+.sbay-ant-input-affix-wrapper > input.sbay-ant-input.sbay-ant-input {
+	padding: 0;
+	border: 0;
 	background: transparent;
 	box-shadow: none;
 }

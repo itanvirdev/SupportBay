@@ -37,7 +37,9 @@ export const supportBayTheme: ThemeConfig = {
 
 		// Colors
 		colorBgContainer: "#ffffff",
-		colorBgMask: "#ffffff80",
+		colorBgMask: "rgba(0, 0, 0, 0.45)",
+		// WordPress admin bar and menu sit near z-index 99999; popups must open above them.
+		zIndexPopupBase: 100000,
 		// colorBgLayout: "#f2f6f3",
 		// colorBgElevated: "#ffffff",
 		colorBorder: "#dfe7e2",

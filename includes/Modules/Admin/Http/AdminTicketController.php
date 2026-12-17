@@ -19,6 +19,7 @@ use SupportBay\Modules\Tags\Services\TagService;
 use SupportBay\Modules\Tickets\Services\TicketService;
 use SupportBay\Modules\Tickets\Services\TicketAccessPolicy;
 use SupportBay\Modules\Verifications\Services\VerificationService;
+use SupportBay\Modules\Portal\Services\PortalService;
 use SupportBay\Modules\Tickets\Enums\TicketPriority;
 use SupportBay\Modules\Tickets\Enums\TicketState;
 use SupportBay\Modules\Tickets\Enums\TicketBulkAction;
@@ -40,12 +41,17 @@ final class AdminTicketController {
     private readonly MessageService $messages,
     private readonly AttachmentService $attachments,
     private readonly TicketAccessPolicy $access,
+    private readonly PortalService $portal,
   ) {
   }
 
   public function registerRoutes(): void {
     register_rest_route('sbay/v1', '/admin/tickets/create-options', [
       'methods' => 'GET', 'callback' => [$this, 'createOptions'],
+      'permission_callback' => [$this, 'canCreateForCustomer'],
+    ]);
+    register_rest_route('sbay/v1', '/admin/tickets/customer-purchases', [
+      'methods' => 'GET', 'callback' => [$this, 'customerPurchases'],
       'permission_callback' => [$this, 'canCreateForCustomer'],
     ]);
     register_rest_route('sbay/v1', '/admin/tickets/create-for-customer', [
@@ -131,10 +137,16 @@ final class AdminTicketController {
   public function createOptions(): WP_REST_Response {
     $items = array_map(function ($customer): array {
       $user = get_user_by('id', $customer->userId());
-      return ['id' => $customer->id(), 'name' => $user?->display_name ?? 'Customer', 'email' => $user?->user_email ?? ''];
+      return [
+        'id' => $customer->id(),
+        'name' => $user?->display_name ?? 'Customer',
+        'email' => $user?->user_email ?? '',
+        'avatar_url' => $user ? (string) get_avatar_url($user->ID, ['size' => 80]) : '',
+      ];
     }, $this->customers->all());
     return RestResponse::success([
       'customers' => $items,
+      'purchase_providers' => $this->portal->purchaseProviders(),
       'categories' => array_map(static fn($category): array => ['id'=>$category->id(),'name'=>$category->name()], $this->categories->active()),
       'tags' => array_map(static fn($tag): array => $tag->toArray(), $this->tags->active()),
       'custom_fields' => array_map(static fn($field): array => [
@@ -143,6 +155,27 @@ final class AdminTicketController {
         'is_required' => $field->isRequired(), 'category_ids' => $field->categoryIds(),
       ], $this->customFields->ticketFields()),
     ], 'Ticket creation options retrieved.');
+  }
+
+  /** Verified purchase codes the customer already added, so staff can reuse them on a new ticket. */
+  public function customerPurchases(WP_REST_Request $request): WP_REST_Response {
+    $customerId = absint($request->get_param('customer_id'));
+    if (! $customerId || ! $this->customers->find($customerId)) {
+      return RestResponse::error('Customer was not found.', 'CUSTOMER_NOT_FOUND', [], 404);
+    }
+    $items = array_map(static function ($verification): array {
+      $reference = $verification->providerReference();
+      return [
+        'id' => $verification->id(),
+        'provider' => $verification->provider(),
+        'product_name' => $verification->productName(),
+        'license_type' => $verification->licenseType(),
+        'support_expires_at' => $verification->supportExpiresAt(),
+        'support_expired' => $verification->hasSupportExpiry() && $verification->supportExpired(),
+        'code_hint' => strlen($reference) > 4 ? '••••' . substr($reference, -4) : $reference,
+      ];
+    }, $this->portal->customerVerifiedPurchases($customerId));
+    return RestResponse::success(['items' => array_values($items)], 'Customer purchases retrieved.');
   }
 
   public function createForCustomer(WP_REST_Request $request): WP_REST_Response {
@@ -157,14 +190,30 @@ final class AdminTicketController {
       $this->categories->validateSelection($categoryId);
       $values = $this->customFields->validateStaffValues($categoryId, (array) ($request->get_param('custom_fields') ?? []));
       $selectedTags = $this->tags->validateSelection((array) ($request->get_param('tag_ids') ?? []));
-      $ticketId = $this->tickets->create(['customer_id'=>$customer->id(),'created_by_id'=>get_current_user_id(),'created_by_type'=>AuthorType::AGENT->value,'category_id'=>$categoryId,'subject'=>$subject,'priority'=>TicketPriority::tryFrom(sanitize_key((string)$request->get_param('priority'))) ?->value ?? TicketPriority::default()->value]);
-      $this->messages->create(['ticket_id'=>$ticketId,'author_id'=>get_current_user_id(),'author_type'=>AuthorType::AGENT->value,'content'=>$content]);
+      $verificationId = null;
+      $existingId = absint($request->get_param('purchase_verification_id'));
+      $newReference = trim(sanitize_text_field(wp_unslash((string) $request->get_param('purchase_reference'))));
+      if ($existingId > 0) {
+        $owned = null;
+        foreach ($this->portal->customerVerifiedPurchases($customer->id()) as $candidate) {
+          if ($candidate->id() === $existingId) { $owned = $candidate; break; }
+        }
+        if (! $owned) throw new InvalidArgumentException('The selected purchase code does not belong to this customer.');
+        $verificationId = $owned->id();
+      } elseif ($newReference !== '') {
+        $providers = $this->portal->purchaseProviders();
+        $provider = sanitize_key((string) $request->get_param('provider'));
+        if ($provider === '' && count($providers) === 1) { $provider = (string) $providers[0]['slug']; }
+        $verificationId = $this->portal->resolvePurchaseForStaff($customer->id(), $provider, $newReference)->id();
+      }
+      $ticketId = $this->tickets->create(['purchase_verification_id'=>$verificationId,'allow_expired_support'=>$verificationId !== null,'customer_id'=>$customer->id(),'created_by_id'=>get_current_user_id(),'created_by_type'=>AuthorType::AGENT->value,'category_id'=>$categoryId,'subject'=>$subject,'priority'=>TicketPriority::tryFrom(sanitize_key((string)$request->get_param('priority'))) ?->value ?? TicketPriority::default()->value]);
+      $openingMessage = $this->messages->create(['ticket_id'=>$ticketId,'author_id'=>get_current_user_id(),'author_type'=>AuthorType::AGENT->value,'content'=>$content]);
       foreach ($values as $fieldId => $value) {
         $this->customFields->setValue($ticketId, $fieldId, $value, get_current_user_id(), AuthorType::AGENT);
       }
       foreach ($selectedTags as $tag) { $this->tags->attach($ticketId, $tag->id(), get_current_user_id()); }
       $ticket = $this->tickets->find($ticketId);
-      return RestResponse::success($ticket?->toArray() ?? [], 'Ticket created for customer.', [], 201);
+      return RestResponse::success(array_merge($ticket?->toArray() ?? [], ['opening_message_id' => $openingMessage->id()]), 'Ticket created for customer.', [], 201);
     } catch (\Throwable $exception) { return RestResponse::error($exception->getMessage(), 'STAFF_TICKET_CREATION_FAILED', [], 422); }
   }
 
