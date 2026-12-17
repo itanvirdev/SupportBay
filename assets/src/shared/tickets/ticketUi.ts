@@ -2,7 +2,7 @@
 export const parseDate = (value: string) => {
 	if (/[zZ]|[+-]\d{2}:?\d{2}$/.test(value)) return new Date(value);
 	const match = value.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):?(\d{2})?/);
-	const offset = window.supportBayPortal?.siteUtcOffsetMinutes;
+	const offset = window.supportBayPortal?.siteUtcOffsetMinutes ?? (window as { supportBayAdmin?: { siteUtcOffsetMinutes?: number } }).supportBayAdmin?.siteUtcOffsetMinutes;
 	if (!match || offset === undefined) return new Date(value.replace(" ", "T"));
 	const [, y, mo, d, h, mi, s] = match;
 	return new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +(s ?? 0)) - offset * 60000);

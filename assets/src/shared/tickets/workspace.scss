@@ -1,5 +1,6 @@
 
 .sbay-ticket-workspace {
+	margin-top: 8px;
 	padding: 8px 24px 16px;
 	border-radius: 8px;
 	background: #fff;
@@ -183,7 +184,7 @@
 	display: none;
 }
 .sbay-tag-picker summary::after {
-	content: "⌄";
+	content: "\\2304";
 	position: absolute;
 	right: 13px;
 	top: 9px;

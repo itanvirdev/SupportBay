@@ -22,7 +22,7 @@ import {
 	type AttachmentPreviewState,
 	type MessageRole,
 } from "./ConversationMessageBlock";
-import type { SavedReply } from "./SavedReplyPicker";
+import type { SavedReply } from "./savedReply";
 import { renderSavedReply } from "./savedReplyRenderer";
 import { TicketDetailSidebar } from "./TicketDetailSidebar";
 import { priorityColors, priorityLabel } from "./ticketUi";

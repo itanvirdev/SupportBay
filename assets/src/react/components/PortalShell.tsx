@@ -64,6 +64,9 @@ export function PortalShell({ items, activeKey, account, notices = [], children 
 				{ type: "divider" },
 				{ key: "profile", icon: <UserOutlined />, label: <a href={accountLinks().profile}>Profile</a> },
 				{ key: "password", icon: <LockOutlined />, label: <a href={accountLinks().password}>Change Password</a> },
+				...(config.staffDashboardAccess && config.staffDashboardUrl
+					? [{ key: "dashboard", label: <a href={config.staffDashboardUrl}>WordPress Dashboard</a> }]
+					: []),
 				{ type: "divider" },
 				{
 					key: "logout",

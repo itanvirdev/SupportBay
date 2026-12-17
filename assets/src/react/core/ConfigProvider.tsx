@@ -1,4 +1,4 @@
-import { ConfigProvider } from "antd";
+import { App, ConfigProvider } from "antd";
 import { supportBayTheme } from "./theme";
 
 interface SupportBayConfigProviderProps {
@@ -25,7 +25,7 @@ export function SupportBayConfigProvider({ children }: SupportBayConfigProviderP
 			prefixCls={SUPPORTBAY_ANT_PREFIX}
 			getPopupContainer={trigger => (trigger?.parentNode as HTMLElement | undefined) ?? document.body}
 		>
-			{children}
+			<App component={false}>{children}</App>
 		</ConfigProvider>
 	);
 }

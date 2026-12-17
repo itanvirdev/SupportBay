@@ -10,7 +10,6 @@ import {
 import type { MenuProps, TabsProps } from "antd";
 import { Avatar, Button, Dropdown, Grid, Space, Tabs } from "antd";
 import { accountLinks } from "../../../react/core/accountLinks";
-import { getConfig } from "../../../react/core/config";
 import type { TicketQueryParams, WorkspaceMode } from "./types";
 
 interface Props {
@@ -27,8 +26,10 @@ interface Props {
 const { useBreakpoint } = Grid;
 
 export function TicketQueueTabs({ mode, query, update, refresh, createTicket }: Props) {
-	const config = getConfig();
+	// The account menu belongs to the front-end portal; wp-admin has no portal config.
+	const config = window.supportBayPortal;
 	const screens = useBreakpoint();
+	const links = config ? accountLinks() : null;
 
 	// Calculate active visual tab key based on incoming query state
 	let activeKey = "T";
@@ -92,12 +93,20 @@ export function TicketQueueTabs({ mode, query, update, refresh, createTicket }: 
 	const avatarMenuItems: MenuProps["items"] = [
 		{
 			key: "profile",
-			label: <a href={accountLinks().profile}>Profile</a>,
+			label: <a href={links?.profile}>Profile</a>,
 		},
 		{
 			key: "password",
-			label: <a href={accountLinks().password}>Change Password</a>,
+			label: <a href={links?.password}>Change Password</a>,
 		},
+		...(config?.staffDashboardAccess
+			? [
+					{
+						key: "dashboard",
+						label: <a href={config?.staffDashboardUrl}>WordPress Dashboard</a>,
+					},
+				]
+			: []),
 		{
 			type: "divider", // Adds a clean line above destructive actions like logout
 		},
@@ -106,7 +115,7 @@ export function TicketQueueTabs({ mode, query, update, refresh, createTicket }: 
 			danger: true,
 			icon: <LogoutOutlined />,
 			label: (
-				<a href={config.logoutUrl} style={{ transition: "none" }}>
+				<a href={config?.logoutUrl} style={{ transition: "none" }}>
 					Logout
 				</a>
 			),
@@ -131,11 +140,13 @@ export function TicketQueueTabs({ mode, query, update, refresh, createTicket }: 
 					</Button>
 				</Space>
 			</Space>
+			{config ? (
 			<Space>
 				<Dropdown menu={{ items: avatarMenuItems }} arrow={true} trigger={["click"]}>
-					<Avatar size={"medium"} src={config.currentUserAvatarUrl || undefined} icon={<UserOutlined />} style={{ cursor: "pointer" }} />
+					<Avatar size={"medium"} src={config?.currentUserAvatarUrl || undefined} icon={<UserOutlined />} style={{ cursor: "pointer" }} />
 				</Dropdown>
 			</Space>
+			) : null}
 		</Space>
 	);
 

@@ -120,6 +120,7 @@ final class AdminPage {
         'attachmentPopupPreviewEnabled' => $this->settings->attachmentPopupPreviewEnabled(),
         'needReplyFilterEnabled' => $this->settings->smartNeedReplySortingEnabled(),
         'ticketStatusLabels' => $this->settings->ticketStatusLabels(),
+        'siteUtcOffsetMinutes' => (int) round(wp_timezone()->getOffset(new \DateTimeImmutable('now')) / 60),
         'section'   => $section,
       ]) . ';',
       'before',

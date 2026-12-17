@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { portalApi } from '../../api/portal';
 import type { PortalCategory, PortalCustomField, PortalPurchaseProvider, PortalTag } from '../../api/types';
 import { FilePicker } from '../../components/FilePicker';
-import { Spin } from 'antd';
+import { ArrowLeftOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Checkbox, Flex, Form, Input, Select, Typography } from 'antd';
 import { PortalState } from '../../components/PortalState';
 import { RichTextEditor } from '../../../shared/editor/RichTextEditor';
 import { getConfig } from '../../core/config';
-import { TagMultiSelect } from '../../../shared/tickets/TagMultiSelect';
 
 interface NewTicketPageProps {
   navigate: (path: string) => void;
@@ -55,8 +55,11 @@ export function NewTicketPage({ navigate }: NewTicketPageProps) {
       .finally(() => setCategoriesLoading(false));
   }, [categoryId]);
 
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const submitTicket = async () => {
+    const missing = customFields.find(field => field.is_required && (customFieldValues[field.id] ?? '').trim() === '');
+    if (missing) { setError(`${missing.name} is required.`); return; }
+    if (content.replace(/<[^>]*>/g, '').trim() === '') { setError('Please describe how we can help.'); return; }
+    if (selectedProvider?.license_required && purchaseReference.trim() === '') { setError(`${selectedProvider.purchase_field_label} is required.`); return; }
     setSubmitting(true);
     setError(null);
 
@@ -96,98 +99,111 @@ export function NewTicketPage({ navigate }: NewTicketPageProps) {
   };
 
   return (
-    <section className="sbay-page sbay-form-page">
-      <button className="sbay-back" type="button" onClick={() => navigate('/support/tickets/')}>
-        ← Back to tickets
-      </button>
-      <header className="sbay-page__header">
-        <div>
-          <span className="sbay-kicker">Start a conversation</span>
-          <h1>Create a ticket</h1>
-          <p>Tell the support team what you need help with.</p>
-        </div>
-      </header>
+    <Flex vertical gap={16} style={{ maxWidth: 780, margin: '0 auto' }}>
+      <div>
+        <Button type="link" icon={<ArrowLeftOutlined />} style={{ paddingInline: 0 }} onClick={() => navigate('/support/tickets/')}>
+          Back to tickets
+        </Button>
+        <Typography.Title level={3} style={{ margin: 0 }}>Create a ticket</Typography.Title>
+        <Typography.Text type="secondary">Tell the support team what you need help with.</Typography.Text>
+      </div>
 
       {loading ? <PortalState loading message="Loading ticket options…" /> : (
-        <form className="sbay-ticket-form" onSubmit={submit}>
-          {providers.length > 1 ? <label>
-            <span>{config.purchaseProviderFieldLabel} <b aria-hidden="true">*</b></span>
-            <select value={provider} onChange={(event) => {setProvider(event.target.value);setPurchaseReference('');}} required>
-              <option value="">-- Select {config.purchaseProviderFieldLabel} --</option>
-              {providers.map((item) => (
-                <option value={item.slug} key={item.slug}>{item.name}</option>
-              ))}
-            </select>
-          </label> : null}
-          {categoriesLoading ? <Spin /> : (
-            <label>
-              <span>Category <b aria-hidden="true">*</b></span>
-              <select value={categoryId} onChange={(event) => setCategoryId(Number(event.target.value))} required disabled={categories.length===0}>
-                <option value={0}>-- Select Category --</option>
-                {categories.map((category) => (
-                  <option value={category.id} key={category.id}>{category.name}</option>
-                ))}
-              </select>
-              {categories.length===0?<small>No active categories are available. Please contact the support team.</small>:null}
-            </label>
-          )}
-          <label>
-            <span>Subject</span>
-            <input value={subject} onChange={(event) => setSubject(event.target.value)} required maxLength={255} />
-          </label>
-          <TagMultiSelect tags={tags} value={tagIds} change={setTagIds}/>
-          {customFields.map((field) => {
-            const value = customFieldValues[field.id] ?? '';
-            const update = (nextValue: string) => setCustomFieldValues((current) => ({
-              ...current,
-              [field.id]: nextValue,
-            }));
-
-            if (field.type === 'textarea') {
-              return <label key={field.id}><span>{field.name}</span><textarea placeholder={field.placeholder??undefined} value={value} onChange={(event) => update(event.target.value)} required={field.is_required} rows={4} /></label>;
-            }
-            if (field.type === 'select') {
-              return (
-                <label key={field.id}>
-                  <span>{field.name}</span>
-                  <select value={value} onChange={(event) => update(event.target.value)} required={field.is_required}>
-                    <option value="">Select {field.name}</option>
-                    {field.options.map((option) => <option value={option} key={option}>{option}</option>)}
-                  </select>
-                </label>
+        <Card>
+          <Form layout="vertical" requiredMark onFinish={() => void submitTicket()}>
+            {providers.length > 1 ? (
+              <Form.Item label={config.purchaseProviderFieldLabel} required>
+                <Select
+                  value={provider || undefined}
+                  placeholder={`-- Select ${config.purchaseProviderFieldLabel} --`}
+                  onChange={(value: string) => { setProvider(value); setPurchaseReference(''); }}
+                  options={providers.map(item => ({ value: item.slug, label: item.name }))}
+                />
+              </Form.Item>
+            ) : null}
+            <Form.Item
+              label="Category"
+              required
+              extra={categories.length === 0 ? 'No active categories are available. Please contact the support team.' : undefined}
+            >
+              <Select
+                value={categoryId || undefined}
+                placeholder="-- Select Category --"
+                loading={categoriesLoading}
+                disabled={categories.length === 0}
+                onChange={(value: number) => setCategoryId(value)}
+                options={categories.map(category => ({ value: category.id, label: category.name }))}
+              />
+            </Form.Item>
+            <Form.Item label="Subject" required>
+              <Input value={subject} onChange={event => setSubject(event.target.value)} maxLength={255} />
+            </Form.Item>
+            {tags.length ? (
+              <Form.Item label="Tags">
+                <Select
+                  mode="multiple"
+                  value={tagIds}
+                  placeholder="-- Select Tags --"
+                  onChange={(value: number[]) => setTagIds(value)}
+                  options={tags.map(tag => ({ value: tag.id, label: tag.name }))}
+                />
+              </Form.Item>
+            ) : null}
+            {customFields.map(field => {
+              const value = customFieldValues[field.id] ?? '';
+              const update = (nextValue: string) => setCustomFieldValues(current => ({ ...current, [field.id]: nextValue }));
+              const item = (control: React.ReactNode) => (
+                <Form.Item key={field.id} label={field.name} required={field.is_required}>{control}</Form.Item>
               );
-            }
-            if (field.type === 'checkbox') {
-              return (
-                <label className="sbay-checkbox-field" key={field.id}>
-                  <input type="checkbox" checked={value === '1'} onChange={(event) => update(event.target.checked ? '1' : '0')} required={field.is_required} />
-                  <span>{field.name}</span>
-                </label>
-              );
-            }
-            return (
-              <label key={field.id}>
-                <span>{field.name}</span>
-                <input type={field.type} placeholder={field.placeholder??undefined} value={value} onChange={(event) => update(event.target.value)} required={field.is_required} />
-              </label>
-            );
-          })}
-          {config.fileUploadEnabled?<FilePicker files={files} onChange={setFiles} disabled={submitting} maxSizeMb={config.fileUploadMaxSizeMb} allowedExtensions={config.fileUploadAllowedExtensions}/>:null}
-          {selectedProvider?<label>
-            <span>{selectedProvider.purchase_field_label}</span>
-            <input value={purchaseReference} onChange={(event) => setPurchaseReference(event.target.value)} required={selectedProvider.license_required} autoComplete="off" />
-            <small>{selectedProvider.license_required?'A valid purchase code/key is required.':'Purchase verification is optional.'}{selectedProvider.check_support_expiry?' Active support is required.':''}</small>
-          </label>:null}
-          <label>
-            <span>How can we help?</span>
-            <RichTextEditor value={content} onChange={setContent} disabled={submitting} />
-          </label>
-          {error ? <p className="sbay-form-error" role="alert">{error}</p> : null}
-          <button className="sbay-primary-button" type="submit" disabled={submitting || categoriesLoading || categoryId === 0 || (providers.length > 1 && provider === '')}>
-            {submitting ? 'Creating…' : 'Create ticket'}
-          </button>
-        </form>
+              if (field.type === 'textarea') return item(<Input.TextArea rows={4} placeholder={field.placeholder ?? undefined} value={value} onChange={event => update(event.target.value)} />);
+              if (field.type === 'select') {
+                return item(
+                  <Select
+                    value={value || undefined}
+                    placeholder={`Select ${field.name}`}
+                    onChange={(next: string) => update(next)}
+                    options={field.options.map(option => ({ value: option, label: option }))}
+                  />
+                );
+              }
+              if (field.type === 'checkbox') {
+                return (
+                  <Form.Item key={field.id}>
+                    <Checkbox checked={value === '1'} onChange={event => update(event.target.checked ? '1' : '0')}>{field.name}</Checkbox>
+                  </Form.Item>
+                );
+              }
+              return item(<Input type={field.type} placeholder={field.placeholder ?? undefined} value={value} onChange={event => update(event.target.value)} autoComplete="off" />);
+            })}
+            {selectedProvider ? (
+              <Form.Item
+                label={selectedProvider.purchase_field_label}
+                required={selectedProvider.license_required}
+                extra={`${selectedProvider.license_required ? 'A valid purchase code/key is required.' : 'Purchase verification is optional.'}${selectedProvider.check_support_expiry ? ' Active support is required.' : ''}`}
+              >
+                <Input value={purchaseReference} onChange={event => setPurchaseReference(event.target.value)} autoComplete="off" />
+              </Form.Item>
+            ) : null}
+            <Form.Item label="How can we help?" required>
+              <RichTextEditor value={content} onChange={setContent} disabled={submitting} />
+            </Form.Item>
+            {config.fileUploadEnabled ? (
+              <FilePicker files={files} onChange={setFiles} disabled={submitting} maxSizeMb={config.fileUploadMaxSizeMb} allowedExtensions={config.fileUploadAllowedExtensions} />
+            ) : null}
+            {error ? <Alert type="error" showIcon title={error} style={{ marginTop: 16 }} /> : null}
+            <Flex justify="flex-end" style={{ marginTop: 16 }}>
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={submitting}
+                disabled={categoriesLoading || categoryId === 0 || subject.trim() === '' || (providers.length > 1 && provider === '')}
+              >
+                {submitting ? 'Creating…' : 'Create ticket'}
+              </Button>
+            </Flex>
+          </Form>
+        </Card>
       )}
-    </section>
+    </Flex>
   );
 }

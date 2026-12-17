@@ -17,6 +17,7 @@ export interface AdminConfig {
   attachmentPopupPreviewEnabled: boolean;
   needReplyFilterEnabled: boolean;
   ticketStatusLabels: Record<string,string>;
+  siteUtcOffsetMinutes?: number;
   section: 'tickets' | 'reports' | 'settings';
 }
 

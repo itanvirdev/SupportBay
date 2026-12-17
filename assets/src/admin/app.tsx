@@ -6,7 +6,7 @@ import './styles.scss';
 import { TicketWorkspace, ticketQueryString, type TicketPage, type TicketQueryParams, type WorkspaceTicket } from '../shared/tickets/TicketWorkspace';
 import '../shared/tickets/workspace.scss';
 import { TicketConversation, type ConversationMessage, type ConversationTicket, type TicketAttachment, type TicketContext } from '../shared/tickets/TicketConversation';
-import type { SavedReply } from '../shared/tickets/SavedReplyPicker';
+import type { SavedReply } from '../shared/tickets/savedReply';
 import { Preloader } from '../shared/components/Preloader';
 import { RequestState } from '../shared/components/RequestState';
 import { StaffTicketCreateModal } from './StaffTicketCreateModal';

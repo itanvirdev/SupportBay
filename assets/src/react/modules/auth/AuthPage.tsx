@@ -17,7 +17,7 @@ import {
 	Form,
 	Image,
 	Input,
-	message,
+	App,
 	Row,
 	Select,
 	Space,
@@ -53,6 +53,7 @@ interface RegistrationField {
 }
 
 export function AuthPage({ mode, navigate }: AuthPageProps) {
+	const { message } = App.useApp();
 	const config = getConfig();
 	const [login, setLogin] = useState("");
 	const [firstName, setFirstName] = useState("");

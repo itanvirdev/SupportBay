@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { PortalState } from "../../components/PortalState";
 import { RequestState } from "../../../shared/components/RequestState";
-import type { SavedReply } from "../../../shared/tickets/SavedReplyPicker";
+import type { SavedReply } from "../../../shared/tickets/savedReply";
 import {
 	TicketConversation,
 	type ConversationMessage,
