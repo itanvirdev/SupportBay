@@ -165,11 +165,15 @@ function AdminApp() {
 
   return (
     <main className={`sbay-admin-main sbay-admin-main--${config.section}`}>
-      <header className="sbay-admin-workspace-header">
-        <div><small>{content.eyebrow}</small><h1>{content.title}</h1></div>
-        <span>{config.userName || 'Administrator'}</span>
-      </header>
-      <p className="sbay-admin-intro">{content.description}</p>
+      {config.section !== 'tickets' ? (
+        <>
+          <header className="sbay-admin-workspace-header">
+            <div><small>{content.eyebrow}</small><h1>{content.title}</h1></div>
+            <span>{config.userName || 'Administrator'}</span>
+          </header>
+          <p className="sbay-admin-intro">{content.description}</p>
+        </>
+      ) : null}
       {error && !ticketId ? <div className="sbay-admin-error" role="alert">{error}</div> : null}
 
       {config.section === 'tickets' ? (

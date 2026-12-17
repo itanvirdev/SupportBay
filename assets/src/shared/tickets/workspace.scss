@@ -348,3 +348,20 @@
 	gap: 4px;
 	margin-top: 16px;
 }
+
+// Keep the antd search box aligned with its button when wp-admin form styles are present.
+.sbay-ticket-filters .sbay-ant-input-search .sbay-ant-input-affix-wrapper {
+	margin: 0;
+	padding: 4px 11px;
+	box-shadow: none;
+}
+.sbay-ticket-filters .sbay-ant-input-search .sbay-ant-input-affix-wrapper input.sbay-ant-input {
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	line-height: 1.5714;
+	background: transparent;
+	box-shadow: none;
+}

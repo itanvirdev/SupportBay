@@ -2,7 +2,7 @@
 
 #wpcontent { padding-left: 0; }
 .sbay-admin-page { margin: 0; min-height: calc(100vh - 32px); background: #f3f6f4; color: #18231f; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
-.sbay-admin-php-header { min-height: 78px; padding: 0 clamp(24px, 4vw, 64px); display: flex; align-items: center; justify-content: space-between; gap: 32px; border-bottom: 1px solid #dfe7e2; background: #fff; }
+.sbay-admin-php-header { min-height: 78px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 32px; border-bottom: 1px solid #dfe7e2; background: #fff; }
 .sbay-admin-php-brand { display: flex; align-items: center; gap: 10px; color: #18231f; text-decoration: none; font-size: 18px; }
 .sbay-admin-php-brand img { display:block; width:auto; max-width:220px; height:44px; object-fit:contain; }
 .sbay-admin-php-header nav { display: flex; align-self: stretch; gap: 30px; }
@@ -10,6 +10,7 @@
 .sbay-admin-php-header nav a:hover, .sbay-admin-php-header nav a.is-active { color: var(--sbay-green,#216e52); }
 .sbay-admin-php-header nav a.is-active::after { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--sbay-green,#216e52); content: ''; }
 .sbay-admin-main { padding: 42px clamp(28px, 5vw, 70px); }
+.sbay-admin-main--tickets { max-width: none; padding: 20px; }
 .sbay-admin-workspace-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .sbay-admin-workspace-header small { color: var(--sbay-green,#216e52); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .sbay-admin-main h1 { margin: 5px 0 0; font-size: 38px; line-height: 1.1; }
