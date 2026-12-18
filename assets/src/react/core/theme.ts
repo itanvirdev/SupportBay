@@ -11,7 +11,51 @@ import type { ThemeConfig } from "antd";
  * - Text: #16231f - Primary text
  * - Muted: #697770 - Secondary text
  */
-export const supportBayTheme: ThemeConfig = {
+const DEFAULT_PRIMARY = "#216e52";
+
+const channels = (hex: string): [number, number, number] => {
+	const value = hex.replace("#", "");
+	const full = value.length === 3 ? value.split("").map(char => char + char).join("") : value;
+	return [0, 2, 4].map(index => parseInt(full.slice(index, index + 2), 16)) as [number, number, number];
+};
+
+/** Mixes `hex` with `target` (0 = hex, 1 = target) and returns a hex colour. */
+const mix = (hex: string, target: string, amount: number): string => {
+	const from = channels(hex);
+	const to = channels(target);
+	return `#${from.map((channel, index) => Math.round(channel + (to[index] - channel) * amount).toString(16).padStart(2, "0")).join("")}`;
+};
+
+/** The brand colour chosen in General settings (a CSS variable set by the server), or the default green. */
+export function readBrandColor(): string {
+	if (typeof document === "undefined") return DEFAULT_PRIMARY;
+	const value = getComputedStyle(document.documentElement).getPropertyValue("--sbay-green").trim();
+	return /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value) ? value : DEFAULT_PRIMARY;
+}
+
+/** Builds the Ant Design theme around the chosen brand colour. */
+export function buildSupportBayTheme(primary: string = DEFAULT_PRIMARY): ThemeConfig {
+	const [red, green, blue] = channels(primary);
+	return {
+		...baseTheme,
+		token: {
+			...baseTheme.token,
+			colorPrimary: primary,
+			colorLink: primary,
+			colorLinkHover: mix(primary, "#ffffff", 0.2),
+			colorLinkActive: mix(primary, "#000000", 0.2),
+			controlItemBgActive: mix(primary, "#ffffff", 0.9),
+			controlItemBgActiveHover: mix(primary, "#ffffff", 0.84),
+		},
+		components: {
+			...baseTheme.components,
+			Input: { activeShadow: `0 0 0 2px rgba(${red}, ${green}, ${blue}, 0.1)` },
+			Select: { ...baseTheme.components?.Select, optionSelectedBg: mix(primary, "#ffffff", 0.9) },
+		},
+	};
+}
+
+const baseTheme: ThemeConfig = {
 	token: {
 		// Brand colors
 		colorPrimary: "#216e52",
@@ -106,5 +150,8 @@ export const supportBayTheme: ThemeConfig = {
 		},
 	},
 };
+
+/** Default (emerald) theme, kept for code that does not read the settings. */
+export const supportBayTheme: ThemeConfig = buildSupportBayTheme();
 
 export default supportBayTheme;
