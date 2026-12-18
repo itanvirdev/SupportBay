@@ -21,7 +21,6 @@ import {
 	Row,
 	Select,
 	Space,
-	Spin,
 	theme,
 	Tooltip,
 	Typography,
@@ -30,7 +29,7 @@ import {
 import TextArea from "antd/es/input/TextArea";
 import Dragger from "antd/es/upload/Dragger";
 import type { UploadChangeParam } from "antd/es/upload/interface";
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { RichTextEditor } from "../../../shared/editor/RichTextEditor";
 import { apiGet, apiPost, apiPostForm } from "../../api/client";
 import { PortalCopyright } from "../../components/PortalCopyright";
@@ -66,8 +65,6 @@ export function AuthPage({ mode, navigate }: AuthPageProps) {
 	const [description, setDescription] = useState("");
 	const [files, setFiles] = useState<File[]>([]);
 	const [remember, setRemember] = useState(false);
-	const [showPassword, setShowPassword] = useState(false);
-	const [showConfirmation, setShowConfirmation] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [guestTicket, setGuestTicket] = useState<{ track_id: string; account_created: boolean } | null>(null);
@@ -134,9 +131,6 @@ export function AuthPage({ mode, navigate }: AuthPageProps) {
 	};
 
 	const headingLabel = mode === "login" ? "Login" : mode === "register" ? "Register" : "Create Ticket as a Guest";
-	const onClose: React.MouseEventHandler<HTMLButtonElement> = e => {
-		// console.log(e, 'I was closed.');
-	};
 	const { token } = theme.useToken();
 
 	const accept = config.fileUploadAllowedExtensions.map(extension => `.${extension}`).join(",");
@@ -278,7 +272,7 @@ export function AuthPage({ mode, navigate }: AuthPageProps) {
 												</>
 											}
 											type="success"
-											closable={{ closeIcon: true, onClose, "aria-label": "close" }}
+											closable={{ closeIcon: true, "aria-label": "close" }}
 										/>
 									) : null}
 								</Flex>
@@ -309,7 +303,7 @@ export function AuthPage({ mode, navigate }: AuthPageProps) {
 								) : null}
 
 								<Col span={24}>
-									<Form layout="vertical" onFinish={submit} autoComplete="off">
+									<Form layout="vertical" onFinish={submit} autoComplete="off" onValuesChange={(_, values) => typeof values.remember === "boolean" && setRemember(values.remember)}>
 										<Row gutter={16}>
 											{mode === "register" || mode === "guest" ? (
 												<>

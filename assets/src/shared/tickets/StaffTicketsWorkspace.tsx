@@ -1,3 +1,4 @@
+import type { TicketUserActions, TicketUserItem } from "./TicketUserCard";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { PortalState } from "../../react/components/PortalState";
 import { RequestState } from "../components/RequestState";
@@ -18,6 +19,15 @@ import {
 	type WorkspaceTicket,
 } from "./TicketWorkspace";
 import "./workspace.scss";
+
+const MESSAGE_PAGE = 20;
+
+function mergeMessages(current: ConversationMessage[], incoming: ConversationMessage[]): ConversationMessage[] {
+	const byId = new Map<number, ConversationMessage>();
+	current.forEach(message => byId.set(message.id, message));
+	incoming.forEach(message => byId.set(message.id, message));
+	return Array.from(byId.values()).sort((a, b) => a.id - b.id);
+}
 
 export interface Envelope<T> {
 	data: T;
@@ -51,6 +61,7 @@ export interface StaffTicketsSettings {
 interface StaffDetail {
 	ticket: ConversationTicket;
 	messages: ConversationMessage[];
+	messagesTotal: number;
 	context: TicketContext;
 }
 
@@ -103,12 +114,20 @@ export function StaffTicketsWorkspace({ api, nav, settings, wrap }: Props) {
 				setDetail(null);
 			}
 			try {
-				const [ticket, messages, context] = await Promise.all([
+				const [ticket, latest, context] = await Promise.all([
 					api.get<ConversationTicket>(`tickets/${ticketId}`),
-					api.get<ConversationMessage[]>(`tickets/${ticketId}/messages`),
+					api.getEnvelope<ConversationMessage[]>(`tickets/${ticketId}/messages?limit=${MESSAGE_PAGE}`),
 					api.get<TicketContext>(`admin/tickets/${ticketId}/context`),
 				]);
-				if (id === requestId.current) setDetail({ ticket, messages, context });
+				if (id !== requestId.current) return;
+				const total = Number(latest.meta.total) || latest.data.length;
+				// A refresh keeps older messages the agent already loaded and only updates the latest ones.
+				setDetail(current => ({
+					ticket,
+					messages: background && current ? mergeMessages(current.messages, latest.data) : latest.data,
+					messagesTotal: total,
+					context,
+				}));
 			} catch (reason) {
 				if (!background && id === requestId.current) {
 					setError(reason instanceof Error ? reason.message : "Ticket could not be loaded.");
@@ -188,6 +207,7 @@ export function StaffTicketsWorkspace({ api, nav, settings, wrap }: Props) {
 				...detail,
 				ticket,
 				messages: [...detail.messages, message],
+				messagesTotal: detail.messagesTotal + 1,
 				context: { ...detail.context, attachments: [...detail.context.attachments, ...uploads] },
 			});
 		} finally {
@@ -216,6 +236,27 @@ export function StaffTicketsWorkspace({ api, nav, settings, wrap }: Props) {
 		} finally {
 			mutationPending.current = false;
 		}
+	};
+
+	const loadEarlier = async () => {
+		if (!detail || ticketId === null || detail.messages.length < 2) return;
+		const before = detail.messages[1].id;
+		const older = await api.get<ConversationMessage[]>(`tickets/${ticketId}/messages?limit=${MESSAGE_PAGE}&before_id=${before}`);
+		setDetail(current => (current ? { ...current, messages: mergeMessages(current.messages, older) } : current));
+	};
+
+	const userActions: TicketUserActions = {
+		search: term => api.get<TicketUserItem[]>(`admin/tickets/customers?search=${encodeURIComponent(term)}`),
+		create: values => api.post<TicketUserItem>("admin/tickets/customers", values),
+		update: async (id, values) => {
+			await api.post<unknown>(`admin/tickets/customers/${id}`, values);
+			await loadDetail(true);
+		},
+		change: async customerId => {
+			if (ticketId === null) return;
+			await api.post<unknown>(`admin/tickets/${ticketId}/customer`, { customer_id: customerId });
+			await loadDetail(true);
+		},
 	};
 
 	const permDelete = async () => {
@@ -255,6 +296,9 @@ export function StaffTicketsWorkspace({ api, nav, settings, wrap }: Props) {
 						download={file => api.download(`admin/attachments/${file.id}/download`)}
 						previewAttachments={settings.attachmentPopupPreviewEnabled}
 						mutate={mutate}
+						userActions={userActions}
+						hiddenCount={Math.max(0, detail.messagesTotal - detail.messages.length)}
+						loadEarlier={loadEarlier}
 						permDelete={permDelete}
 						loadSavedReplies={loadSavedReplies}
 						trackSavedReply={trackSavedReply}

@@ -14,6 +14,7 @@ use SupportBay\Modules\Customers\Data\CustomerProfileData;
 use SupportBay\Modules\Categories\Entities\Category;
 use SupportBay\Modules\CustomFields\Entities\CustomField;
 use SupportBay\Modules\Messages\Entities\Message;
+use SupportBay\Modules\Messages\Services\MessageWindow;
 use SupportBay\Modules\Portal\Services\PortalService;
 use SupportBay\Modules\Tickets\Entities\Ticket;
 use SupportBay\Modules\Tickets\Data\TicketQuery;
@@ -121,6 +122,23 @@ final class PortalController {
           ],
         ],
       ]
+    );
+
+    register_rest_route(
+      self::NAMESPACE,
+      '/portal/tickets/(?P<id>\d+)/messages',
+      [
+        'methods'             => 'GET',
+        'callback'            => [$this, 'messages'],
+        'permission_callback' => [$this, 'permissions'],
+        'args'                => [
+          'id' => [
+            'sanitize_callback' => 'absint',
+            'validate_callback' => static fn(mixed $value): bool =>
+              is_numeric($value) && (int) $value > 0,
+          ],
+        ],
+      ],
     );
 
     register_rest_route(
@@ -480,6 +498,28 @@ final class PortalController {
   }
 
   /**
+   * Return one page of a customer-owned ticket conversation.
+   */
+  public function messages(WP_REST_Request $request): WP_REST_Response {
+    try {
+      $ticket = $this->portal->ticket((int) $request->get_param('id'));
+      $window = MessageWindow::slice(
+        $this->portal->ticketMessages($ticket->id()),
+        (int) ($request->get_param('limit') ?: MessageWindow::DEFAULT_LIMIT),
+        absint($request->get_param('before_id')),
+      );
+    } catch (RuntimeException) {
+      return RestResponse::error('Ticket was not found.', 'TICKET_NOT_FOUND', [], 404);
+    }
+
+    return RestResponse::success(
+      array_map(fn(Message $message): array => $this->messageData($message), $window['items']),
+      'Messages retrieved.',
+      ['total' => $window['total']],
+    );
+  }
+
+  /**
    * Return one customer-owned ticket and its visible conversation.
    */
   public function ticket(
@@ -489,9 +529,14 @@ final class PortalController {
       $ticket = $this->portal->ticket(
         (int) $request->get_param('id')
       );
+      $window = MessageWindow::slice(
+        $this->portal->ticketMessages($ticket->id()),
+        (int) ($request->get_param('limit') ?: MessageWindow::DEFAULT_LIMIT),
+        absint($request->get_param('before_id')),
+      );
       $messages = array_map(
         fn(Message $message): array => $this->messageData($message),
-        $this->portal->ticketMessages($ticket->id()),
+        $window['items'],
       );
     } catch (RuntimeException) {
       return RestResponse::error(
@@ -513,6 +558,7 @@ final class PortalController {
     return RestResponse::success([
       'ticket'       => $this->ticketData($ticket),
       'messages'     => $messages,
+      'messages_total' => $window['total'],
       'verification' => $verification
         ? $this->verificationData($verification)
         : null,

@@ -1,11 +1,8 @@
 import {
 	ArrowLeftOutlined,
-	CheckCircleOutlined,
 	DeleteOutlined,
-	EditOutlined,
 	EllipsisOutlined,
 	FlagOutlined,
-	MessageOutlined,
 	PaperClipOutlined,
 	ReloadOutlined,
 	RollbackOutlined,
@@ -13,7 +10,7 @@ import {
 } from "@ant-design/icons";
 import { Alert, Avatar, Button, Card, Col, Divider, Dropdown, Empty, Flex, List, Modal, Row, Space, Spin, Tag, Tooltip, Typography } from "antd";
 import type { MenuProps } from "antd";
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { Fragment, FormEvent, useEffect, useRef, useState } from "react";
 import { FilePicker } from "../../react/components/FilePicker";
 import { RichTextEditor } from "../editor/RichTextEditor";
 import {
@@ -25,6 +22,7 @@ import {
 import type { SavedReply } from "./savedReply";
 import { renderSavedReply } from "./savedReplyRenderer";
 import { TicketDetailSidebar } from "./TicketDetailSidebar";
+import type { TicketUserActions } from "./TicketUserCard";
 import { priorityColors, priorityLabel } from "./ticketUi";
 import { Preloader } from '../components/Preloader';
 
@@ -33,17 +31,17 @@ export interface ConversationMessage { id:number;author_type:string;author_name?
 export interface TicketAttachment { id:number;message_id:number;original_name:string;file_size:number;mime_type:string }
 export interface TicketCustomField { id:number;name:string;type:'text'|'textarea'|'number'|'select'|'checkbox'|'date'|'email'|'url';options:string[];is_required:boolean;is_active:boolean;value:string|null }
 export interface TicketContext {
-  customer:{id:number;name:string;email:string;avatar_url:string|null;state:string}|null;
-  information:{agent:string|null;category:string|null;priority:string;status:string;source:string};
+  customer:{id:number;name:string;email:string|null;first_name?:string;last_name?:string;avatar_url:string|null;state:string}|null;
+  information:{agent:string|null;agent_avatar_url?:string|null;category:string|null;priority:string;status:string;source:string};
   purchase:{provider:string;reference:string;product_id:string|null;product_name:string|null;license_type:string|null;purchased_at:string|null;support_expires_at:string|null;status:string}|null;
   activities:Array<{id:number;label:string;description:string|null;actor_type:string;created_at:string}>;
   attachments:TicketAttachment[];
   tags:Array<{id:number;name:string;color:string|null}>;
   custom_fields:TicketCustomField[];
-  options:{categories:Array<{id:number;name:string}>;tags:Array<{id:number;name:string;color:string|null}>;custom_fields:Array<{id:number;name:string;type:string;options:string[];category_ids:number[]}>;agents:Array<{id:number;name:string}>};
-  permissions:{reply:boolean;internal_note:boolean;assign:boolean;category:boolean;tags:boolean;custom_fields:boolean;priority:boolean;status:boolean;email:boolean;verification:boolean;delete:boolean};
+  options:{categories:Array<{id:number;name:string}>;tags:Array<{id:number;name:string;color:string|null}>;custom_fields:Array<{id:number;name:string;type:string;options:string[];category_ids:number[]}>;agents:Array<{id:number;name:string;avatar_url?:string|null}>};
+  permissions:{reply:boolean;internal_note:boolean;assign:boolean;category:boolean;tags:boolean;custom_fields:boolean;priority:boolean;status:boolean;email:boolean;verification:boolean;delete:boolean;user?:boolean};
 }
-interface Props { ticket:ConversationTicket;messages:ConversationMessage[];context?:TicketContext;statusLabels?:Record<string,string>;back:()=>void;refresh?:()=>void|Promise<void>;submit:(content:string,type:'reply'|'internal_note',files:File[],close:boolean,onUploaded?:(count:number)=>void)=>Promise<void>;transition:(action:'resolve'|'close'|'reopen')=>Promise<void>;download:(file:TicketAttachment)=>Promise<Blob>;previewAttachments?:boolean;mutate:(action:string,value:unknown)=>Promise<void>;permDelete?:()=>Promise<void>;loadSavedReplies?:()=>Promise<SavedReply[]>;trackSavedReply?:(id:number)=>Promise<void>;openCustomer?:(id:number)=>void;audience?:'staff'|'customer';fileUpload?:{enabled:boolean;maxSizeMb:number;allowedExtensions:string[]};notices?:Array<{type:'info'|'warning'|'error';text:string}>;customerActions?:{close:boolean;reopen:boolean} }
+interface Props { ticket:ConversationTicket;messages:ConversationMessage[];context?:TicketContext;statusLabels?:Record<string,string>;back:()=>void;refresh?:()=>void|Promise<void>;submit:(content:string,type:'reply'|'internal_note',files:File[],close:boolean,onUploaded?:(count:number)=>void)=>Promise<void>;transition:(action:'resolve'|'close'|'reopen')=>Promise<void>;download:(file:TicketAttachment)=>Promise<Blob>;previewAttachments?:boolean;mutate:(action:string,value:unknown)=>Promise<void>;permDelete?:()=>Promise<void>;loadSavedReplies?:()=>Promise<SavedReply[]>;trackSavedReply?:(id:number)=>Promise<void>;openCustomer?:(id:number)=>void;audience?:'staff'|'customer';fileUpload?:{enabled:boolean;maxSizeMb:number;allowedExtensions:string[]};notices?:Array<{type:'info'|'warning'|'error';text:string}>;customerActions?:{close:boolean;reopen:boolean};userActions?:TicketUserActions;hiddenCount?:number;loadEarlier?:()=>Promise<void> }
 
 export function TicketConversation({
 	ticket,
@@ -65,7 +63,20 @@ export function TicketConversation({
 	fileUpload,
 	notices = [],
 	customerActions = { close: true, reopen: true },
+	userActions,
+	hiddenCount = 0,
+	loadEarlier,
 }: Props) {
+	const [loadingEarlier, setLoadingEarlier] = useState(false);
+	const showEarlier = async () => {
+		if (!loadEarlier) return;
+		setLoadingEarlier(true);
+		try {
+			await loadEarlier();
+		} finally {
+			setLoadingEarlier(false);
+		}
+	};
 	const customerView = audience === "customer";
 	const [modal, modalHolder] = Modal.useModal();
 	const [drafts, setDrafts] = useState({ reply: "", internal_note: "" });
@@ -243,7 +254,11 @@ export function TicketConversation({
 		selectedKeys: [String(ticket.assigned_agent_id ?? 0)],
 		items: [
 			{ key: "0", label: "Unassigned" },
-			...(context?.options.agents ?? []).map(agent => ({ key: String(agent.id), label: agent.name })),
+			...(context?.options.agents ?? []).map(agent => ({
+				key: String(agent.id),
+				icon: <Avatar size={20} src={agent.avatar_url || undefined} icon={<UserOutlined />} />,
+				label: agent.name,
+			})),
 		],
 		onClick: ({ key }) => void mutate("assignment", key === "0" ? "" : Number(key)),
 	};
@@ -308,7 +323,7 @@ export function TicketConversation({
 									{permissions?.assign ? (
 										<Dropdown menu={assignMenu} trigger={["click"]}>
 											<Tooltip title={`Agent: ${context?.information.agent || "Unassigned"}`}>
-												<Avatar style={{ cursor: "pointer" }} icon={<UserOutlined />} aria-label="Assign agent" />
+												<Avatar style={{ cursor: "pointer" }} src={context?.information.agent_avatar_url || undefined} icon={<UserOutlined />} aria-label="Assign agent" />
 											</Tooltip>
 										</Dropdown>
 									) : null}
@@ -427,7 +442,7 @@ export function TicketConversation({
 							<Alert type="error" showIcon closable title={error} onClose={() => setError(null)} />
 						) : null}
 
-						<Spin spinning={refreshing} size="large">
+						<Spin spinning={refreshing}>
 						<div className="sbay-thread">
 						{messages
 							.map((message, index) => ({ message, index }))
@@ -448,8 +463,15 @@ export function TicketConversation({
 										: context?.customer?.avatar_url
 									: undefined);
 							return (
+								<Fragment key={message.id}>
+								{index === 0 && hiddenCount > 0 && loadEarlier ? (
+									<Flex justify="center" className="sbay-thread-earlier">
+										<Button loading={loadingEarlier} onClick={() => void showEarlier()}>
+											Load earlier messages ({hiddenCount})
+										</Button>
+									</Flex>
+								) : null}
 								<ConversationMessageBlock
-									key={message.id}
 									role={role}
 									name={name}
 									avatarUrl={avatar}
@@ -464,6 +486,7 @@ export function TicketConversation({
 											open: () => void openAttachment(file),
 										}))}
 								/>
+								</Fragment>
 							);
 						})}
 						{!messages.length ? <Empty description="No messages have been added yet." /> : null}
@@ -481,6 +504,7 @@ export function TicketConversation({
 							mutate={mutate}
 							transition={transition}
 							openCustomer={openCustomer}
+							userActions={userActions}
 							audience={audience}
 						/>
 					</Col>

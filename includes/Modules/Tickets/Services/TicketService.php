@@ -253,6 +253,31 @@ final class TicketService {
     );
   }
 
+  /**
+   * Move a ticket to another customer. A purchase that belongs to the previous
+   * customer is detached so the new customer never inherits it.
+   */
+  public function changeCustomer(int $id, int $customerId, int $actorId): Ticket {
+    $existing = $this->findOrFail($id);
+
+    if ($existing->customerId() === $customerId) {
+      return $existing;
+    }
+
+    $updates = ['customer_id' => $customerId];
+    $verificationId = $existing->purchaseVerificationId();
+
+    if ($verificationId !== null) {
+      $verification = $this->verifications->find($verificationId);
+
+      if (! $verification || $verification->customerId() !== $customerId) {
+        $updates['purchase_verification_id'] = null;
+      }
+    }
+
+    return $this->change($id, $updates, 'customer', $actorId);
+  }
+
   public function changePriority(int $id, TicketPriority $priority, int $actorId): Ticket {
     return $this->change($id, ['priority' => $priority->value], 'priority', $actorId);
   }

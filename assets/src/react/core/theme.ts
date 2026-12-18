@@ -173,12 +173,6 @@ const baseTheme: ThemeConfig = {
 			optionSelectedFontWeight: 600,
 			optionActiveBg: "#f5f5f5",
 		},
-		// Table: {
-		// 	borderRadius: 8,
-		// },
-		// Modal: {
-		// 	borderRadiusLG: 8,
-		// },
 		Layout: {
 			bodyBg: "transparent",
 			headerBg: "#ffffff",

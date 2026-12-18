@@ -353,3 +353,22 @@ input.sbay-ant-select-input:focus {
 .sbay-ant-select:not(.sbay-ant-select-disabled) input.sbay-ant-select-input {
 	cursor: pointer !important;
 }
+
+/* Dropdown menus render inside narrow header groups; keep items on one line. */
+.sbay-conversation-header .sbay-ant-dropdown .sbay-ant-dropdown-menu {
+	min-width: 180px;
+}
+.sbay-conversation-header .sbay-ant-dropdown .sbay-ant-dropdown-menu-title-content {
+	white-space: nowrap;
+}
+
+.sbay-user-more.sbay-ant-btn{color:var(--sbay-link,#0a8440);border-color:var(--sbay-link,#0a8440)}
+.sbay-ticket-user{text-align:center}
+.sbay-user-list{border:1px solid #f0f0f0;border-radius:8px;max-height:360px;overflow-y:auto;min-height:80px}
+.sbay-user-list__item{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;background:#fff;border:0;border-bottom:1px solid #f0f0f0;cursor:pointer;text-align:left}
+.sbay-user-list__item:last-child{border-bottom:0}
+.sbay-user-list__item:hover:not(:disabled){background:#f6fbf8}
+.sbay-user-list__item.is-current{background:#f0f9f4}
+.sbay-user-list__text{display:flex;flex-direction:column;flex:1;min-width:0}
+
+.sbay-thread-earlier{padding:8px 0}

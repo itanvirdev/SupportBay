@@ -204,7 +204,7 @@ final class ReactPortalFlowTest extends FlowTest {
     );
 
     $newTicketPage = file_get_contents(
-      dirname(__DIR__, 2) . '/assets/src/react/modules/tickets/NewTicketPage.tsx'
+      dirname(__DIR__, 2) . '/assets/src/react/modules/tickets/NewTicketModal.tsx'
     );
 
     Assert::true(

@@ -20,6 +20,7 @@ use SupportBay\Modules\Tickets\Services\TicketService;
 use SupportBay\Modules\Tickets\Services\TicketAccessPolicy;
 use SupportBay\Modules\Verifications\Services\VerificationService;
 use SupportBay\Modules\Portal\Services\PortalService;
+use SupportBay\Modules\Settings\Services\GeneralSettingsService;
 use SupportBay\Modules\Tickets\Enums\TicketPriority;
 use SupportBay\Modules\Tickets\Enums\TicketState;
 use SupportBay\Modules\Tickets\Enums\TicketBulkAction;
@@ -42,6 +43,7 @@ final class AdminTicketController {
     private readonly AttachmentService $attachments,
     private readonly TicketAccessPolicy $access,
     private readonly PortalService $portal,
+    private readonly GeneralSettingsService $settings,
   ) {
   }
 
@@ -57,6 +59,26 @@ final class AdminTicketController {
     register_rest_route('sbay/v1', '/admin/tickets/create-for-customer', [
       'methods' => 'POST', 'callback' => [$this, 'createForCustomer'],
       'permission_callback' => [$this, 'canCreateForCustomer'],
+    ]);
+    register_rest_route('sbay/v1', '/admin/tickets/customers', [
+      [
+        'methods' => 'GET', 'callback' => [$this, 'searchCustomers'],
+        'permission_callback' => [$this, 'canCreateForCustomer'],
+      ],
+      [
+        'methods' => 'POST', 'callback' => [$this, 'createCustomer'],
+        'permission_callback' => [$this, 'canCreateForCustomer'],
+      ],
+    ]);
+    register_rest_route('sbay/v1', '/admin/tickets/customers/(?P<id>\d+)', [
+      'methods' => 'POST', 'callback' => [$this, 'updateCustomerName'],
+      'permission_callback' => [$this, 'canCreateForCustomer'],
+      'args' => ['id' => ['sanitize_callback' => 'absint']],
+    ]);
+    register_rest_route('sbay/v1', '/admin/tickets/(?P<id>\d+)/customer', [
+      'methods' => 'POST', 'callback' => [$this, 'changeCustomer'],
+      'permission_callback' => [$this, 'canCreateForCustomer'],
+      'args' => ['id' => ['sanitize_callback' => 'absint']],
     ]);
     register_rest_route('sbay/v1', '/admin/tickets/options', [
       'methods' => 'GET', 'callback' => [$this, 'options'],
@@ -155,6 +177,92 @@ final class AdminTicketController {
         'is_required' => $field->isRequired(), 'category_ids' => $field->categoryIds(),
       ], $this->customFields->ticketFields()),
     ], 'Ticket creation options retrieved.');
+  }
+
+  /** @return array{id:int,name:string,email:string,avatar_url:string} */
+  private function customerItem(\SupportBay\Modules\Customers\Entities\Customer $customer): array {
+    $user = get_user_by('id', $customer->userId());
+    return [
+      'id' => $customer->id(),
+      'name' => $user?->display_name ?? 'Customer',
+      'email' => $user?->user_email ?? '',
+      'first_name' => $user ? (string) $user->first_name : '',
+      'last_name' => $user ? (string) $user->last_name : '',
+      'avatar_url' => $user ? (string) get_avatar_url($user->ID, ['size' => 80]) : '',
+    ];
+  }
+
+  /** Search customers by name or email for the Change Ticket User popup. */
+  public function searchCustomers(WP_REST_Request $request): WP_REST_Response {
+    $needle = strtolower(sanitize_text_field(wp_unslash((string) $request->get_param('search'))));
+    $items = [];
+    foreach ($this->customers->all() as $customer) {
+      $item = $this->customerItem($customer);
+      if ($needle !== '' && ! str_contains(strtolower($item['name']), $needle) && ! str_contains(strtolower($item['email']), $needle)) {
+        continue;
+      }
+      $items[] = $item;
+      if (count($items) >= 30) break;
+    }
+    return RestResponse::success($items, 'Customers retrieved.');
+  }
+
+  /** Create a WordPress user with the default client role and link it as a customer. */
+  public function createCustomer(WP_REST_Request $request): WP_REST_Response {
+    try {
+      $first = sanitize_text_field(wp_unslash((string) $request->get_param('first_name')));
+      $last = sanitize_text_field(wp_unslash((string) $request->get_param('last_name')));
+      $email = sanitize_email(wp_unslash((string) $request->get_param('email')));
+      if ($first === '' || $last === '' || ! is_email($email)) {
+        throw new InvalidArgumentException('First name, last name and a valid email address are required.');
+      }
+      $result = $this->customers->ensureGuestCustomer($email, $first, $last, $this->settings->clientUserDefaultRole());
+      return RestResponse::success($this->customerItem($result['customer']), $result['account_created'] ? 'User created.' : 'A user with this email already exists.', [], 201);
+    } catch (\Throwable $exception) {
+      return RestResponse::error($exception->getMessage(), 'CUSTOMER_CREATE_FAILED', [], 422);
+    }
+  }
+
+  /** Update the ticket user's first and last name (the email stays fixed). */
+  public function updateCustomerName(WP_REST_Request $request): WP_REST_Response {
+    $customer = $this->customers->find(absint($request->get_param('id')));
+    $first = sanitize_text_field(wp_unslash((string) $request->get_param('first_name')));
+    $last = sanitize_text_field(wp_unslash((string) $request->get_param('last_name')));
+    if (! $customer) {
+      return RestResponse::error('Customer was not found.', 'CUSTOMER_NOT_FOUND', [], 404);
+    }
+    if ($first === '' || $last === '') {
+      return RestResponse::error('First name and last name are required.', 'CUSTOMER_UPDATE_INVALID', [], 422);
+    }
+    $result = wp_update_user([
+      'ID' => $customer->userId(),
+      'first_name' => $first,
+      'last_name' => $last,
+      'display_name' => trim($first . ' ' . $last),
+    ]);
+    if ($result instanceof WP_Error) {
+      return RestResponse::error($result->get_error_message(), 'CUSTOMER_UPDATE_FAILED', [], 422);
+    }
+    return RestResponse::success($this->customerItem($customer), 'User updated.');
+  }
+
+  /** Move a ticket to another customer. */
+  public function changeCustomer(WP_REST_Request $request): WP_REST_Response {
+    $id = (int) $request->get_param('id');
+    $existing = $this->tickets->find($id);
+    if (! $existing || ! $this->access->canView($existing)) {
+      return RestResponse::error('You are not allowed to access this ticket.', 'TICKET_ACCESS_DENIED', [], 403);
+    }
+    $customer = $this->customers->find(absint($request->get_param('customer_id')));
+    if (! $customer) {
+      return RestResponse::error('Customer was not found.', 'CUSTOMER_NOT_FOUND', [], 404);
+    }
+    try {
+      $ticket = $this->tickets->changeCustomer($id, $customer->id(), get_current_user_id());
+    } catch (\Throwable $exception) {
+      return RestResponse::error($exception->getMessage(), 'TICKET_ACTION_FAILED', [], 422);
+    }
+    return RestResponse::success($ticket->toArray(), 'Ticket user changed.');
   }
 
   /** Verified purchase codes the customer already added, so staff can reuse them on a new ticket. */
@@ -271,6 +379,8 @@ final class AdminTicketController {
             ['size' => 96],
           ),
           'state' => $profile->customer()->state()->value,
+          'first_name' => (string) (get_userdata($profile->customer()->userId())->first_name ?? ''),
+          'last_name' => (string) (get_userdata($profile->customer()->userId())->last_name ?? ''),
         ];
       } catch (RuntimeException) {
         $customer = null;
@@ -288,7 +398,7 @@ final class AdminTicketController {
     foreach ($this->customFields->valuesForTicket($ticket->id()) as $value) {
       $customValues[$value->fieldId()] = $value->value();
     }
-    $workflowTypes = ['ticket_created', 'ticket_assigned', 'ticket_unassigned', 'status_changed', 'state_changed', 'priority_changed', 'category_changed', 'ticket_reopened', 'ticket_resolved', 'ticket_closed'];
+    $workflowTypes = ['ticket_created', 'ticket_assigned', 'ticket_unassigned', 'status_changed', 'state_changed', 'priority_changed', 'category_changed', 'ticket_reopened', 'ticket_resolved', 'ticket_closed', 'customer_updated'];
     $workflowActivities = [[
       'id' => 0,
       'label' => 'Ticket opened by - ' . ($customer['name'] ?? 'Customer'),
@@ -301,6 +411,7 @@ final class AdminTicketController {
       $label = match ($activity->eventType()->value) {
         'ticket_assigned' => 'Ticket assigned on - ' . ($agent?->display_name ?? 'Support staff'),
         'ticket_unassigned' => 'Ticket unassigned',
+        'customer_updated' => 'Ticket user changed',
         default => $activity->eventType()->label(),
       };
       $workflowActivities[] = [
@@ -316,6 +427,7 @@ final class AdminTicketController {
       'customer' => $customer,
       'information' => [
         'agent' => $agent ? $agent->display_name : null,
+        'agent_avatar_url' => $agent ? get_avatar_url($agent->ID, ['size' => 64]) : null,
         'category' => $category?->name(),
         'priority' => $ticket->priority()->value,
         'status' => $ticket->status()->value,
@@ -344,6 +456,7 @@ final class AdminTicketController {
         'email' => current_user_can(CapabilityManager::SHOW_TICKET_USER_EMAIL),
         'verification' => current_user_can(CapabilityManager::REFRESH_VERIFICATION),
         'delete' => current_user_can(CapabilityManager::DELETE_TICKET),
+        'user' => current_user_can(CapabilityManager::CREATE_TICKET_FOR_CUSTOMER),
       ],
       'attachments' => array_map(fn($attachment): array => $this->attachmentData($attachment), array_filter(
         $this->attachments->findByTicket($ticket->id()),
@@ -371,7 +484,7 @@ final class AdminTicketController {
           $this->categories->active(),
         ),
         'tags' => array_map(static fn($tag): array => $tag->toArray(), $this->tags->active()),
-        'agents' => array_map(static fn($user): array => ['id' => $user->ID, 'name' => $user->display_name], get_users(['capability' => CapabilityManager::VIEW_TICKETS])),
+        'agents' => array_map(static fn($user): array => ['id' => $user->ID, 'name' => $user->display_name, 'avatar_url' => get_avatar_url($user->ID, ['size' => 64])], get_users(['capability' => CapabilityManager::VIEW_TICKETS])),
       ],
     ], 'Ticket context retrieved.');
   }
@@ -390,7 +503,7 @@ final class AdminTicketController {
         'options' => $field->options(),
         'category_ids' => $field->categoryIds(),
       ], $this->customFields->ticketFields()),
-      'agents' => array_map(static fn($user): array => ['id' => $user->ID, 'name' => $user->display_name], get_users(['capability' => CapabilityManager::VIEW_TICKETS])),
+      'agents' => array_map(static fn($user): array => ['id' => $user->ID, 'name' => $user->display_name, 'avatar_url' => get_avatar_url($user->ID, ['size' => 64])], get_users(['capability' => CapabilityManager::VIEW_TICKETS])),
     ], 'Ticket queue options retrieved.');
   }
 

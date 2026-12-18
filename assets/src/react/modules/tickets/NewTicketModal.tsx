@@ -3,7 +3,6 @@ import { portalApi } from '../../api/portal';
 import type { PortalCategory, PortalCustomField, PortalPurchaseProvider, PortalTag } from '../../api/types';
 import { FilePicker } from '../../components/FilePicker';
 import { Alert, Button, Checkbox, Flex, Form, Input, Modal, Select, Typography } from 'antd';
-import { PortalState } from '../../components/PortalState';
 import { RichTextEditor } from '../../../shared/editor/RichTextEditor';
 import { getConfig } from '../../core/config';
 import { Preloader } from '../../../shared/components/Preloader';

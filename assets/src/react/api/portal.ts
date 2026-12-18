@@ -42,6 +42,8 @@ export const portalApi = {
     apiPost<CreatedPortalTicket>('portal/tickets', input),
   ticket: (ticketId: number) =>
     apiGet<PortalTicketDetail>(`portal/tickets/${ticketId}`),
+  ticketMessages: (ticketId: number, beforeId: number) =>
+    apiGet<PortalMessage[]>(`portal/tickets/${ticketId}/messages?before_id=${beforeId}`),
   reply: (ticketId: number, content: string) =>
     apiPost<PortalMessage>(`portal/tickets/${ticketId}/replies`, { content }),
   closeTicket: (ticketId: number) =>

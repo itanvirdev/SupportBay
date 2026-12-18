@@ -80,13 +80,6 @@ final class Application {
   }
 
   /**
-   * Get container instance
-   */
-  // public function container(): Container {
-  //   return $this->container;
-  // }
-
-  /**
    * Static container access (for dev tools / flow test)
    */
   public static function container(): Container {

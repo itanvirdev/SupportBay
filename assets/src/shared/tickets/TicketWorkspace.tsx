@@ -81,6 +81,7 @@ export function TicketWorkspace({
 	const [bulkPending, setBulkPending] = useState(false);
 	const [loading, setLoading] = useState(true);
 	const requestId = useRef(0);
+	const workspaceRef = useRef<HTMLElement | null>(null);
 	const filterCustomFields = useMemo(
 		() =>
 			options?.custom_fields.filter(
@@ -367,7 +368,7 @@ export function TicketWorkspace({
 	);
 
 	return (
-		<section className={`sbay-ticket-workspace sbay-ticket-workspace--${mode}`}>
+		<section ref={workspaceRef} className={`sbay-ticket-workspace sbay-ticket-workspace--${mode}`}>
 			<TicketQueueTabs
 				mode={mode}
 				query={query}
@@ -596,7 +597,10 @@ export function TicketWorkspace({
 					total: result?.total ?? 0,
 					showSizeChanger: false,
 					hideOnSinglePage: false,
-					onChange: page => update({ page }),
+					onChange: page => {
+						update({ page });
+						workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+					},
 				}}
 			/>
 		</section>

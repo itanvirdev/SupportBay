@@ -6,7 +6,7 @@ interface PreloaderProps {
 }
 
 /** One size for every loading indicator in the plugin. */
-export const PRELOADER_SIZE = 'large';
+export const PRELOADER_SIZE = 'default';
 
 /** Table `loading` prop that uses the same spinner size as the Preloader. */
 export const tableLoading = (spinning: boolean) => ({ spinning, size: PRELOADER_SIZE } as const);

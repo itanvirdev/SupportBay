@@ -17,6 +17,7 @@ final class LogTicketChangedActivity implements Listener {
       'assignment' => $event->ticket()->isAssigned() ? ActivityType::TICKET_ASSIGNED : ActivityType::TICKET_UNASSIGNED,
       'category' => ActivityType::CATEGORY_CHANGED,
       'priority' => ActivityType::PRIORITY_CHANGED,
+      'customer' => ActivityType::CUSTOMER_UPDATED,
       default => ActivityType::STATE_CHANGED,
     };
     $this->activities->create([

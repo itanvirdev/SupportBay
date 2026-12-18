@@ -41,7 +41,14 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
 			if (!background) setLoadError(null);
 			try {
 				const response = await portalApi.ticket(ticketId);
-				if (current === requestId.current) setDetail(response);
+				if (current !== requestId.current) return;
+				// A refresh keeps older messages the customer already loaded and only updates the latest ones.
+				setDetail(previous => {
+					if (!background || !previous) return response;
+					const byId = new Map(previous.messages.map(message => [message.id, message]));
+					response.messages.forEach(message => byId.set(message.id, message));
+					return { ...response, messages: Array.from(byId.values()).sort((a, b) => a.id - b.id) };
+				});
 			} catch (reason) {
 				if (!background && current === requestId.current) {
 					setLoadError(reason instanceof Error ? reason.message : "The ticket conversation could not be loaded.");
@@ -170,8 +177,19 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
 				)
 			);
 			const ticket = close ? await portalApi.closeTicket(ticketId) : detail.ticket;
-			setDetail({ ...detail, ticket, messages: [...detail.messages, { ...message, attachments }] });
+			setDetail({ ...detail, ticket, messages: [...detail.messages, { ...message, attachments }], messages_total: (detail.messages_total ?? detail.messages.length) + 1 });
 		});
+
+	const loadEarlier = async () => {
+		if (!detail || detail.messages.length < 2) return;
+		const older = await portalApi.ticketMessages(ticketId, detail.messages[1].id);
+		setDetail(previous => {
+			if (!previous) return previous;
+			const byId = new Map(previous.messages.map(message => [message.id, message]));
+			older.forEach(message => byId.set(message.id, message));
+			return { ...previous, messages: Array.from(byId.values()).sort((a, b) => a.id - b.id) };
+		});
+	};
 
 	const transition = (action: "resolve" | "close" | "reopen") =>
 		guard(async () => {
@@ -195,6 +213,8 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
 			audience="customer"
 			ticket={view.ticket}
 			messages={view.messages}
+			hiddenCount={Math.max(0, (detail.messages_total ?? detail.messages.length) - detail.messages.length)}
+			loadEarlier={loadEarlier}
 			context={view.context}
 			statusLabels={config.ticketStatusLabels}
 			back={() => navigate("/support/tickets/")}

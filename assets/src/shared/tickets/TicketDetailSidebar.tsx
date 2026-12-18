@@ -1,8 +1,9 @@
-import { EditOutlined, LockOutlined, MailOutlined } from "@ant-design/icons";
-import { Alert, Avatar, Button, Card, Descriptions, Empty, Flex, Form, Modal, Select, Space, Tag, Timeline, Tooltip, Typography } from "antd";
+import { EditOutlined, LockOutlined } from "@ant-design/icons";
+import { Alert, Button, Card, Descriptions, Empty, Flex, Form, Modal, Select, Space, Tag, Timeline, Tooltip, Typography } from "antd";
 import { useState } from "react";
 import type { ConversationTicket, TicketContext } from "./TicketConversation";
 import { fullDate, priorityColors, priorityLabel, relativeDate, shortDate } from "./ticketUi";
+import { TicketUserCard, type TicketUserActions } from "./TicketUserCard";
 import { Preloader } from '../components/Preloader';
 
 const { Text } = Typography;
@@ -14,10 +15,11 @@ interface Props {
 	mutate: (action: string, value: unknown) => Promise<void>;
 	transition: (action: "resolve" | "close" | "reopen") => Promise<void>;
 	openCustomer?: (id: number) => void;
+	userActions?: TicketUserActions;
 	audience?: "staff" | "customer";
 }
 
-export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, transition, openCustomer, audience = "staff" }: Props) {
+export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, transition, openCustomer, userActions, audience = "staff" }: Props) {
 	const staffView = audience === "staff";
 	const [editing, setEditing] = useState(false);
 	const [busy, setBusy] = useState(false);
@@ -71,30 +73,7 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 					) : null}
 				</Flex>
 			</Card>
-			{staffView ? (
-			<Card size="small" title="Ticket User" styles={cardStyles}>
-				{context.customer ? (
-					<Flex vertical gap={4} align="flex-start">
-						<Space size={8}>
-							<Avatar src={context.customer.avatar_url || undefined}>{context.customer.name.charAt(0)}</Avatar>
-							<Text strong>{context.customer.name}</Text>
-						</Space>
-						{context.customer.email ? (
-							<Typography.Link href={`mailto:${context.customer.email}`}>
-								<MailOutlined /> {context.customer.email}
-							</Typography.Link>
-						) : null}
-						{openCustomer ? (
-							<Button type="link" size="small" style={{ padding: 0 }} onClick={() => openCustomer(context.customer!.id)}>
-								View customer profile
-							</Button>
-						) : null}
-					</Flex>
-				) : (
-					<Text type="secondary">No linked customer</Text>
-				)}
-			</Card>
-			) : null}
+			{staffView ? <TicketUserCard context={context} openCustomer={openCustomer} actions={userActions} /> : null}
 			<Card size="small" title="Information" styles={cardStyles} extra={editButton}>
 				<Descriptions
 					column={1}

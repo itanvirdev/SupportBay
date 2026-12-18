@@ -11,6 +11,7 @@ use SupportBay\Core\Authorization\CapabilityManager;
 use SupportBay\Core\Http\RestResponse;
 use SupportBay\Modules\Messages\Enums\MessageType;
 use SupportBay\Modules\Messages\Services\MessageService;
+use SupportBay\Modules\Messages\Services\MessageWindow;
 use SupportBay\Modules\Tickets\Services\TicketService;
 use SupportBay\Modules\Tickets\Services\TicketAccessPolicy;
 use SupportBay\Modules\Tickets\Data\TicketQuery;
@@ -197,6 +198,12 @@ final class TicketController {
       return RestResponse::error('Ticket was not found.', 'TICKET_NOT_FOUND', [], 404);
     }
 
+    $window = MessageWindow::slice(
+      $this->messages->findByTicket($ticketId),
+      (int) ($request->get_param('limit') ?: MessageWindow::DEFAULT_LIMIT),
+      absint($request->get_param('before_id')),
+    );
+
     $messages = array_map(
       static function ($message): array {
         $data = $message->toArray();
@@ -211,13 +218,13 @@ final class TicketController {
           : null;
         return $data;
       },
-      $this->messages->findByTicket($ticketId),
+      $window['items'],
     );
 
     return RestResponse::success(
       $messages,
       'Messages retrieved.',
-      ['total' => count($messages)],
+      ['total' => $window['total']],
     );
   }
 

@@ -100,6 +100,7 @@ export interface PortalAttachment {
 export interface PortalTicketDetail {
   ticket: PortalTicket;
   messages: PortalMessage[];
+  messages_total?: number;
   verification: PortalVerification | null;
   custom_fields: PortalTicketCustomFieldValue[];
   information: {category:string|null;status:string};
