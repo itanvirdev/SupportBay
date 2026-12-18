@@ -169,7 +169,7 @@ export function ResetPasswordPage({ navigate }: ResetPasswordPageProps) {
 										<Link
 											className="sbay-anchor"
 											onClick={() => navigate("/support/register/")}
-											style={{ color: token.colorPrimary }}
+											style={{ color: token.colorLink }}
 										>
 											Register Now
 										</Link>

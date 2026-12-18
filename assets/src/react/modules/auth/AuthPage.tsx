@@ -607,7 +607,7 @@ export function AuthPage({ mode, navigate }: AuthPageProps) {
 												<Link
 													className="sbay-anchor"
 													onClick={() => navigate("/support/reset-password/")}
-													style={{ color: token.colorPrimary }}
+													style={{ color: token.colorLink }}
 												>
 													Reset Password
 												</Link>

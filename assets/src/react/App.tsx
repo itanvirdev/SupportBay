@@ -94,7 +94,17 @@ function App() {
     : 'login';
   const authRoute = /^\/support\/(?:login|register)\/?$/.test(canonicalPath) || guestRoute;
 
-  usePortalTitle(resetPasswordRoute ? 'reset-password' : guestRoute ? 'guest-ticket' : authMode);
+  const route = matchRoute(canonicalPath);
+  // One title hook, always called in the same order (hooks must not sit after the early returns below).
+  usePortalTitle(
+    resetPasswordRoute
+      ? 'reset-password'
+      : config.authenticated && !config.staffDashboardAccess && !authRoute
+      ? route.active
+      : guestRoute
+      ? 'guest-ticket'
+      : authMode,
+  );
 
   if (resetPasswordRoute) {
     return <Suspense fallback={<PortalState loading message="Loading reset password page…" />}><ResetPasswordPage navigate={navigate}/></Suspense>;
@@ -134,9 +144,6 @@ function App() {
   if (!overview) {
     return <PortalState loading message="Loading your support workspace…" />;
   }
-
-  const route = matchRoute(canonicalPath);
-  usePortalTitle(route.active);
 
   let page = <DashboardPage overview={overview} navigate={navigate} />;
 
