@@ -57,13 +57,13 @@
 .sbay-palettes {
 	display: flex; flex-wrap: wrap; gap: 12px;
 	&__item {
-		display: grid; gap: 8px; min-width: 130px; padding: 12px; border: 1px solid #d9d9d9; border-radius: 8px; background: #fff; cursor: pointer; text-align: left; font: inherit;
-		&:hover { border-color: var(--sbay-green, #216e52); }
-		&.is-selected { border-color: var(--sbay-green, #216e52); box-shadow: 0 0 0 2px color-mix(in srgb, var(--sbay-green, #216e52) 20%, transparent); }
+		display: grid; gap: 8px; min-width: 170px; padding: 12px; border: 1px solid #d9d9d9; border-radius: 8px; background: #fff; cursor: pointer; text-align: left; font: inherit;
+		&:hover { border-color: var(--sbay-green, #0bbc5c); }
+		&.is-selected { border-color: var(--sbay-green, #0bbc5c); box-shadow: 0 0 0 2px color-mix(in srgb, var(--sbay-green, #0bbc5c) 20%, transparent); }
 		&:disabled { cursor: not-allowed; opacity: .6; }
 	}
 	&__swatches { display: flex; gap: 4px; }
-	&__swatches i { width: 28px; height: 28px; border-radius: 6px; }
+	&__swatches i { width: 24px; height: 24px; border-radius: 6px; border: 1px solid rgba(0,0,0,.06); }
 }
 
 // TinyMCE menus and dialogs render on <body>; keep them above the antd modal (z-index 100000).
@@ -76,3 +76,16 @@
 
 /* antd 6 multiple selects collapse to ~20px in wp-admin; keep them the same height as single selects. */
 .sbay-ant-select-multiple.sbay-ant-select-outlined{min-height:32px;align-items:center}
+
+/* Active page number: use the readable link shade, not the bright primary. */
+.sbay-ant-pagination .sbay-ant-pagination-item-active a{color:var(--sbay-link,#0a8440)}
+
+.sbay-setting-group{padding-bottom:12px;margin-bottom:24px;border-bottom:1px solid rgba(5,5,5,.06)}
+.sbay-setting-group:last-of-type{border-bottom:0;margin-bottom:0}
+.sbay-setting-group>.sbay-ant-form-item{margin-bottom:16px}
+.sbay-setting-group>.sbay-ant-form-item:last-child{margin-bottom:0}
+
+/* Let label tooltips escape the label column (antd clips it by default). */
+.sbay-ant-form-item .sbay-ant-form-item-label{overflow:visible}
+
+.sbay-setting-link{margin-left:8px;color:var(--sbay-link,#0a8440)}

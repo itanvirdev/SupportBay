@@ -195,10 +195,7 @@ final class TicketRepository extends Repository {
   }
 
   /** @return array{items: TicketQueueItem[], total: int} */
-  public function searchQueue(
-    TicketQuery $query,
-    bool $smartNeedReplySorting = true,
-  ): array {
+  public function searchQueue(TicketQuery $query): array {
     $ticketTable = $this->table();
     $messageTable = MessageSchema::tableName();
     $customerTable = CustomerSchema::tableName();
@@ -254,10 +251,6 @@ final class TicketRepository extends Repository {
       'need_reply' => $query->needsReply ? $needExpression : 'COALESCE(t.last_reply_at,t.updated_at,t.created_at)',
       default => 'COALESCE(t.last_reply_at,t.updated_at,t.created_at)',
     };
-    if ($query->needsReply && $smartNeedReplySorting) {
-      $orderBy = 'COALESCE(lm.created_at,t.last_reply_at,t.updated_at,t.created_at)';
-      $order = 'ASC';
-    }
     $sql = "SELECT t.*, COALESCE(replies.reply_count,0) reply_count, {$needExpression} needs_reply, lm.content latest_reply_content, au.display_name agent_name, cu.ID customer_user_id, cu.user_email customer_email, c.avatar_url customer_avatar_url, cu.display_name customer_name, tc.name category_name
       FROM {$ticketTable} t {$joins} {$where} ORDER BY {$orderBy} {$order}, t.id DESC LIMIT %d OFFSET %d";
     $rows = $this->db->get_results($this->db->prepare($sql, ...[...$values, $query->perPage, ($query->page - 1) * $query->perPage]), ARRAY_A);

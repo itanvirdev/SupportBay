@@ -5,7 +5,7 @@ import { adminDelete, adminGet, adminPost, adminPut } from './api';
 import { CatalogManager, StatusField } from './CatalogManager';
 
 interface Tag { id: number; name: string; slug: string; color: string | null; show_on: 'both' | 'admin_only'; status: 'active' | 'inactive'; updated_at: string }
-const empty = (): Tag => ({ id: 0, name: '', slug: '', color: '#216e52', show_on: 'both', status: 'active', updated_at: '' });
+const empty = (): Tag => ({ id: 0, name: '', slug: '', color: '#0bbc5c', show_on: 'both', status: 'active', updated_at: '' });
 
 export function TagWorkspace() {
 	const { message } = App.useApp();
@@ -64,7 +64,7 @@ export function TagWorkspace() {
 							<Select value={draft.show_on} onChange={value => set({ show_on: value })} options={[{ value: 'both', label: 'Both (Clients & Admin)' }, { value: 'admin_only', label: 'Admin Only' }]} />
 						</Form.Item>
 						<Form.Item label="Color">
-							<ColorPicker value={draft.color ?? '#216e52'} showText disabledAlpha onChange={color => set({ color: color.toHexString() })} />
+							<ColorPicker value={draft.color ?? '#0bbc5c'} showText disabledAlpha onChange={color => set({ color: color.toHexString() })} />
 						</Form.Item>
 						<StatusField draft={draft} set={set} />
 					</>

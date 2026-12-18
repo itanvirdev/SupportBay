@@ -56,8 +56,7 @@ final class ReactAdminFlowTest extends FlowTest {
       && str_contains(implode('', $bootstrap), 'canManageRoles')
       && str_contains(implode('', $bootstrap), 'ticketListAutoRefreshEnabled')
       && str_contains(implode('', $bootstrap), 'ticketListAutoRefreshInterval')
-      && str_contains(implode('', $bootstrap), 'attachmentPopupPreviewEnabled')
-      && str_contains(implode('', $bootstrap), 'needReplyFilterEnabled'),
+      && str_contains(implode('', $bootstrap), 'attachmentPopupPreviewEnabled'),
       'Each administrator page receives authenticated API configuration and its active section.'
     );
 
@@ -475,8 +474,6 @@ final class ReactAdminFlowTest extends FlowTest {
       && str_contains($generalWorkspace, 'Enable ticket list auto-refresh.')
       && str_contains($generalWorkspace, 'Minimum value is 5 seconds.')
       && str_contains($generalWorkspace, 'ticket_list_auto_refresh_interval')
-      && str_contains($generalWorkspace, 'Enable smart sorting for need reply filter.')
-      && str_contains($generalWorkspace, 'smart_need_reply_sorting_enabled')
       && str_contains($generalWorkspace, 'Dashboard Logo')
       && str_contains($generalWorkspace, 'Portal Logo')
       && str_contains($generalWorkspace, 'dashboard_logo_attachment_id')
@@ -516,7 +513,6 @@ final class ReactAdminFlowTest extends FlowTest {
       && str_contains($ticketWorkspace, "current.orderby === 'need_reply'")
       && str_contains($ticketWorkspace, 'sbay-ticket-need-reply-toggle')
       && str_contains($ticketWorkspace, 'role="switch"')
-      && str_contains($ticketWorkspace, 'needReplyFilterEnabled')
       && str_contains($ticketWorkspace, 'ticket.needs_reply?')
       && ! str_contains($ticketWorkspace, '>Need Reply First</option>'),
       'Need Reply smart sorting cannot remain selected after its filter is disabled.',

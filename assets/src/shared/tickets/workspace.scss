@@ -72,7 +72,7 @@
 	border: 1px solid #91a49a;
 	border-radius: 8px;
 	background: #fff;
-	color: var(--sbay-green, #216e52);
+	color: var(--sbay-link, #0a8440);
 	font: inherit;
 	font-weight: 700;
 	cursor: pointer;
@@ -239,7 +239,7 @@
 	color: rgba(0, 0, 0, 0.88);
 }
 .sbay-ticket-link:hover {
-	color: var(--sbay-green, #216e52);
+	color: var(--sbay-link, #0a8440);
 }
 .sbay-ticket-row {
 	cursor: pointer;
@@ -313,8 +313,8 @@ textarea.sbay-ant-input:hover {
 }
 input.sbay-ant-input:not([type="checkbox"]):not([type="radio"]):focus,
 textarea.sbay-ant-input:focus {
-	border-color: var(--sbay-green, #216e52);
-	box-shadow: 0 0 0 2px color-mix(in srgb, var(--sbay-green, #216e52) 12%, transparent);
+	border-color: var(--sbay-green, #0bbc5c);
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--sbay-green, #0bbc5c) 12%, transparent);
 	outline: 0;
 }
 .sbay-ant-input-affix-wrapper > input.sbay-ant-input.sbay-ant-input {

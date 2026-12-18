@@ -44,7 +44,7 @@ export function SecurityWorkspace() {
 	};
 
 	return (
-		<SettingsPanel title="Security" description="reCAPTCHA (v3) abuse protection." dirty={changed} saving={saving} canSave={valid} onSave={() => void save()} onDiscard={() => setDraft(draftFrom(settings))}>
+		<SettingsPanel title="Security" dirty={changed} saving={saving} canSave={valid} onSave={() => void save()} onDiscard={() => setDraft(draftFrom(settings))}>
 			<Form layout="vertical">
 				<Form.Item label="reCAPTCHA (v3)" extra={draft.recaptcha_v3_enabled ? 'Click to disable.' : 'Click to enable.'}>
 					<Switch disabled={saving} checked={draft.recaptcha_v3_enabled} onChange={checked => update({ recaptcha_v3_enabled: checked })} />

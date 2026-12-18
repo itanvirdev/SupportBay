@@ -1,6 +1,6 @@
 import { App, ConfigProvider } from "antd";
 import { useMemo } from "react";
-import { buildSupportBayTheme, readBrandColor } from "./theme";
+import { buildSupportBayTheme, readBrandColors } from "./theme";
 
 interface SupportBayConfigProviderProps {
 	children: React.ReactNode;
@@ -20,7 +20,7 @@ export const SUPPORTBAY_ANT_PREFIX = "sbay-ant";
  * Wraps the portal and the WordPress dashboard with the same theme and prefix.
  */
 export function SupportBayConfigProvider({ children }: SupportBayConfigProviderProps) {
-	const theme = useMemo(() => buildSupportBayTheme(readBrandColor()), []);
+	const theme = useMemo(() => buildSupportBayTheme(readBrandColors()), []);
 	return (
 		<ConfigProvider
 			theme={theme}

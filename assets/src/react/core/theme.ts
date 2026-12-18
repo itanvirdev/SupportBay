@@ -4,14 +4,16 @@ import type { ThemeConfig } from "antd";
  * SupportBay Ant Design Theme Configuration
  *
  * Color Palette:
- * - Primary (Green): #216e52 - Brand color, buttons, links
- * - Success (Lime): #dff369 - Accent highlights
+ * - Primary (Green): #0bbc5c - Brand colour from the SupportBay logo (toggles, focus, highlights)
+ * - Button: #0a8440 - Filled buttons, white text (4.8:1 contrast)
+ * - Link: #0a8440 - Primary shade for text on white (4.5:1 contrast)
+ * - Accent: #c8f2da - Soft highlight
  * - Error (Red): #9c342d - Error states
  * - Background: #f2f6f3 - Page background
  * - Text: #16231f - Primary text
  * - Muted: #697770 - Secondary text
  */
-const DEFAULT_PRIMARY = "#216e52";
+const DEFAULT_PRIMARY = "#0bbc5c";
 
 const channels = (hex: string): [number, number, number] => {
 	const value = hex.replace("#", "");
@@ -26,31 +28,74 @@ const mix = (hex: string, target: string, amount: number): string => {
 	return `#${from.map((channel, index) => Math.round(channel + (to[index] - channel) * amount).toString(16).padStart(2, "0")).join("")}`;
 };
 
+const HEX = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i;
+const cssColor = (name: string, fallback: string): string => {
+	if (typeof document === "undefined") return fallback;
+	const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+	return HEX.test(value) ? value : fallback;
+};
+
 /** The brand colour chosen in General settings (a CSS variable set by the server), or the default green. */
 export function readBrandColor(): string {
-	if (typeof document === "undefined") return DEFAULT_PRIMARY;
-	const value = getComputedStyle(document.documentElement).getPropertyValue("--sbay-green").trim();
-	return /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value) ? value : DEFAULT_PRIMARY;
+	return cssColor("--sbay-green", DEFAULT_PRIMARY);
 }
 
-/** Builds the Ant Design theme around the chosen brand colour. */
-export function buildSupportBayTheme(primary: string = DEFAULT_PRIMARY): ThemeConfig {
-	const [red, green, blue] = channels(primary);
+/** Every colour of the chosen palette. Missing values are derived from the primary colour. */
+export interface BrandColors {
+	primary: string;
+	hover: string;
+	active: string;
+	soft: string;
+	/** Primary colour used for text and links on white (always readable). */
+	link: string;
+	/** Background of filled buttons. White text on it always has at least 4.5:1 contrast. */
+	button: string;
+	buttonHover: string;
+	buttonActive: string;
+}
+
+export function readBrandColors(): BrandColors {
+	const primary = readBrandColor();
+	const link = cssColor("--sbay-link", primary);
+	return {
+		primary,
+		hover: cssColor("--sbay-green-hover", mix(primary, "#ffffff", 0.15)),
+		active: cssColor("--sbay-green-active", mix(primary, "#000000", 0.15)),
+		soft: cssColor("--sbay-green-soft", mix(primary, "#ffffff", 0.9)),
+		link,
+		button: cssColor("--sbay-button", link),
+		buttonHover: cssColor("--sbay-button-hover", mix(link, "#ffffff", 0.15)),
+		buttonActive: cssColor("--sbay-button-active", mix(link, "#000000", 0.15)),
+	};
+}
+
+/** Builds the Ant Design theme around the chosen palette. */
+export function buildSupportBayTheme(brand: string | BrandColors = DEFAULT_PRIMARY): ThemeConfig {
+	const colors: BrandColors = typeof brand === "string"
+		? { primary: brand, hover: mix(brand, "#ffffff", 0.15), active: mix(brand, "#000000", 0.15), soft: mix(brand, "#ffffff", 0.9), link: brand, button: brand, buttonHover: mix(brand, "#ffffff", 0.15), buttonActive: mix(brand, "#000000", 0.15) }
+		: brand;
+	const [red, green, blue] = channels(colors.primary);
 	return {
 		...baseTheme,
 		token: {
 			...baseTheme.token,
-			colorPrimary: primary,
-			colorLink: primary,
-			colorLinkHover: mix(primary, "#ffffff", 0.2),
-			colorLinkActive: mix(primary, "#000000", 0.2),
-			controlItemBgActive: mix(primary, "#ffffff", 0.9),
-			controlItemBgActiveHover: mix(primary, "#ffffff", 0.84),
+			colorPrimary: colors.primary,
+			colorPrimaryHover: colors.hover,
+			colorPrimaryActive: colors.active,
+			colorLink: colors.link,
+			colorLinkHover: mix(colors.link, "#ffffff", 0.2),
+			colorLinkActive: mix(colors.link, "#000000", 0.2),
+			controlItemBgActive: colors.soft,
+			controlItemBgActiveHover: mix(colors.primary, "#ffffff", 0.84),
 		},
 		components: {
 			...baseTheme.components,
-			Input: { activeShadow: `0 0 0 2px rgba(${red}, ${green}, ${blue}, 0.1)` },
-			Select: { ...baseTheme.components?.Select, optionSelectedBg: mix(primary, "#ffffff", 0.9) },
+			Button: { ...baseTheme.components?.Button, colorPrimary: colors.button, colorPrimaryHover: colors.buttonHover, colorPrimaryActive: colors.buttonActive, primaryColor: "#ffffff" },
+			Input: { activeShadow: `0 0 0 2px rgba(${red}, ${green}, ${blue}, 0.15)` },
+			Select: { ...baseTheme.components?.Select, optionSelectedBg: colors.soft },
+			Radio: { ...baseTheme.components?.Radio, buttonSolidCheckedColor: "#ffffff", buttonSolidCheckedBg: colors.button, buttonSolidCheckedHoverBg: colors.buttonHover, buttonSolidCheckedActiveBg: colors.buttonActive },
+			Menu: { ...baseTheme.components?.Menu, itemSelectedColor: colors.link, itemSelectedBg: colors.soft },
+			Tabs: { ...baseTheme.components?.Tabs, itemSelectedColor: colors.link, itemHoverColor: colors.link, itemActiveColor: colors.link },
 		},
 	};
 }
@@ -58,7 +103,7 @@ export function buildSupportBayTheme(primary: string = DEFAULT_PRIMARY): ThemeCo
 const baseTheme: ThemeConfig = {
 	token: {
 		// Brand colors
-		colorPrimary: "#216e52",
+		colorPrimary: "#0bbc5c",
 		// colorSuccess: "#67c23a",
 		// colorWarning: "#e6a23c",
 		// colorError: "#9c342d",
@@ -96,13 +141,13 @@ const baseTheme: ThemeConfig = {
 
 		// List item states (Select options, menus)
 		controlItemBgHover: "#f5f5f5",
-		controlItemBgActive: "#e8f5ee",
-		controlItemBgActiveHover: "#dcefe5",
+		controlItemBgActive: "#e7f8ef",
+		controlItemBgActiveHover: "#d4f2e2",
 
 		// Link
-		colorLink: "#216e52",
-		colorLinkHover: "#2f8f6b",
-		colorLinkActive: "#1a5840",
+		colorLink: "#0a8440",
+		colorLinkHover: "#2f9a64",
+		colorLinkActive: "#086a33",
 
 		// Box Shadow
 		// boxShadow: "0 2px 0 rgba(0,0,0,0.02)",
@@ -113,16 +158,17 @@ const baseTheme: ThemeConfig = {
 			colorBorder: "#d9d9d9",
 			colorText: "rgba(0,0,0,0.88)",
 			primaryShadow: "0 2px 0 rgba(0,0,0,0.02)",
+			primaryColor: "#ffffff",
 		},
 		Input: {
-			activeShadow: "0 0 0 2px rgba(33, 110, 82, 0.1)",
+			activeShadow: "0 0 0 2px rgba(11, 188, 92, 0.15)",
 		},
 		Card: {
 			borderRadius: 8,
 			colorBorder: "#f0f0f0",
 		},
 		Select: {
-			optionSelectedBg: "#e8f5ee",
+			optionSelectedBg: "#e7f8ef",
 			optionSelectedColor: "rgba(0,0,0,0.88)",
 			optionSelectedFontWeight: 600,
 			optionActiveBg: "#f5f5f5",

@@ -46,7 +46,6 @@ export interface StaffTicketsSettings {
 	attachmentPopupPreviewEnabled: boolean;
 	autoRefreshEnabled: boolean;
 	autoRefreshInterval: number;
-	needReplyFilterEnabled?: boolean;
 }
 
 interface StaffDetail {
@@ -280,7 +279,6 @@ export function StaffTicketsWorkspace({ api, nav, settings, wrap }: Props) {
 					openTicket={ticket => openTicket(ticket.id)}
 					createTicket={() => setCreating(true)}
 					autoRefresh={{ enabled: settings.autoRefreshEnabled, interval: settings.autoRefreshInterval }}
-					needReplyFilterEnabled={settings.needReplyFilterEnabled}
 					statusLabels={settings.statusLabels}
 				/>
 			)}

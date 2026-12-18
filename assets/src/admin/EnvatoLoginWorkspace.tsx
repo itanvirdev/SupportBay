@@ -151,7 +151,7 @@ export function EnvatoLoginWorkspace({ tab, onTabChange }: EnvatoLoginWorkspaceP
 						<Typography.Title level={5}>Step 2: Create an Envato API Token</Typography.Title>
 						<Typography.Paragraph>Visit <a href="https://build.envato.com/" target="_blank" rel="noreferrer">Envato API Website</a> and sign in to your account. Navigate to <strong>My Apps</strong>, scroll to <strong>Your Personal Tokens</strong>, then select <strong>Create a new token</strong>.</Typography.Paragraph>
 						<Typography.Text strong>Permissions to select while creating the token:</Typography.Text>
-						<ul>{permissions.map(permission => <li key={permission}><CheckOutlined style={{ color: 'var(--sbay-green, #216e52)', marginRight: 6 }} />{permission}</li>)}</ul>
+						<ul>{permissions.map(permission => <li key={permission}><CheckOutlined style={{ color: 'var(--sbay-link, #0a8440)', marginRight: 6 }} />{permission}</li>)}</ul>
 					</div>
 				) : null}
 				{enabled ? detailFields.map(control) : null}

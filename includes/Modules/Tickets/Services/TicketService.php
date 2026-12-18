@@ -94,10 +94,7 @@ final class TicketService {
 
   /** @return array{items: \SupportBay\Modules\Tickets\Data\TicketQueueItem[], total: int} */
   public function searchQueue(TicketQuery $query): array {
-    $result = $this->repository->searchQueue(
-      $query,
-      $this->settings->smartNeedReplySortingEnabled(),
-    );
+    $result = $this->repository->searchQueue($query);
     $tagMap = $this->tags->forTickets(array_map(
       static fn($item): int => (int) $item->toArray()['id'],
       $result['items'],

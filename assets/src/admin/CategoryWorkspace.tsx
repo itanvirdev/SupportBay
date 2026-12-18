@@ -3,7 +3,7 @@ import { adminDelete, adminGet, adminPost, adminPut } from './api';
 import { CatalogManager, StatusField } from './CatalogManager';
 
 interface Category { id: number; name: string; slug: string; description: string | null; status: 'active' | 'inactive'; color: string | null; sort_order: number }
-const empty = (): Category => ({ id: 0, name: '', slug: '', description: null, status: 'active', color: '#216e52', sort_order: 0 });
+const empty = (): Category => ({ id: 0, name: '', slug: '', description: null, status: 'active', color: '#0bbc5c', sort_order: 0 });
 
 export function CategoryWorkspace() {
 	return (
@@ -30,7 +30,7 @@ export function CategoryWorkspace() {
 						<Input.TextArea rows={3} value={draft.description ?? ''} onChange={event => set({ description: event.target.value || null })} />
 					</Form.Item>
 					<Form.Item label="Color">
-						<ColorPicker value={draft.color ?? '#216e52'} showText disabledAlpha onChange={color => set({ color: color.toHexString() })} />
+						<ColorPicker value={draft.color ?? '#0bbc5c'} showText disabledAlpha onChange={color => set({ color: color.toHexString() })} />
 					</Form.Item>
 					<StatusField draft={draft} set={set} />
 				</>

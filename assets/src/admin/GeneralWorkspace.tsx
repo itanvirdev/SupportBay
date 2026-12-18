@@ -1,4 +1,4 @@
-import { DeleteOutlined, QuestionCircleOutlined, UploadOutlined } from '@ant-design/icons';
+import { DeleteOutlined, ExportOutlined, QuestionCircleOutlined, UploadOutlined } from '@ant-design/icons';
 import { App, Alert, Button, Checkbox, Form, Input, InputNumber, Select, Space, Switch, Tabs, Tooltip, Typography } from 'antd';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Preloader } from '../shared/components/Preloader';
@@ -28,7 +28,7 @@ interface GeneralSettings {
   sequential_track_id_length:number;
   ticket_list_auto_refresh_enabled:boolean;
   ticket_list_auto_refresh_interval:number;
-  smart_need_reply_sorting_enabled:boolean;
+  multiple_role_selector_enabled:boolean;
   dashboard_logo_attachment_id:number;
   dashboard_logo_url:string;
   portal_logo_attachment_id:number;
@@ -40,7 +40,7 @@ interface GeneralSettings {
   attachment_popup_preview_enabled:boolean;
   ticket_status_labels:Record<'open'|'pending'|'answered'|'resolved'|'closed',string>;
   style_palette:string;
-  style_palettes:Record<string,{name:string;primary:string;accent:string;dark:string}>;
+  style_palettes:Record<string,{name:string;primary:string;primary_hover:string;primary_active:string;primary_soft:string;link:string;button:string;button_hover:string;button_active:string;accent:string;dark:string}>;
   custom_css:string;
   purchase_provider_field_label:string;
   page_options:Array<{id:number;title:string;url:string}>;
@@ -57,7 +57,7 @@ type GeneralDraft = Pick<GeneralSettings,
   |'wordpress_profile_enabled'
   |'sequential_track_id_enabled'|'sequential_track_id_prefix'|'sequential_track_id_length'
   |'ticket_list_auto_refresh_enabled'|'ticket_list_auto_refresh_interval'
-  |'smart_need_reply_sorting_enabled'
+  |'multiple_role_selector_enabled'
   |'dashboard_logo_attachment_id'|'dashboard_logo_url'
   |'portal_logo_attachment_id'|'portal_logo_url'
   |'file_upload_enabled'|'file_upload_max_size_mb'|'file_upload_allowed_groups'|'attachment_popup_preview_enabled'
@@ -101,7 +101,7 @@ const draftFrom = (settings:GeneralSettings):GeneralDraft => ({
   sequential_track_id_length:settings.sequential_track_id_length,
   ticket_list_auto_refresh_enabled:settings.ticket_list_auto_refresh_enabled,
   ticket_list_auto_refresh_interval:settings.ticket_list_auto_refresh_interval,
-  smart_need_reply_sorting_enabled:settings.smart_need_reply_sorting_enabled,
+  multiple_role_selector_enabled:settings.multiple_role_selector_enabled,
   dashboard_logo_attachment_id:settings.dashboard_logo_attachment_id,
   dashboard_logo_url:settings.dashboard_logo_url,
   portal_logo_attachment_id:settings.portal_logo_attachment_id,
@@ -175,33 +175,43 @@ export function GeneralWorkspace() {
 	const portalUrl = settings.page_options.find(page => page.id === draft.support_portal_page_id)?.url ?? settings.support_portal_url;
 	const valid = draft.footer_copyright_text.trim() !== '' && draft.purchase_provider_field_label.trim() !== '' && !Object.values(draft.ticket_status_labels).some(label => label.trim() === '');
 	const help = (text: ReactNode) => <Tooltip title={text}><QuestionCircleOutlined style={{ marginLeft: 6, color: 'rgba(0,0,0,.45)' }} /></Tooltip>;
-	const toggle = (label: ReactNode, key: keyof GeneralDraft, extra?: ReactNode, tip?: ReactNode, disabled = false) => (
-		<Form.Item label={<span>{label}{tip ? help(tip) : null}</span>} extra={extra}>
+	const toggle = (label: ReactNode, key: keyof GeneralDraft, extra?: ReactNode, tip?: ReactNode, disabled = false, href?: string) => (
+		<Form.Item label={<span>{label}{extra || tip ? help(extra && tip ? <>{extra}<br />{tip}</> : (extra ?? tip)) : null}{href ? <a className="sbay-setting-link" href={href} target="_blank" rel="noreferrer" aria-label="Open in a new window"><ExportOutlined /></a> : null}</span>}>
 			<Switch disabled={saving || disabled} checked={Boolean(draft[key])} onChange={checked => update({ [key]: checked } as Partial<GeneralDraft>)} />
 		</Form.Item>
 	);
 	const text = (label: ReactNode, key: 'footer_copyright_text' | 'portal_page_title' | 'wordpress_login_url' | 'wordpress_registration_url' | 'purchase_provider_field_label', extra?: ReactNode, props: { maxLength?: number; placeholder?: string; type?: string } = {}) => (
-		<Form.Item label={label} extra={extra}>
+		<Form.Item label={extra ? <span>{label}{help(extra)}</span> : label}>
 			<Input disabled={saving} value={draft[key]} onChange={event => update({ [key]: event.target.value } as Partial<GeneralDraft>)} {...props} />
 		</Form.Item>
 	);
 
 	const main = (
 		<Form layout="vertical">
-			{toggle('Override WordPress registration setting.', 'registration_override', undefined, <>Allow SupportBay to create user accounts even if WordPress “Anyone can register” is off. Turn OFF to strictly follow WordPress&apos;s global setting.</>)}
+			<div className="sbay-setting-group">
+			{toggle('Override WordPress registration setting.', 'registration_override', undefined, <>Allow SupportBay to create user accounts even if WordPress “Anyone can register” is off. Turn OFF to strictly follow WordPress&apos;s global setting.</>, false, new URL('options-general.php', window.location.href).href)}
 			{toggle('Disable registration form.', 'disable_registration_form')}
 			{toggle('Disable guest ticket creation.', 'disable_guest_ticket_creation')}
-			<Form.Item label="Client User Default Role" extra="New SupportBay registrations receive this WordPress role. Choose a staff role only when public registration is intentionally restricted.">
+			</div>
+			<div className="sbay-setting-group">
+			<Form.Item label={<span>Client User Default Role{help("New SupportBay registrations receive this WordPress role. Choose a staff role only when public registration is intentionally restricted.")}</span>}>
 				<Select disabled={saving} value={draft.client_user_default_role} onChange={value => update({ client_user_default_role: value })} options={settings.role_options.map(role => ({ value: role.slug, label: role.name }))} />
 			</Form.Item>
+			</div>
+			<div className="sbay-setting-group">
 			<Form.Item label="Support Portal Page" extra={<>Visit: <a href={portalUrl} target="_blank" rel="noreferrer">Support Portal</a></>}>
 				<Select disabled={saving} value={draft.support_portal_page_id} onChange={value => update({ support_portal_page_id: value })} options={[{ value: 0, label: 'No portal page selected' }, ...settings.page_options.map(page => ({ value: page.id, label: page.title }))]} />
 			</Form.Item>
-			{toggle(<>Enable <code>[supportbay]</code> shortcode on other pages.</>, 'shortcode_mode', draft.shortcode_mode ? <>Add <code>[supportbay]</code> to any other WordPress page. The selected Support Portal Page continues to work independently.</> : undefined)}
+			{toggle(<>Enable <code>[supportbay]</code> shortcode.</>, 'shortcode_mode')}
+			{draft.shortcode_mode ? <Alert type="info" showIcon title={<>Add the shortcode <code>[supportbay]</code> to any WordPress page to show the support portal there. The selected Support Portal Page continues to work independently.</>} style={{ marginBottom: 16 }} /> : null}
+			</div>
+			<div className="sbay-setting-group">
 			{text('Footer Copyright Text', 'footer_copyright_text', <>Use <code>{'{year}'}</code> for the current year and <code>{'{site_name}'}</code> for the clickable site name.</>)}
 			{text('Portal Page Title', 'portal_page_title', <>Browser tab title shown on the front-end portal. Leave empty to use the default “<code>{'{site_name}'}</code> — Support Portal”.</>, { maxLength: 120 })}
 			{toggle('Remove ‘powered by’ branding.', 'remove_powered_by_branding')}
 			{toggle('Delete all SupportBay data when the plugin is uninstalled.', 'delete_data_on_uninstall', undefined, 'OFF preserves tickets, settings, roles, and attachments. ON permanently removes all SupportBay data only when the plugin is deleted from WordPress.')}
+			</div>
+			<div className="sbay-setting-group">
 			{toggle('Enable WordPress login & registration.', 'wordpress_auth_enabled')}
 			{draft.wordpress_auth_enabled ? (
 				<>
@@ -209,28 +219,39 @@ export function GeneralWorkspace() {
 					{text('Registration Link', 'wordpress_registration_url', 'Leave empty to use the native WordPress registration page.', { type: 'url', placeholder: 'Native WordPress registration' })}
 				</>
 			) : null}
+			</div>
+			<div className="sbay-setting-group">
 			{toggle('Enable WordPress profile link.', 'wordpress_profile_enabled')}
+			</div>
+			<div className="sbay-setting-group">
 			{toggle('Enable Sequential Ticket Track ID.', 'sequential_track_id_enabled')}
 			{draft.sequential_track_id_enabled ? (
 				<>
-					<Form.Item label="Prefix" extra="Optional letters, numbers, hyphens, or underscores.">
+					<Form.Item label={<span>Prefix{help("Optional letters, numbers, hyphens, or underscores.")}</span>}>
 						<Input maxLength={20} disabled={saving} value={draft.sequential_track_id_prefix} placeholder="TKT-" onChange={event => update({ sequential_track_id_prefix: event.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '') })} />
 					</Form.Item>
-					<Form.Item label="Length" extra="Number of random uppercase hexadecimal characters.">
+					<Form.Item label={<span>Length{help("Number of random uppercase hexadecimal characters.")}</span>}>
 						<InputNumber min={6} max={32} disabled={saving} value={draft.sequential_track_id_length} onChange={value => update({ sequential_track_id_length: Math.min(32, Math.max(6, Number(value) || 6)) })} />
 					</Form.Item>
 					<Typography.Paragraph>Preview: <strong>{draft.sequential_track_id_prefix}{'1D4FF13D'.repeat(4).slice(0, draft.sequential_track_id_length)}</strong></Typography.Paragraph>
 				</>
 			) : null}
+			</div>
+			<div className="sbay-setting-group">
 			{toggle('Enable ticket list auto-refresh.', 'ticket_list_auto_refresh_enabled')}
 			{draft.ticket_list_auto_refresh_enabled ? (
 				<Form.Item label={<span>Auto refresh interval{help('Minimum value is 5 seconds.')}</span>} required>
-					<InputNumber min={5} max={3600} disabled={saving} suffix="Seconds" value={draft.ticket_list_auto_refresh_interval} onChange={value => update({ ticket_list_auto_refresh_interval: Math.min(3600, Math.max(5, Number(value) || 5)) })} />
+					<InputNumber style={{ width: 160 }} min={5} max={3600} disabled={saving} suffix="Seconds" value={draft.ticket_list_auto_refresh_interval} onChange={value => update({ ticket_list_auto_refresh_interval: Math.min(3600, Math.max(5, Number(value) || 5)) })} />
 				</Form.Item>
 			) : null}
-			{toggle('Enable smart sorting for need reply filter.', 'smart_need_reply_sorting_enabled')}
+			</div>
+			<div className="sbay-setting-group">
+			{toggle('Enable multiple role selector for users.', 'multiple_role_selector_enabled', undefined, 'Replaces the single Role dropdown on WordPress user profile screens with a checkbox list, so a user can hold several roles.')}
+			</div>
+			<div className="sbay-setting-group">
 			{text('Ticket Form Provider Field Label', 'purchase_provider_field_label', 'Displayed only when more than one purchase-verification provider is available.', { maxLength: 100 })}
 			<Typography.Paragraph>Effective registration: <strong>{effectiveRegistration ? 'Enabled' : 'Disabled'}</strong></Typography.Paragraph>
+			</div>
 		</Form>
 	);
 
@@ -251,13 +272,13 @@ export function GeneralWorkspace() {
 
 	const file = (
 		<Form layout="vertical">
-			<Form.Item label="File upload" extra="Turn this ON to allow customers to upload files while submitting tickets.">
+			<Form.Item label={<span>File upload{help("Turn this ON to allow customers to upload files while submitting tickets.")}</span>}>
 				<Switch disabled={saving} checked={draft.file_upload_enabled} onChange={checked => update({ file_upload_enabled: checked, ...(!checked ? { attachment_popup_preview_enabled: false } : {}) })} />
 			</Form.Item>
-			<Form.Item label="Max File Size" extra="Set the maximum size for each customer upload.">
+			<Form.Item label={<span>Max File Size{help("Set the maximum size for each customer upload.")}</span>}>
 				<InputNumber min={1} max={100} suffix="MB" disabled={saving || !draft.file_upload_enabled} value={draft.file_upload_max_size_mb} onChange={value => update({ file_upload_max_size_mb: Math.min(100, Math.max(1, Number(value) || 1)) })} />
 			</Form.Item>
-			<Form.Item label="Allowed File Types" extra="Define permissible file formats.">
+			<Form.Item label={<span>Allowed File Types{help("Define permissible file formats.")}</span>}>
 				<Checkbox.Group
 					disabled={saving || !draft.file_upload_enabled}
 					className="sbay-file-groups"
@@ -285,26 +306,26 @@ export function GeneralWorkspace() {
 
 	const style = (
 		<Form layout="vertical">
-			<Form.Item label="Color Palette" extra="Choose a predefined color palette for the SupportBay interface.">
+			<Form.Item label={<span>Color Palette{help("Choose a predefined color palette for the SupportBay interface.")}</span>}>
 				<div className="sbay-palettes">
 					{Object.entries(settings.style_palettes).map(([slug, palette]) => (
 						<button type="button" key={slug} disabled={saving} className={`sbay-palettes__item${draft.style_palette === slug ? ' is-selected' : ''}`} onClick={() => update({ style_palette: slug })} aria-pressed={draft.style_palette === slug}>
 							<span className="sbay-palettes__swatches" aria-hidden="true">
-								<i style={{ backgroundColor: palette.primary }} /><i style={{ backgroundColor: palette.accent }} /><i style={{ backgroundColor: palette.dark }} />
+								<i style={{ backgroundColor: palette.primary }} /><i style={{ backgroundColor: palette.button }} /><i style={{ backgroundColor: palette.primary_soft }} /><i style={{ backgroundColor: palette.accent }} /><i style={{ backgroundColor: palette.dark }} />
 							</span>
 							<strong>{palette.name}</strong>
 						</button>
 					))}
 				</div>
 			</Form.Item>
-			<Form.Item label="Custom CSS" extra="Loaded only on SupportBay admin and portal screens. HTML, imports, scripts, and unsafe CSS expressions are removed.">
+			<Form.Item label={<span>Custom CSS{help("Loaded only on SupportBay admin and portal screens. HTML, imports, scripts, and unsafe CSS expressions are removed.")}</span>}>
 				<Input.TextArea rows={14} maxLength={20000} disabled={saving} value={draft.custom_css} onChange={event => update({ custom_css: event.target.value })} placeholder={'.sbay-portal-layout {\n  /* Your styles */\n}'} />
 			</Form.Item>
 		</Form>
 	);
 
 	return (
-		<SettingsPanel title="General" description="SupportBay configuration." dirty={changed} saving={saving} canSave={valid} onSave={() => void save()} onDiscard={() => { setDraft(draftFrom(settings)); setError(null); }}>
+		<SettingsPanel title="General" dirty={changed} saving={saving} canSave={valid} onSave={() => void save()} onDiscard={() => { setDraft(draftFrom(settings)); setError(null); }}>
 			{error ? <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} /> : null}
 			<Tabs
 				activeKey={activeTab}

@@ -33,7 +33,7 @@ final class AdminPage {
       'sbay_access_dashboard',
       self::TICKETS_SLUG,
       [$this, 'render'],
-      'dashicons-sos',
+      $this->menuIcon(),
       26,
     );
 
@@ -118,7 +118,6 @@ final class AdminPage {
         'ticketListAutoRefreshEnabled' => $this->settings->ticketListAutoRefreshEnabled(),
         'ticketListAutoRefreshInterval' => $this->settings->ticketListAutoRefreshInterval(),
         'attachmentPopupPreviewEnabled' => $this->settings->attachmentPopupPreviewEnabled(),
-        'needReplyFilterEnabled' => $this->settings->smartNeedReplySortingEnabled(),
         'ticketStatusLabels' => $this->settings->ticketStatusLabels(),
         'siteUtcOffsetMinutes' => (int) round(wp_timezone()->getOffset(new \DateTimeImmutable('now')) / 60),
         'section'   => $section,
@@ -170,5 +169,13 @@ final class AdminPage {
       'settings' => CapabilityManager::MANAGE_SETTINGS,
       default => CapabilityManager::VIEW_TICKETS,
     };
+  }
+
+  /** SupportBay mark as a WordPress menu icon (grey, so WordPress can recolour it for hover and active states). */
+  private function menuIcon(): string {
+    $file = SBAY_PLUGIN_DIR . 'assets/images/supportbay-mark.svg';
+    $svg = is_readable($file) ? (string) file_get_contents($file) : '';
+    if ($svg === '') { return 'dashicons-sos'; }
+    return 'data:image/svg+xml;base64,' . base64_encode(str_replace(['#0BBC5C', 'viewBox="0 0 100 54"'], ['#a7aaad', 'viewBox="0 -23 100 100"'], $svg));
   }
 }

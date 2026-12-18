@@ -700,7 +700,7 @@ Agents, managers, and administrators may assign, unassign, or transfer an indivi
 
 Ticket-list and ticket-detail auto-refresh is enabled by default at a 60-second interval. Administrators can disable it or select an interval from 5 to 3,600 seconds in General settings. Background refresh pauses for hidden tabs and active mutations so it does not interrupt selections, submissions, or unsaved editor content.
 
-Need Reply smart sorting is enabled by default. The setting exposes the Need Reply switch in the staff queue; when active, the service asks the repository to prioritize the ticket whose latest unanswered customer or guest reply has waited longest. Disabling the setting removes the switch from the staff workspace and preserves the queue's explicitly selected ordering.
+The staff queue always offers a Need Reply switch. Turning it on filters to tickets whose latest reply came from a customer or guest and sets the sort to Reply Date (Oldest First), so the longest-waiting ticket is listed first; the sort can still be changed. Turning it off restores Reply Date (Newest First).
 
 # Dashboard and Portal Logos
 

@@ -86,7 +86,7 @@ export function PortalShell({ items, activeKey, account, notices = [], children 
 						aria-label={`${config.siteName} support portal`}
 						style={{ display: "flex", alignItems: "center", height: "100%" }}
 					>
-						<img src={config.portalLogoUrl} alt={config.siteName} style={{ display: "block", height: 40, width: "auto" }} />
+						<img src={config.portalLogoUrl} alt={config.siteName} style={{ display: "block", height: 36, width: "auto", maxWidth: "100%" }} />
 					</a>
 					<Flex align="center" gap={16} style={{ minWidth: 0 }}>
 						<Menu mode="horizontal" selectedKeys={[activeKey]} items={menuItems} style={{ flex: "auto", minWidth: 0 }} />

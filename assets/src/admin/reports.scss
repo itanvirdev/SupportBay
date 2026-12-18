@@ -61,7 +61,7 @@
 	&__chart text { fill: #697770; font-size: 11px; }
 	&__chart text.is-date { font-size: 10px; text-anchor: start; }
 	&__chart rect.slot { fill: transparent; }
-	&__chart rect.slot:hover, &__chart rect.slot.is-active { fill: color-mix(in srgb, var(--sbay-green, #216e52) 6%, transparent); }
+	&__chart rect.slot:hover, &__chart rect.slot.is-active { fill: color-mix(in srgb, var(--sbay-green, #0bbc5c) 6%, transparent); }
 	&__tooltip {
 		position: absolute; z-index: 2; min-width: 170px; padding: 10px 12px; pointer-events: none;
 		border-radius: 8px; background: rgba(0, 0, 0, .82); color: #fff; font-size: 12px; line-height: 1.7;

@@ -40,8 +40,6 @@ final class GeneralSettingsFlowTest extends FlowTest {
       Assert::true($trackIds['sequential_track_id_enabled']===true&&$trackIds['sequential_track_id_prefix']==='TKT-'&&$trackIds['sequential_track_id_length']===6,'Sequential ticket ID configuration is normalized and persisted.');
       $autoRefresh=$settings->update(['ticket_list_auto_refresh_enabled'=>true,'ticket_list_auto_refresh_interval'=>2]);
       Assert::true($autoRefresh['ticket_list_auto_refresh_enabled']===true&&$autoRefresh['ticket_list_auto_refresh_interval']===5,'Ticket-list auto-refresh enforces its five-second minimum.');
-      $smartSorting=$settings->update(['smart_need_reply_sorting_enabled'=>false]);
-      Assert::true($smartSorting['smart_need_reply_sorting_enabled']===false&&!$settings->smartNeedReplySortingEnabled(),'Need Reply smart sorting can be explicitly disabled.');
       $logos=$settings->update(['dashboard_logo_attachment_id'=>0,'portal_logo_attachment_id'=>0]);
       Assert::true($logos['dashboard_logo_attachment_id']===0&&$logos['portal_logo_attachment_id']===0&&str_ends_with($logos['dashboard_logo_url'],'assets/images/supportbay-logo.svg')&&str_ends_with($logos['portal_logo_url'],'assets/images/supportbay-logo.svg'),'Dashboard and portal logos fall back to the bundled SupportBay asset.');
       $files=$settings->update(['file_upload_enabled'=>true,'file_upload_max_size_mb'=>150,'file_upload_allowed_groups'=>['photos','pdf','invalid'],'attachment_popup_preview_enabled'=>true]);
@@ -80,7 +78,6 @@ final class GeneralSettingsFlowTest extends FlowTest {
         'sequential_track_id_length'=>$previous['sequential_track_id_length'],
         'ticket_list_auto_refresh_enabled'=>$previous['ticket_list_auto_refresh_enabled'],
         'ticket_list_auto_refresh_interval'=>$previous['ticket_list_auto_refresh_interval'],
-        'smart_need_reply_sorting_enabled'=>$previous['smart_need_reply_sorting_enabled'],
         'dashboard_logo_attachment_id'=>$previous['dashboard_logo_attachment_id'],
         'portal_logo_attachment_id'=>$previous['portal_logo_attachment_id'],
         'file_upload_enabled'=>$previous['file_upload_enabled'],

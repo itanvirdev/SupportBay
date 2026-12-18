@@ -38,7 +38,6 @@ function AdminApp() {
             attachmentPopupPreviewEnabled: config.attachmentPopupPreviewEnabled,
             autoRefreshEnabled: config.ticketListAutoRefreshEnabled,
             autoRefreshInterval: config.ticketListAutoRefreshInterval,
-            needReplyFilterEnabled: config.needReplyFilterEnabled,
           }}
         />
       ) : null}

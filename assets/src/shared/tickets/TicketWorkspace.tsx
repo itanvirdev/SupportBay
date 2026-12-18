@@ -16,7 +16,6 @@ interface TicketWorkspaceProps {
 	options?: TicketWorkspaceOptions;
 	bulk?: (ticketIds: number[], action: string, value: unknown) => Promise<{ updated: number; failed: number }>;
 	autoRefresh?: { enabled: boolean; interval: number };
-	needReplyFilterEnabled?: boolean;
 	statusLabels?: Record<string, string>;
 }
 
@@ -66,7 +65,6 @@ export function TicketWorkspace({
 	options,
 	bulk,
 	autoRefresh,
-	needReplyFilterEnabled = true,
 	statusLabels = {},
 }: TicketWorkspaceProps) {
 	const [query, setQuery] = useState(defaults);
@@ -105,8 +103,9 @@ export function TicketWorkspace({
 			return {
 				...current,
 				needReply: enabled,
-				orderby: !enabled && current.orderby === "need_reply" ? "last_reply_at" : current.orderby,
-				order: !enabled && current.orderby === "need_reply" ? "desc" : current.order,
+				// Longest-waiting ticket first while filtering; back to newest first afterwards.
+				orderby: "last_reply_at",
+				order: enabled ? "asc" : "desc",
 				page: 1,
 			};
 		});
@@ -352,7 +351,7 @@ export function TicketWorkspace({
 		else update({ state: "", status: "" });
 	};
 	const showNeedReplySwitch =
-		mode === "staff" && needReplyFilterEnabled && (currentRadioValue === "active" || currentRadioValue === "all");
+		mode === "staff" && (currentRadioValue === "active" || currentRadioValue === "all");
 
 	const columns = useMemo(
 		() => ticketColumns({ mode, open: openTicket, showCategories, statusLabels }),
@@ -513,7 +512,7 @@ export function TicketWorkspace({
 							{ value: "created_at:asc", label: "Sort: Opening Date (Oldest First)" },
 						]}
 					/>
-					<Button icon={<ClearOutlined />} disabled={filtersPristine} onClick={resetFilters}>
+					<Button danger={!filtersPristine} icon={<ClearOutlined />} disabled={filtersPristine} onClick={resetFilters}>
 						Reset Filters
 					</Button>
 					{activeFilterCount ? <Badge count={activeFilterCount} color="#8c8c8c" /> : null}

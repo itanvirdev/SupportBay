@@ -18,11 +18,12 @@ final class GeneralSettingsService {
   ];
   private const STATUS_LABELS = ['open'=>'Open','pending'=>'Pending','answered'=>'Answered','resolved'=>'Resolved','closed'=>'Closed'];
   private const STYLE_PALETTES = [
-    'emerald'=>['name'=>'Emerald','primary'=>'#216e52','accent'=>'#dff369','dark'=>'#172923'],
-    'ocean'=>['name'=>'Ocean','primary'=>'#2563eb','accent'=>'#67e8f9','dark'=>'#172554'],
-    'violet'=>['name'=>'Violet','primary'=>'#7c3aed','accent'=>'#ddd6fe','dark'=>'#2e1065'],
-    'sunset'=>['name'=>'Sunset','primary'=>'#ea580c','accent'=>'#fed7aa','dark'=>'#431407'],
-    'slate'=>['name'=>'Slate','primary'=>'#475569','accent'=>'#cbd5e1','dark'=>'#0f172a'],
+    'supportbay'=>['name'=>'SupportBay','primary'=>'#0bbc5c','primary_hover'=>'#30c674','primary_active'=>'#09a04e','primary_soft'=>'#e7f8ef','link'=>'#0a8440','button'=>'#0a8440','button_hover'=>'#2f965d','button_active'=>'#087036','accent'=>'#c8f2da','dark'=>'#0f2a22'],
+    'emerald'=>['name'=>'Emerald','primary'=>'#216e52','primary_hover'=>'#42846c','primary_active'=>'#1c5e46','primary_soft'=>'#e9f0ee','link'=>'#216e52','button'=>'#216e52','button_hover'=>'#42846c','button_active'=>'#1c5e46','accent'=>'#dff369','dark'=>'#172923'],
+    'ocean'=>['name'=>'Ocean','primary'=>'#2563eb','primary_hover'=>'#467aee','primary_active'=>'#1f54c8','primary_soft'=>'#e9effd','link'=>'#2563eb','button'=>'#2563eb','button_hover'=>'#467aee','button_active'=>'#1f54c8','accent'=>'#67e8f9','dark'=>'#172554'],
+    'violet'=>['name'=>'Violet','primary'=>'#7c3aed','primary_hover'=>'#9058f0','primary_active'=>'#6931c9','primary_soft'=>'#f2ebfd','link'=>'#7c3aed','button'=>'#7c3aed','button_hover'=>'#9058f0','button_active'=>'#6931c9','accent'=>'#ddd6fe','dark'=>'#2e1065'],
+    'sunset'=>['name'=>'Sunset','primary'=>'#ea580c','primary_hover'=>'#ed7130','primary_active'=>'#c74b0a','primary_soft'=>'#fdeee7','link'=>'#c84c0a','button'=>'#c84c0a','button_hover'=>'#d0672f','button_active'=>'#aa4108','accent'=>'#fed7aa','dark'=>'#431407'],
+    'slate'=>['name'=>'Slate','primary'=>'#475569','primary_hover'=>'#636e80','primary_active'=>'#3c4859','primary_soft'=>'#edeef0','link'=>'#475569','button'=>'#475569','button_hover'=>'#636e80','button_active'=>'#3c4859','accent'=>'#cbd5e1','dark'=>'#0f172a'],
   ];
   public function __construct(private readonly GeneralSettingsRepository $repository,private readonly SecretCipher $cipher) {}
 
@@ -58,7 +59,7 @@ final class GeneralSettingsService {
       'sequential_track_id_length'=>$this->normalizeTrackIdLength($settings['sequential_track_id_length']??6),
       'ticket_list_auto_refresh_enabled'=>(bool)($settings['ticket_list_auto_refresh_enabled']??true),
       'ticket_list_auto_refresh_interval'=>$this->normalizeAutoRefreshInterval($settings['ticket_list_auto_refresh_interval']??60),
-      'smart_need_reply_sorting_enabled'=>(bool)($settings['smart_need_reply_sorting_enabled']??true),
+      'multiple_role_selector_enabled'=>(bool)($settings['multiple_role_selector_enabled']??true),
       'dashboard_logo_attachment_id'=>$dashboardLogoId,
       'dashboard_logo_url'=>$this->logoUrl($dashboardLogoId),
       'portal_logo_attachment_id'=>$portalLogoId,
@@ -77,7 +78,7 @@ final class GeneralSettingsService {
       'recaptcha_v3_show_guest_ticket'=>(bool)($settings['recaptcha_v3_show_guest_ticket']??true),
       'recaptcha_v3_show_registration'=>(bool)($settings['recaptcha_v3_show_registration']??true),
       'recaptcha_v3_hide_badge'=>(bool)($settings['recaptcha_v3_hide_badge']??false),
-      'style_palette'=>$this->normalizePalette($settings['style_palette']??'emerald'),
+      'style_palette'=>$this->normalizePalette($settings['style_palette']??'supportbay'),
       'style_palettes'=>self::STYLE_PALETTES,
       'custom_css'=>$this->sanitizeCustomCss((string)($settings['custom_css']??'')),
       'purchase_provider_field_label'=>$this->normalizeProviderFieldLabel($settings['purchase_provider_field_label']??'Purchase provider'),
@@ -137,7 +138,7 @@ final class GeneralSettingsService {
   public function sequentialTrackIdLength(): int { return $this->normalizeTrackIdLength($this->repository->all()['sequential_track_id_length']??6); }
   public function ticketListAutoRefreshEnabled(): bool { return (bool)($this->repository->all()['ticket_list_auto_refresh_enabled']??true); }
   public function ticketListAutoRefreshInterval(): int { return $this->normalizeAutoRefreshInterval($this->repository->all()['ticket_list_auto_refresh_interval']??60); }
-  public function smartNeedReplySortingEnabled(): bool { return (bool)($this->repository->all()['smart_need_reply_sorting_enabled']??true); }
+  public function multipleRoleSelectorEnabled(): bool { return (bool)($this->repository->all()['multiple_role_selector_enabled']??true); }
   public function purchaseProviderFieldLabel(): string { return $this->normalizeProviderFieldLabel($this->repository->all()['purchase_provider_field_label']??'Purchase provider'); }
   public function dashboardLogoUrl(): string { return $this->logoUrl($this->normalizeLogoAttachmentId($this->repository->all()['dashboard_logo_attachment_id']??0)); }
   public function portalLogoUrl(): string { return $this->logoUrl($this->normalizeLogoAttachmentId($this->repository->all()['portal_logo_attachment_id']??0)); }
@@ -155,8 +156,10 @@ final class GeneralSettingsService {
   /** @return array<string, string> */
   public function ticketStatusLabels(): array { return $this->normalizeStatusLabels($this->repository->all()['ticket_status_labels']??[]); }
   public function supportBayCss(): string {
-    $settings=$this->repository->all();$palette=self::STYLE_PALETTES[$this->normalizePalette($settings['style_palette']??'emerald')];
-    return ':root,.sbay-admin-page{--sbay-green:'.$palette['primary'].';--sbay-lime:'.$palette['accent'].';--sbay-navy:'.$palette['dark'].';--sbay-brand-primary:'.$palette['primary'].';--sbay-brand-accent:'.$palette['accent'].';--sbay-brand-dark:'.$palette['dark'].';}'.$this->sanitizeCustomCss((string)($settings['custom_css']??''));
+    $settings=$this->repository->all();$palette=self::STYLE_PALETTES[$this->normalizePalette($settings['style_palette']??'supportbay')];
+    $vars=['--sbay-green'=>$palette['primary'],'--sbay-green-hover'=>$palette['primary_hover'],'--sbay-green-active'=>$palette['primary_active'],'--sbay-green-soft'=>$palette['primary_soft'],'--sbay-link'=>$palette['link'],'--sbay-button'=>$palette['button'],'--sbay-button-hover'=>$palette['button_hover'],'--sbay-button-active'=>$palette['button_active'],'--sbay-lime'=>$palette['accent'],'--sbay-navy'=>$palette['dark'],'--sbay-brand-primary'=>$palette['primary'],'--sbay-brand-accent'=>$palette['accent'],'--sbay-brand-dark'=>$palette['dark']];
+    $css='';foreach($vars as $name=>$value){$css.=$name.':'.$value.';';}
+    return ':root,.sbay-admin-page{'.$css.'}'.$this->sanitizeCustomCss((string)($settings['custom_css']??''));
   }
   public function portalUrl(?int $pageId=null): string {
     $pageId??=absint($this->repository->all()['support_portal_page_id']??0);
@@ -230,8 +233,8 @@ final class GeneralSettingsService {
     if (array_key_exists('ticket_list_auto_refresh_interval',$data)) {
       $settings['ticket_list_auto_refresh_interval']=$this->normalizeAutoRefreshInterval($data['ticket_list_auto_refresh_interval']);
     }
-    if (array_key_exists('smart_need_reply_sorting_enabled',$data)) {
-      $settings['smart_need_reply_sorting_enabled']=filter_var($data['smart_need_reply_sorting_enabled'],FILTER_VALIDATE_BOOL);
+    if (array_key_exists('multiple_role_selector_enabled',$data)) {
+      $settings['multiple_role_selector_enabled']=filter_var($data['multiple_role_selector_enabled'],FILTER_VALIDATE_BOOL);
     }
     foreach (['dashboard_logo_attachment_id','portal_logo_attachment_id'] as $logoKey) {
       if (array_key_exists($logoKey,$data)) {
@@ -330,7 +333,7 @@ final class GeneralSettingsService {
     return $normalized;
   }
 
-  private function normalizePalette(mixed $palette): string { $palette=sanitize_key((string)$palette);return isset(self::STYLE_PALETTES[$palette])?$palette:'emerald'; }
+  private function normalizePalette(mixed $palette): string { $palette=sanitize_key((string)$palette);return isset(self::STYLE_PALETTES[$palette])?$palette:'supportbay'; }
 
   private function normalizeProviderFieldLabel(mixed $label): string {
     $label=sanitize_text_field(wp_unslash((string)$label));
