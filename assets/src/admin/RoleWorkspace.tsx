@@ -1,7 +1,8 @@
 import { DeleteOutlined, EditOutlined, EyeOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
-import { App, Button, Checkbox, Flex, Form, Input, Modal, Select, Space, Switch, Table, Tag, Tooltip, Typography } from 'antd';
+import { App, Button, Checkbox, Flex, Form, Input, Modal, Popconfirm, Select, Space, Switch, Table, Tag, Tooltip, Typography } from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { adminDelete, adminGet, adminPost, adminPut } from './api';
+import { confirmProps } from './CatalogManager';
 import './settings.scss';
 
 interface SupportRole {
@@ -12,7 +13,7 @@ type CapabilityGroups = Record<string, Record<string, string>>;
 const emptyRole: SupportRole = { slug: '', name: '', description: null, status: 'active', built_in: false, editable: true, support_role: true, capabilities: [], user_count: 0 };
 
 export function RoleWorkspace() {
-	const { message, modal } = App.useApp();
+	const { message } = App.useApp();
 	const [roles, setRoles] = useState<SupportRole[]>([]);
 	const [groups, setGroups] = useState<CapabilityGroups>({});
 	const [required, setRequired] = useState<string[]>([]);
@@ -59,24 +60,15 @@ export function RoleWorkspace() {
 			setSaving(false);
 		}
 	};
-	const remove = (role: SupportRole) => {
+	const remove = async (role: SupportRole) => {
 		if (!role.editable || role.user_count) return;
-		modal.confirm({
-			title: 'Delete',
-			content: `Delete “${role.name}”?`,
-			okText: 'Yes',
-			cancelText: 'No',
-			okButtonProps: { danger: true },
-			onOk: async () => {
-				try {
-					await adminDelete(`roles/${role.slug}`);
-					void message.success('Role deleted.');
-					await load();
-				} catch (reason) {
-					void message.error(reason instanceof Error ? reason.message : 'Role could not be deleted.');
-				}
-			},
-		});
+		try {
+			await adminDelete(`roles/${role.slug}`);
+			void message.success('Role deleted.');
+			await load();
+		} catch (reason) {
+			void message.error(reason instanceof Error ? reason.message : 'Role could not be deleted.');
+		}
 	};
 
 	return (
@@ -106,7 +98,7 @@ export function RoleWorkspace() {
 						render: (_, role) => (
 							<Space size={8}>
 								<Tooltip title={role.editable ? 'Edit' : 'View'}><Button size="small" color="primary" variant="outlined" icon={role.editable ? <EditOutlined /> : <EyeOutlined />} aria-label={role.editable ? 'Edit' : 'View'} onClick={() => setEditing({ ...role, capabilities: [...role.capabilities] })} /></Tooltip>
-								{role.editable ? <Tooltip title={role.user_count ? 'Remove assigned users before deleting this role.' : 'Delete'}><Button size="small" danger icon={<DeleteOutlined />} aria-label="Delete" disabled={saving || role.user_count > 0} onClick={() => remove(role)} /></Tooltip> : null}
+								{role.editable ? <Popconfirm {...confirmProps('Delete', 'Are you sure want to delete?', true)} disabled={role.user_count > 0} onConfirm={() => remove(role)}><Tooltip title={role.user_count ? 'Remove assigned users before deleting this role.' : 'Delete'}><Button size="small" danger icon={<DeleteOutlined />} aria-label="Delete" disabled={saving || role.user_count > 0} /></Tooltip></Popconfirm> : null}
 							</Space>
 						),
 					},

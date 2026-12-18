@@ -1,5 +1,5 @@
-import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
-import { App, Button, Flex, Form, Modal, Select, Space, Switch, Table, Tag, Tooltip, Typography } from 'antd';
+import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, EditOutlined, InfoCircleOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { App, Button, Flex, Form, Modal, Popconfirm, Select, Space, Switch, Table, Tag, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import './settings.scss';
@@ -41,8 +41,18 @@ export function StatusField<T extends { status: CatalogStatus }>({ draft, set }:
  * One list-and-popup screen for the Settings catalogs (categories, tags, saved replies, ...):
  * sortable table, bulk actions, an Ant Design popup for add/edit and confirmation dialogs.
  */
+/** Shared props for the small confirmation popover used by delete and reorder actions. */
+export const confirmProps = (title: string, description: string, danger: boolean) => ({
+	title,
+	description,
+	okText: 'Yes',
+	cancelText: 'No',
+	okButtonProps: danger ? { danger: true } : undefined,
+	icon: <InfoCircleOutlined style={{ color: danger ? '#ff4d4f' : '#faad14' }} />,
+});
+
 export function CatalogManager<T extends { id: number; status: CatalogStatus }>(config: CatalogConfig<T>) {
-	const { message, modal } = App.useApp();
+	const { message } = App.useApp();
 	const [items, setItems] = useState<T[]>([]);
 	const [draft, setDraft] = useState<T | null>(null);
 	const [selected, setSelected] = useState<number[]>([]);
@@ -92,24 +102,13 @@ export function CatalogManager<T extends { id: number; status: CatalogStatus }>(
 			await load();
 		}
 	};
-	const confirmDelete = (ids: number[]) =>
-		modal.confirm({
-			title: 'Delete',
-			content: 'Are you sure want to delete?',
-			okText: 'Yes',
-			cancelText: 'No',
-			okButtonProps: { danger: true },
-			onOk: async () => {
-				const ok = await run(() => config.remove(ids), ids.length === 1 ? `${capital(config.noun)} deleted.` : `${plural(config.noun)} deleted.`, `${capital(config.noun)} could not be deleted.`);
-				if (ok) await load();
-			},
-		});
+	const doDelete = async (ids: number[]) => {
+		const ok = await run(() => config.remove(ids), ids.length === 1 ? `${capital(config.noun)} deleted.` : `${plural(config.noun)} deleted.`, `${capital(config.noun)} could not be deleted.`);
+		if (ok) await load();
+	};
 	const applyBulk = async () => {
 		if (!bulk || !selected.length) return;
-		if (bulk === 'delete') {
-			confirmDelete([...selected]);
-			return;
-		}
+		if (bulk === 'delete') return;
 		const status = bulk as CatalogStatus;
 		const ok = await run(
 			() => Promise.all(selected.map(id => config.setStatus(items.find(item => item.id === id)!, status))).then(() => undefined),
@@ -121,17 +120,10 @@ export function CatalogManager<T extends { id: number; status: CatalogStatus }>(
 			await load();
 		}
 	};
-	const confirmMove = (item: T, direction: 'up' | 'down') =>
-		modal.confirm({
-			title: direction === 'up' ? 'Order Up' : 'Order Down',
-			content: 'Are you sure want to change order?',
-			okText: 'Yes',
-			cancelText: 'No',
-			onOk: async () => {
-				const ok = await run(() => config.move!(item.id, direction), 'Order updated.', 'The order could not be changed.');
-				if (ok) await load();
-			},
-		});
+	const doMove = async (item: T, direction: 'up' | 'down') => {
+		const ok = await run(() => config.move!(item.id, direction), 'Order updated.', 'The order could not be changed.');
+		if (ok) await load();
+	};
 
 	const columns: ColumnsType<T> = [
 		{ title: 'ID', dataIndex: 'id', key: 'id', width: 90, sorter: (a, b) => a.id - b.id },
@@ -154,9 +146,9 @@ export function CatalogManager<T extends { id: number; status: CatalogStatus }>(
 							const index = items.findIndex(row => row.id === item.id);
 							return (
 							<Space size={4}>
-								<Button size="small" icon={<ArrowUpOutlined />} disabled={saving || index === 0} aria-label="Move up" onClick={() => confirmMove(item, 'up')} />
+								<Popconfirm {...confirmProps('Order Up', 'Are you sure want to change order?', false)} onConfirm={() => doMove(item, 'up')}><Button size="small" icon={<ArrowUpOutlined />} disabled={saving || index === 0} aria-label="Move up" /></Popconfirm>
 								<Typography.Text>{index + 1}</Typography.Text>
-								<Button size="small" icon={<ArrowDownOutlined />} disabled={saving || index === items.length - 1} aria-label="Move down" onClick={() => confirmMove(item, 'down')} />
+								<Popconfirm {...confirmProps('Order Down', 'Are you sure want to change order?', false)} onConfirm={() => doMove(item, 'down')}><Button size="small" icon={<ArrowDownOutlined />} disabled={saving || index === items.length - 1} aria-label="Move down" /></Popconfirm>
 							</Space>
 							);
 						},
@@ -171,7 +163,7 @@ export function CatalogManager<T extends { id: number; status: CatalogStatus }>(
 			render: (_, item) => (
 				<Space size={8}>
 					<Tooltip title="Edit"><Button size="small" color="primary" variant="outlined" icon={<EditOutlined />} aria-label="Edit" onClick={() => setDraft({ ...item })} /></Tooltip>
-					<Tooltip title="Delete"><Button size="small" danger icon={<DeleteOutlined />} aria-label="Delete" onClick={() => confirmDelete([item.id])} /></Tooltip>
+					<Popconfirm {...confirmProps('Delete', 'Are you sure want to delete?', true)} onConfirm={() => doDelete([item.id])}><Tooltip title="Delete"><Button size="small" danger icon={<DeleteOutlined />} aria-label="Delete" /></Tooltip></Popconfirm>
 				</Space>
 			),
 		},
@@ -209,7 +201,9 @@ export function CatalogManager<T extends { id: number; status: CatalogStatus }>(
 								onChange={value => setBulk(value ?? '')}
 								options={[{ value: 'active', label: 'Activate' }, { value: 'inactive', label: 'Deactivate' }, { value: 'delete', label: 'Delete' }]}
 							/>
-							<Button disabled={!bulk || !selected.length || saving} onClick={() => void applyBulk()}>Apply</Button>
+							<Popconfirm {...confirmProps('Delete', 'Are you sure want to delete?', true)} disabled={bulk !== 'delete'} onConfirm={() => doDelete([...selected])}>
+								<Button disabled={!bulk || !selected.length || saving} onClick={bulk === 'delete' ? undefined : () => void applyBulk()}>Apply</Button>
+							</Popconfirm>
 						</Space>
 						<Typography.Text type="secondary">Showing {items.length ? `${(page - 1) * 10 + 1} - ${Math.min(page * 10, items.length)}` : '0'} of {items.length}</Typography.Text>
 					</Flex>
