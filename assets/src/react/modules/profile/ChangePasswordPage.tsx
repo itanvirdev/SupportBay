@@ -6,6 +6,7 @@ import { portalApi } from "../../api/portal";
 import type { ChangePasswordInput, PortalAccount } from "../../api/types";
 import { AccountLayout } from "../../components/AccountLayout";
 import { accountLinks } from "../../core/accountLinks";
+import { Preloader } from '../../../shared/components/Preloader';
 
 export function ChangePasswordPage() {
 	const [account, setAccount] = useState<PortalAccount | null>(null);
@@ -49,6 +50,7 @@ export function ChangePasswordPage() {
 			title="Change Password"
 			person={{ name: account.display_name, email: account.email, avatarUrl: account.avatar_url }}
 		>
+			{saving ? <Preloader label="Saving…" /> : null}
 			<Form form={form} layout="vertical" requiredMark onFinish={submit} style={{ marginTop: 24 }}>
 				<Form.Item name="current_password" label="Current Password" rules={[{ required: true, message: "Enter your current password." }]}>
 					<Input.Password autoComplete="current-password" />

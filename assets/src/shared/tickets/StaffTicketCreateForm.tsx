@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FilePicker } from "../../react/components/FilePicker";
 import { RichTextEditor } from "../editor/RichTextEditor";
 import { CustomFieldInputs, type TicketCustomFieldOption } from "./CustomFieldInputs";
+import { Preloader } from '../components/Preloader';
 
 export interface CreateFormApi {
 	get: <T>(path: string) => Promise<T>;
@@ -150,6 +151,8 @@ export function StaffTicketCreateForm({ api, close, created }: Props) {
 	};
 
 	return (
+		<>
+		{saving ? <Preloader label="Creating ticket…" /> : null}
 		<Modal
 			open
 			title="Add New Ticket"
@@ -329,5 +332,6 @@ export function StaffTicketCreateForm({ api, close, created }: Props) {
 				/>
 			</Modal>
 		</Modal>
+		</>
 	);
 }

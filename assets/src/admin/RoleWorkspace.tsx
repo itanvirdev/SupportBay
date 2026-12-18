@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { adminDelete, adminGet, adminPost, adminPut } from './api';
 import { confirmProps } from './CatalogManager';
 import './settings.scss';
+import { Preloader, tableLoading } from '../shared/components/Preloader';
 
 interface SupportRole {
 	slug: string; name: string; description: string | null; status: 'active' | 'inactive';
@@ -73,6 +74,7 @@ export function RoleWorkspace() {
 
 	return (
 		<section className="sbay-catalog">
+			{saving ? <Preloader label="Saving…" /> : null}
 			<Flex className="sbay-catalog__head" justify="space-between" align="center" gap={12} wrap>
 				<div>
 					<Typography.Title level={4} style={{ margin: 0 }}>User Roles</Typography.Title>
@@ -86,7 +88,7 @@ export function RoleWorkspace() {
 			<Table<SupportRole>
 				size="middle"
 				rowKey="slug"
-				loading={loading}
+				loading={tableLoading(loading)}
 				pagination={false}
 				dataSource={roles}
 				columns={[

@@ -3,6 +3,7 @@ import { App, Button, Flex, Form, Modal, Popconfirm, Select, Space, Switch, Tabl
 import type { ColumnsType } from 'antd/es/table';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import './settings.scss';
+import { Preloader, tableLoading } from '../shared/components/Preloader';
 
 export type CatalogStatus = 'active' | 'inactive';
 
@@ -171,6 +172,7 @@ export function CatalogManager<T extends { id: number; status: CatalogStatus }>(
 
 	return (
 		<section className="sbay-catalog">
+			{saving ? <Preloader label="Saving…" /> : null}
 			<Flex className="sbay-catalog__head" justify="space-between" align="center" gap={12} wrap>
 				<Typography.Title level={4} style={{ margin: 0 }}>{config.title}</Typography.Title>
 				<Space size={8} wrap>
@@ -183,7 +185,7 @@ export function CatalogManager<T extends { id: number; status: CatalogStatus }>(
 			<Table<T>
 				size="middle"
 				rowKey="id"
-				loading={loading}
+				loading={tableLoading(loading)}
 				columns={columns}
 				dataSource={items}
 				showSorterTooltip={false}

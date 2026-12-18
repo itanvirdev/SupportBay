@@ -36,6 +36,7 @@ import { apiGet, apiPost, apiPostForm } from "../../api/client";
 import { PortalCopyright } from "../../components/PortalCopyright";
 import { getConfig } from "../../core/config";
 import { recaptchaToken } from "../../core/recaptcha";
+import { Preloader } from "../../../shared/components/Preloader";
 
 const { Link, Title, Text } = Typography;
 
@@ -163,14 +164,7 @@ export function AuthPage({ mode, navigate }: AuthPageProps) {
 		<main className="sbay-auth-page">
 			{/* loading state */}
 			{busy ? (
-				<Spin
-					styles={{
-						indicator: {
-							color: token.colorPrimary,
-						},
-					}}
-					fullscreen
-				/>
+				<Preloader label="Please wait…" />
 			) : null}
 
 			<Flex className="sbay-flex" align="center" justify="center" vertical style={{ maxWidth: "620px", width: "100%" }}>
@@ -413,16 +407,8 @@ export function AuthPage({ mode, navigate }: AuthPageProps) {
 															name={"description"}
 															rules={[{ required: true, message: "Description is required." }]}
 														>
-															<Spin
-																spinning={busy}
-																styles={{
-																	indicator: {
-																		color: token.colorPrimary,
-																	},
-																}}
-															>
-																<RichTextEditor value={description} onChange={setDescription} />
-															</Spin>
+																															<RichTextEditor value={description} onChange={setDescription} />
+
 														</Form.Item>
 													</Col>
 

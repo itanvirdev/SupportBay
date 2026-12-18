@@ -1,4 +1,4 @@
-import { Spin, theme } from "antd";
+import { Preloader } from "../../shared/components/Preloader";
 
 interface PortalStateProps {
 	title?: string;
@@ -7,19 +7,10 @@ interface PortalStateProps {
 }
 
 export function PortalState({ title, message, loading }: PortalStateProps) {
-	const { token } = theme.useToken();
-
 	return (
 		<>
 			{loading ? (
-				<Spin
-					styles={{
-						indicator: {
-							color: token.colorPrimary,
-						},
-					}}
-					fullscreen
-				/>
+				<Preloader label={message} />
 			) : (
 				<main className="sbay-state" role="alert">
 					{title ? <h1>{title}</h1> : null}

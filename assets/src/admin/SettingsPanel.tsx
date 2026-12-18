@@ -1,6 +1,7 @@
 import { Button, Flex, Space, Typography } from 'antd';
 import type { ReactNode } from 'react';
 import './settings.scss';
+import { Preloader } from '../shared/components/Preloader';
 
 interface Props {
 	title: string;
@@ -17,6 +18,7 @@ interface Props {
 export function SettingsPanel({ title, description, children, dirty, saving, canSave = true, onSave, onDiscard }: Props) {
 	return (
 		<section className="sbay-panel">
+			{saving ? <Preloader label="Saving…" /> : null}
 			<header className="sbay-panel__head">
 				<Typography.Title level={4} style={{ margin: 0 }}>{title}</Typography.Title>
 				{description ? <Typography.Text type="secondary">{description}</Typography.Text> : null}

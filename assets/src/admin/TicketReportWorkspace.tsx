@@ -11,7 +11,7 @@ import dayjs, { type Dayjs } from 'dayjs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { adminDownloadFile, adminGet } from './api';
 import { getAdminConfig } from './config';
-import { Preloader } from '../shared/components/Preloader';
+import { Preloader, tableLoading } from '../shared/components/Preloader';
 import { RequestState } from '../shared/components/RequestState';
 import { ReportChart, reportSeries } from './ReportChart';
 import './reports.scss';
@@ -221,7 +221,7 @@ export function TicketReportWorkspace() {
 						size="middle"
 						bordered
 						showSorterTooltip={false}
-						loading={loading}
+						loading={tableLoading(loading)}
 						rowKey="key"
 						dataSource={rows}
 						pagination={rows.length > 10 ? { pageSize: 10, showSizeChanger: false } : false}

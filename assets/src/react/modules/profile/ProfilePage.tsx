@@ -6,6 +6,7 @@ import { RequestState } from "../../../shared/components/RequestState";
 import { portalApi } from "../../api/portal";
 import type { PortalAccount, PortalProfile, PortalProviderConnection, UpdateProfileInput } from "../../api/types";
 import { AccountLayout } from "../../components/AccountLayout";
+import { Preloader } from '../../../shared/components/Preloader';
 
 interface ProfilePageProps {
 	/** Called after the profile or image changes so the shell can refresh. */
@@ -114,6 +115,7 @@ export function ProfilePage({ onUpdated, showProviders = true }: ProfilePageProp
 			title="Profile"
 			person={{ name: account.display_name, email: account.email, avatarUrl: account.avatar_url }}
 		>
+			{saving || imageBusy ? <Preloader label="Saving…" /> : null}
 			<Flex align="center" gap={16} wrap style={{ margin: "24px 0 8px" }}>
 				<Avatar size={72} src={account.avatar_url || undefined} icon={<UserOutlined />} />
 				<Space wrap>

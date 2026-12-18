@@ -8,6 +8,7 @@ import { apiPost } from "../../api/client";
 import { PortalCopyright } from "../../components/PortalCopyright";
 import { getConfig } from "../../core/config";
 import { recaptchaToken } from "../../core/recaptcha";
+import { Preloader } from "../../../shared/components/Preloader";
 
 interface ResetPasswordPageProps {
 	navigate: (path: string) => void;
@@ -42,14 +43,7 @@ export function ResetPasswordPage({ navigate }: ResetPasswordPageProps) {
 		<main className="sbay-auth-page">
 			{/* loading state */}
 			{busy ? (
-				<Spin
-					styles={{
-						indicator: {
-							color: token.colorPrimary,
-						},
-					}}
-					fullscreen
-				/>
+				<Preloader label="Please wait…" />
 			) : null}
 
 			<Flex className="sbay-flex" align="center" justify="center" vertical style={{ maxWidth: "620px", width: "100%" }}>

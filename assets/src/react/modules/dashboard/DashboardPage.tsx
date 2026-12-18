@@ -4,6 +4,7 @@ import { portalApi } from "../../api/portal";
 import type { PortalOverview, PortalTicket, PortalVerification } from "../../api/types";
 import { getConfig } from "../../core/config";
 import { formatDate } from "../../core/date";
+import { Preloader } from "../../../shared/components/Preloader";
 
 interface DashboardPageProps {
 	overview: PortalOverview;
@@ -29,6 +30,7 @@ export function DashboardPage({ overview, navigate }: DashboardPageProps) {
 
 	return (
 		<Flex vertical gap={16}>
+			{loading ? <Preloader label="Loading dashboard…" /> : null}
 			<div>
 				<Typography.Title level={3} style={{ margin: 0 }}>
 					Welcome back, {name}.

@@ -26,6 +26,7 @@ import type { SavedReply } from "./savedReply";
 import { renderSavedReply } from "./savedReplyRenderer";
 import { TicketDetailSidebar } from "./TicketDetailSidebar";
 import { priorityColors, priorityLabel } from "./ticketUi";
+import { Preloader } from '../components/Preloader';
 
 export interface ConversationTicket { id:number;track_id:string;subject:string;status:string;state?:string;priority:string;source:string;created_at:string;category_id?:number|null;assigned_agent_id?:number|null }
 export interface ConversationMessage { id:number;author_type:string;author_name?:string|null;author_avatar_url?:string|null;type:string;content:string;created_at:string }
@@ -271,6 +272,7 @@ export function TicketConversation({
 	return (
 		<section className="sbay-conversation sbay-detail-card">
 			{modalHolder}
+			{busy || deleting ? <Preloader label="Saving…" /> : null}
 			<div className="sbay-conversation-header">
 				<Flex align="center" gap={12}>
 					<Button type="text" icon={<ArrowLeftOutlined />} onClick={back} aria-label="Back to tickets" />

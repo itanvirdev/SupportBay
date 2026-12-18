@@ -3,6 +3,7 @@ import { App, Button, ColorPicker, Form, Input, Modal, Select, Typography } from
 import { useState } from 'react';
 import { adminDelete, adminGet, adminPost, adminPut } from './api';
 import { CatalogManager, StatusField } from './CatalogManager';
+import { Preloader } from '../shared/components/Preloader';
 
 interface Tag { id: number; name: string; slug: string; color: string | null; show_on: 'both' | 'admin_only'; status: 'active' | 'inactive'; updated_at: string }
 const empty = (): Tag => ({ id: 0, name: '', slug: '', color: '#0bbc5c', show_on: 'both', status: 'active', updated_at: '' });
@@ -34,6 +35,7 @@ export function TagWorkspace() {
 
 	return (
 		<>
+			{saving ? <Preloader label="Saving…" /> : null}
 			<CatalogManager<Tag>
 				title="Tags"
 				noun="tag"

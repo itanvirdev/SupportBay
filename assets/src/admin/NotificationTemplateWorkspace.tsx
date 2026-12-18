@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { RichTextEditor } from '../shared/editor/RichTextEditor';
 import { adminGet, adminPut } from './api';
 import './settings.scss';
+import { Preloader, tableLoading } from '../shared/components/Preloader';
 
 interface NotificationTemplate {
 	key: string; name: string; event: string; recipient_type: 'customer' | 'agent' | 'manager'; status: 'active' | 'inactive'; subject: string; html_content: string; plain_text_content: string;
@@ -58,6 +59,7 @@ export function NotificationTemplateWorkspace() {
 
 	return (
 		<section className="sbay-catalog">
+			{saving ? <Preloader label="Saving…" /> : null}
 			<Flex className="sbay-catalog__head" justify="space-between" align="center" gap={12} wrap>
 				<Typography.Title level={4} style={{ margin: 0 }}>Email Notifications</Typography.Title>
 				<Tooltip title="Reload"><Button icon={<ReloadOutlined />} onClick={() => void load()} aria-label="Reload Email Notifications" /></Tooltip>
@@ -65,7 +67,7 @@ export function NotificationTemplateWorkspace() {
 			<Table<NotificationTemplate>
 				size="middle"
 				rowKey="key"
-				loading={loading}
+				loading={tableLoading(loading)}
 				pagination={false}
 				dataSource={[...templates].sort((left, right) => groupOrder[left.recipient_type] - groupOrder[right.recipient_type])}
 				columns={[

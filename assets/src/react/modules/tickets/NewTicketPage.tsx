@@ -7,6 +7,7 @@ import { Alert, Button, Card, Checkbox, Flex, Form, Input, Select, Typography } 
 import { PortalState } from '../../components/PortalState';
 import { RichTextEditor } from '../../../shared/editor/RichTextEditor';
 import { getConfig } from '../../core/config';
+import { Preloader } from '../../../shared/components/Preloader';
 
 interface NewTicketPageProps {
   navigate: (path: string) => void;
@@ -100,6 +101,7 @@ export function NewTicketPage({ navigate }: NewTicketPageProps) {
 
   return (
     <Flex vertical gap={16} style={{ maxWidth: 780, margin: '0 auto' }}>
+      {submitting ? <Preloader label="Submitting ticket…" /> : null}
       <div>
         <Button type="link" icon={<ArrowLeftOutlined />} style={{ paddingInline: 0 }} onClick={() => navigate('/support/tickets/')}>
           Back to tickets

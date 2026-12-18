@@ -6,6 +6,7 @@ import { RequestState } from "../components/RequestState";
 import { TicketQueueTabs } from "./workspace/TicketQueueTabs";
 import { ticketColumns } from "./workspace/TicketRow";
 import type { TicketPage, TicketQueryParams, TicketWorkspaceOptions, WorkspaceTicket } from "./workspace/types";
+import { Preloader, tableLoading } from '../components/Preloader';
 export type { TicketPage, TicketQueryParams, WorkspaceTicket } from "./workspace/types";
 
 interface TicketWorkspaceProps {
@@ -524,12 +525,13 @@ export function TicketWorkspace({
 			) : null}
 			{error && result ? <Alert type="error" showIcon title={error} className="sbay-ticket-alert" /> : null}
 
+			{bulkPending ? <Preloader label="Applying…" /> : null}
 			<Table<WorkspaceTicket>
 				className="sbay-ticket-table"
 				rowKey="id"
 				columns={columns}
 				dataSource={result?.items ?? []}
-				loading={{ spinning: loading, size: "large" }}
+				loading={tableLoading(loading)}
 				tableLayout="fixed"
 				rowClassName="sbay-ticket-row"
 				onRow={ticket => ({

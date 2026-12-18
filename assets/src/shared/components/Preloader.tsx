@@ -5,9 +5,15 @@ interface PreloaderProps {
   compact?: boolean;
 }
 
+/** One size for every loading indicator in the plugin. */
+export const PRELOADER_SIZE = 'large';
+
+/** Table `loading` prop that uses the same spinner size as the Preloader. */
+export const tableLoading = (spinning: boolean) => ({ spinning, size: PRELOADER_SIZE } as const);
+
 /**
- * The one loading indicator for the whole plugin. Page-level loads use the same full-screen
- * Ant Design spinner as the tickets screens; `compact` is an inline spinner for panels.
+ * The one loading indicator for the whole plugin. Render it while anything loads, saves or submits.
+ * Page-level use covers the screen; `compact` is the same spinner inline for panels.
  */
 export function Preloader({ label = 'Loading…', compact = false }: PreloaderProps) {
   const { token } = theme.useToken();
@@ -15,9 +21,9 @@ export function Preloader({ label = 'Loading…', compact = false }: PreloaderPr
   if (compact) {
     return (
       <Flex justify="center" align="center" style={{ minHeight: 72 }} role="status" aria-live="polite" aria-label={label}>
-        <Spin styles={indicator} />
+        <Spin size={PRELOADER_SIZE} styles={indicator} />
       </Flex>
     );
   }
-  return <Spin fullscreen styles={indicator} aria-label={label} />;
+  return <Spin fullscreen size={PRELOADER_SIZE} styles={indicator} aria-label={label} />;
 }

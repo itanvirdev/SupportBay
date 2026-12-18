@@ -3,6 +3,7 @@ import { Alert, Avatar, Button, Card, Descriptions, Empty, Flex, Form, Modal, Se
 import { useState } from "react";
 import type { ConversationTicket, TicketContext } from "./TicketConversation";
 import { fullDate, priorityColors, priorityLabel, relativeDate, shortDate } from "./ticketUi";
+import { Preloader } from '../components/Preloader';
 
 const { Text } = Typography;
 
@@ -58,6 +59,7 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 
 	return (
 		<Flex vertical gap={16} className="sbay-conversation-sidebar">
+			{busy ? <Preloader label="Updating…" /> : null}
 			<Card size="small">
 				<Flex justify="space-between" align="center">
 					<Text strong>#{ticket.track_id}</Text>
