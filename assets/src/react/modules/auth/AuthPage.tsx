@@ -303,7 +303,7 @@ export function AuthPage({ mode, navigate }: AuthPageProps) {
 								) : null}
 
 								<Col span={24}>
-									<Form layout="vertical" onFinish={submit} autoComplete="off" onValuesChange={(_, values) => typeof values.remember === "boolean" && setRemember(values.remember)}>
+									<Form layout="vertical" onFinish={submit} autoComplete="off">
 										<Row gutter={16}>
 											{mode === "register" || mode === "guest" ? (
 												<>
@@ -558,8 +558,8 @@ export function AuthPage({ mode, navigate }: AuthPageProps) {
 													<Row gutter={16} align={"middle"} justify={"space-between"}>
 														{/* Checkbox */}
 														<Col>
-															<Form.Item name="remember" valuePropName="checked" label={null}>
-																<Checkbox>Remember me.</Checkbox>
+															<Form.Item label={null}>
+																<Checkbox checked={remember} onChange={event => setRemember(event.target.checked)}>Remember me.</Checkbox>
 															</Form.Item>
 														</Col>
 

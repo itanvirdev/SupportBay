@@ -10,7 +10,7 @@ Read these files completely:
 
 1. CURRENT_STATUS.md
 2. AGENTS.md
-3. ROADMAP.md
+3. PROJECT_ROADMAP.md
 4. MASTER_PLAN.md
 
 These documents are the source of truth for the project's architecture, coding standards, roadmap, and current milestone.
@@ -150,7 +150,7 @@ After implementation:
 
 5. Update CURRENT_STATUS.md if the milestone has changed.
 
-6. Update ROADMAP.md only after a major milestone or Flow Test has been completed.
+6. Update PROJECT_ROADMAP.md only after a major milestone or Flow Test has been completed.
 
 ==============================================================================
 GENERAL RULE
