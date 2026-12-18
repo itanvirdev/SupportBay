@@ -38,17 +38,6 @@ export function RichTextEditor({
 	const savedRepliesRef = useRef(onSavedRepliesClick);
 	savedRepliesRef.current = onSavedRepliesClick;
 	const savedRepliesEnabled = showSavedReplies && Boolean(onSavedRepliesClick);
-	const insertPlaceholder = (placeholder: string) => {
-		const editor = window.tinymce?.get(id);
-		const token = `{{${placeholder}}}`;
-		if (editor) {
-			editor.insertContent(token);
-			changeRef.current(editor.getContent());
-			return;
-		}
-		changeRef.current(`${value}${value ? " " : ""}${token}`);
-	};
-
 	useEffect(() => {
 		window.wp?.editor?.initialize(id, {
 			mediaButtons: false,
@@ -58,18 +47,33 @@ export function RichTextEditor({
 				statusbar: true,
 				height: 180,
 				plugins: "lists link textcolor",
-				toolbar1: `bold italic underline bullist numlist alignleft aligncenter alignright link forecolor removeformat${savedRepliesEnabled ? " sbaysavedreplies" : ""}`,
+				toolbar1: `bold italic underline bullist numlist alignleft aligncenter alignright link forecolor removeformat${savedRepliesEnabled ? " sbaysavedreplies" : ""}${placeholderOptions.length ? " sbayplaceholders" : ""}`,
 				valid_elements: "p[style],br,strong/b,em/i,u,ul,ol,li,div[style],span[style],a[href|target|rel]",
 				invalid_elements: "script,style,table,iframe,video,audio,object,embed,img",
 				setup: (editor: {
 					on: (events: string, callback: () => void) => void;
 					getContent: () => string;
-					addButton: (name: string, settings: { text: string; classes?: string; onclick: () => void }) => void;
+					addButton: (name: string, settings: { text?: string; type?: string; icon?: boolean; classes?: string; onclick?: () => void; menu?: Array<{ text: string; onclick: () => void }> }) => void;
+					insertContent: (content: string) => void;
 				}) => {
 					if (savedRepliesEnabled) {
 						editor.addButton("sbaysavedreplies", {
 							text: "Saved Replies",
 							onclick: () => savedRepliesRef.current?.(),
+						});
+					}
+					if (placeholderOptions.length) {
+						editor.addButton("sbayplaceholders", {
+							type: "menubutton",
+							text: "Placeholders",
+							icon: false,
+							menu: placeholderOptions.map(placeholder => ({
+								text: `{{${placeholder}}}`,
+								onclick: () => {
+									editor.insertContent(`{{${placeholder}}}`);
+									changeRef.current(editor.getContent());
+								},
+							})),
 						});
 					}
 					editor.on("change input undo redo", () => changeRef.current(editor.getContent()));
@@ -86,23 +90,6 @@ export function RichTextEditor({
 
 	return (
 		<div className="wp-editor-container sbay-editor-container">
-			{placeholderOptions.length ? (
-				<select
-					className="sbay-rich-text-editor__placeholders"
-					aria-label="Insert placeholder"
-					defaultValue=""
-					disabled={disabled}
-					onChange={event => {
-						if (event.target.value) insertPlaceholder(event.target.value);
-						event.target.value = "";
-					}}
-				>
-					<option value="">Placeholders</option>
-					{placeholderOptions.map(placeholder => (
-						<option value={placeholder} key={placeholder}>{`{{${placeholder}}}`}</option>
-					))}
-				</select>
-			) : null}
 			<TextArea id={id} defaultValue={value} disabled={disabled} />
 		</div>
 	);

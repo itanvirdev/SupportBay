@@ -1,3 +1,4 @@
+import { Menu, type MenuProps } from 'antd';
 import { useEffect, useState } from 'react';
 import { NotificationTemplateWorkspace } from './NotificationTemplateWorkspace';
 import { EnvatoLoginWorkspace } from './EnvatoLoginWorkspace';
@@ -39,14 +40,24 @@ export function SettingsWorkspace(){
   };
   useEffect(()=>{const pop=()=>{const next=route();setSection(next.section);setEnvatoTab(next.tab);setIntegrationsOpen(next.section==='envato'||next.section==='lemonsqueezy');};window.addEventListener('popstate',pop);return()=>window.removeEventListener('popstate',pop);},[]);
   useEffect(()=>{if(!new URLSearchParams(window.location.search).has('settings'))navigate(section,envatoTab,true);},[]);
-  return <section className="sbay-settings-workspace"><nav aria-label="Settings sections">
-    <button type="button" className={section==='general'?'is-active':''} onClick={()=>navigate('general')}>General</button><button type="button" className={section==='security'?'is-active':''} onClick={()=>navigate('security')}>Security</button>
-    {config.canManageRoles?<button type="button" className={section==='roles'?'is-active':''} onClick={()=>navigate('roles')}>User Roles</button>:null}
-    {config.canManageCategories?<button type="button" className={section==='categories'?'is-active':''} onClick={()=>navigate('categories')}>Categories</button>:null}
-    {config.canManageTags?<button type="button" className={section==='tags'?'is-active':''} onClick={()=>navigate('tags')}>Tags</button>:null}
-    {config.canManageCustomFields?<button type="button" className={section==='custom-fields'?'is-active':''} onClick={()=>navigate('custom-fields')}>Custom Fields</button>:null}
-    <button type="button" className={section==='assign-rules'?'is-active':''} onClick={()=>navigate('assign-rules')}>Assign Rules</button>
-    {config.canManageSavedReplies?<button type="button" className={section==='saved-replies'?'is-active':''} onClick={()=>navigate('saved-replies')}>Saved Replies</button>:null}
-    <button type="button" className={section==='notifications'?'is-active':''} onClick={()=>navigate('notifications')}>Email Notifications</button><button type="button" className={section==='weekend'?'is-active':''} onClick={()=>navigate('weekend')}>Weekend &amp; Holiday</button><button type="button" className={section==='auto-close'?'is-active':''} onClick={()=>navigate('auto-close')}>Auto Close &amp; Delete</button><button type="button" className={section==='envato'||section==='lemonsqueezy'?'is-active':''} aria-expanded={integrationsOpen} onClick={()=>setIntegrationsOpen(!integrationsOpen)}>Integrations <span>{integrationsOpen?'▾':'▸'}</span></button>{integrationsOpen?<><button type="button" className={`sbay-settings-subnav ${section==='envato'?'is-active':''}`} onClick={()=>navigate('envato')}>Envato</button><button type="button" className={`sbay-settings-subnav ${section==='lemonsqueezy'?'is-active':''}`} onClick={()=>navigate('lemonsqueezy')}>Lemon Squeezy</button></>:null}
-  </nav><div>{section==='general'?<GeneralWorkspace/>:section==='security'?<SecurityWorkspace/>:section==='roles'?<RoleWorkspace/>:section==='categories'?<CategoryWorkspace/>:section==='tags'?<TagWorkspace/>:section==='custom-fields'?<CustomFieldWorkspace/>:section==='assign-rules'?<AssignRuleWorkspace/>:section==='saved-replies'?<SavedReplyWorkspace/>:section==='notifications'?<NotificationTemplateWorkspace/>:section==='weekend'?<WeekendHolidayWorkspace/>:section==='auto-close'?<AutoCloseWorkspace/>:section==='lemonsqueezy'?<LemonSqueezyWorkspace/>:<EnvatoLoginWorkspace tab={envatoTab} onTabChange={tab=>navigate('envato',tab)}/>}</div></section>;
+  const items:MenuProps['items']=[
+    {key:'general',label:'General'},
+    {key:'security',label:'Security'},
+    ...(config.canManageRoles?[{key:'roles',label:'User Roles'}]:[]),
+    ...(config.canManageCategories?[{key:'categories',label:'Categories'}]:[]),
+    ...(config.canManageTags?[{key:'tags',label:'Tags'}]:[]),
+    {key:'assign-rules',label:'Assign Rules'},
+    {key:'notifications',label:'Email Notifications'},
+    ...(config.canManageSavedReplies?[{key:'saved-replies',label:'Saved Replies'}]:[]),
+    ...(config.canManageCustomFields?[{key:'custom-fields',label:'Custom Fields'}]:[]),
+    {key:'weekend',label:'Weekend & Holiday'},
+    {key:'auto-close',label:'Auto Close & Delete'},
+    {key:'integrations',label:'Integrations',children:[{key:'envato',label:'Envato'},{key:'lemonsqueezy',label:'Lemon Squeezy'}]},
+  ];
+  return <section className="sbay-settings" aria-label="Settings">
+    <nav className="sbay-settings__menu" aria-label="Settings sections">
+      <Menu mode="inline" items={items} selectedKeys={[section]} openKeys={integrationsOpen?['integrations']:[]} onOpenChange={keys=>setIntegrationsOpen(keys.includes('integrations'))} onClick={({key})=>navigate(key as SettingsSection)}/>
+    </nav>
+    <div className="sbay-settings__content">{section==='general'?<GeneralWorkspace/>:section==='security'?<SecurityWorkspace/>:section==='roles'?<RoleWorkspace/>:section==='categories'?<CategoryWorkspace/>:section==='tags'?<TagWorkspace/>:section==='custom-fields'?<CustomFieldWorkspace/>:section==='assign-rules'?<AssignRuleWorkspace/>:section==='saved-replies'?<SavedReplyWorkspace/>:section==='notifications'?<NotificationTemplateWorkspace/>:section==='weekend'?<WeekendHolidayWorkspace/>:section==='auto-close'?<AutoCloseWorkspace/>:section==='lemonsqueezy'?<LemonSqueezyWorkspace/>:<EnvatoLoginWorkspace tab={envatoTab} onTabChange={tab=>navigate('envato',tab)}/>}</div>
+  </section>;
 }

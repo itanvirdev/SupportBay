@@ -8,4 +8,5 @@ enum AssignRuleType: string {
   case ROLE = 'role';
   case AGENT = 'agent';
   case NOTIFY = 'notify';
+  case PRIORITY = 'priority';
 }

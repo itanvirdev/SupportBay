@@ -25,8 +25,9 @@ final class AssignRule extends Entity {
     return [
       'id' => $this->id,
       'rule_type' => $this->type->value,
-      'target_role' => $this->targetRole,
+      'target_role' => $this->type === AssignRuleType::PRIORITY ? null : $this->targetRole,
       'target_agent_id' => $this->targetAgentId,
+      'target_priority' => $this->type === AssignRuleType::PRIORITY ? $this->targetRole : null,
       'category_ids' => $this->categoryIds,
       'all_categories' => $this->appliesToAllCategories(),
       'status' => $this->status->value,
@@ -38,6 +39,8 @@ final class AssignRule extends Entity {
   public function id(): int { return $this->id; }
   public function type(): AssignRuleType { return $this->type; }
   public function targetRole(): ?string { return $this->targetRole; }
+  /** A priority rule keeps its chosen priority value in the target_role column. */
+  public function targetPriority(): ?string { return $this->type === AssignRuleType::PRIORITY ? $this->targetRole : null; }
   public function targetAgentId(): ?int { return $this->targetAgentId; }
   /** @return int[] */
   public function categoryIds(): array { return $this->categoryIds; }

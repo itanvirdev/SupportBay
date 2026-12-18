@@ -1,23 +1,109 @@
-import {FormEvent,useCallback,useEffect,useMemo,useState} from 'react';
-import {adminDelete,adminGet,adminPost,adminPut} from './api';
-import {Preloader} from '../shared/components/Preloader';
-type FieldType='text'|'textarea'|'number'|'select'|'checkbox'|'date'|'email'|'url';
-interface Category{id:number;name:string}
-interface Field{id:number;name:string;slug:string;type:FieldType;options:string[];placeholder:string|null;is_required:boolean;form_location:'ticket'|'registration';audience:'both'|'admin_only';category_ids:number[];status:'active'|'inactive';sort_order:number}
-interface OrderConfirmation{id:number;name:string;direction:'up'|'down'}
-const types:FieldType[]=['text','textarea','number','select','checkbox','date','email','url'];
-const empty:Field={id:0,name:'',slug:'',type:'text',options:[],placeholder:null,is_required:false,form_location:'ticket',audience:'both',category_ids:[],status:'active',sort_order:0};
-const slugify=(value:string)=>value.trim().toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
-export function CustomFieldWorkspace(){
- const [items,setItems]=useState<Field[]>([]),[categories,setCategories]=useState<Category[]>([]),[draft,setDraft]=useState<Field|null>(null),[selected,setSelected]=useState<number[]>([]),[bulk,setBulk]=useState(''),[confirm,setConfirm]=useState<number[]|null>(null),[orderConfirmation,setOrderConfirmation]=useState<OrderConfirmation|null>(null),[open,setOpen]=useState(false),[query,setQuery]=useState(''),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState<string|null>(null),[notice,setNotice]=useState<string|null>(null);
- const load=useCallback(async()=>{setLoading(true);setError(null);try{const [fields,cats]=await Promise.all([adminGet<Field[]>('custom-fields'),adminGet<Category[]>('categories?status=active')]);setItems(fields.data.sort((a,b)=>a.sort_order-b.sort_order||a.id-b.id));setCategories(cats.data);setSelected([]);}catch(reason){setError(reason instanceof Error?reason.message:'Custom fields could not be loaded.');}finally{setLoading(false);}},[]);useEffect(()=>{void load();},[load]);
- const names=useMemo(()=>new Map(categories.map(item=>[item.id,item.name])),[categories]);const visible=categories.filter(item=>item.name.toLowerCase().includes(query.toLowerCase()));
- const update=(changes:Partial<Field>)=>setDraft(current=>current?{...current,...changes}:current);const choose=(id:number)=>draft&&update({category_ids:draft.category_ids.includes(id)?draft.category_ids.filter(value=>value!==id):[...draft.category_ids,id]});
- const save=async(event:FormEvent)=>{event.preventDefault();if(!draft)return;setSaving(true);setError(null);try{const payload={name:draft.name,type:draft.type,options:draft.type==='select'?draft.options:[],placeholder:draft.placeholder,is_required:draft.is_required,form_location:draft.form_location,audience:draft.audience,category_ids:draft.form_location==='ticket'?draft.category_ids:[],status:draft.status};await(draft.id?adminPut(`custom-fields/${draft.id}`,payload):adminPost('custom-fields',payload));setNotice(draft.id?'Custom field updated.':'Custom field created.');setDraft(null);await load();}catch(reason){setError(reason instanceof Error?reason.message:'Custom field could not be saved.');}finally{setSaving(false);}};
- const remove=async(ids:number[])=>{setSaving(true);try{await Promise.all(ids.map(id=>adminDelete(`custom-fields/${id}`)));setConfirm(null);setNotice(ids.length===1?'Custom field deleted.':'Custom fields deleted.');await load();}catch(reason){setError(reason instanceof Error?reason.message:'Custom fields could not be deleted.');}finally{setSaving(false);}};
- const move=async(id:number,direction:'up'|'down')=>{setSaving(true);setError(null);setNotice(null);try{await adminPost(`custom-fields/${id}/move`,{direction});setOrderConfirmation(null);setNotice('Custom field order updated.');await load();}catch(reason){setError(reason instanceof Error?reason.message:'Custom field could not be moved.');}finally{setSaving(false);}};
- const applyBulk=async()=>{if(!bulk||!selected.length)return;if(bulk==='delete'){setConfirm([...selected]);return;}setSaving(true);try{await Promise.all(selected.map(id=>adminPut(`custom-fields/${id}`,{status:bulk})));setBulk('');await load();}finally{setSaving(false);}};
- return <section className="sbay-catalog-settings"><header className="sbay-catalog-settings__header"><h2>Custom Fields</h2><div><button type="button" onClick={()=>void load()}>↻</button><button className="is-primary" type="button" onClick={()=>setDraft({...empty})}>＋ Add New</button></div></header>{error?<p className="sbay-admin-error">{error}</p>:null}{notice?<p className="sbay-admin-notice">{notice}</p>:null}{loading?<Preloader label="Loading custom fields…"/>:<div className="sbay-catalog-table"><div className="sbay-catalog-table__row is-header"><input type="checkbox" checked={items.length>0&&selected.length===items.length} onChange={()=>setSelected(selected.length===items.length?[]:items.map(item=>item.id))}/><strong>ID</strong><strong>Title</strong><strong>Status</strong><strong>Order</strong><strong>Action</strong></div>{items.map((item,index)=><div className="sbay-catalog-table__row" key={item.id}><input type="checkbox" checked={selected.includes(item.id)} onChange={()=>setSelected(current=>current.includes(item.id)?current.filter(id=>id!==item.id):[...current,item.id])}/><span>{item.id}</span><span><strong>{item.name}</strong><small>{item.type} · {item.form_location==='ticket'?'Ticket Form':'Registration Form'} · {item.audience==='both'?'Clients & Admin':'Admin Only'}</small></span><span><i className={`sbay-catalog-status is-${item.status}`}>{item.status}</i></span><span className="sbay-catalog-order"><button type="button" disabled={saving||index===0} onClick={()=>setOrderConfirmation({id:item.id,name:item.name,direction:'up'})} aria-label={`Move ${item.name} up`}>⌃</button><b>{index+1}</b><button type="button" disabled={saving||index===items.length-1} onClick={()=>setOrderConfirmation({id:item.id,name:item.name,direction:'down'})} aria-label={`Move ${item.name} down`}>⌄</button>{orderConfirmation?.id===item.id?<div className="sbay-order-confirmation" role="alertdialog" aria-modal="true" aria-label={`${orderConfirmation.direction==='up'?'Order Up':'Order Down'} ${orderConfirmation.name}`}><header><span>ⓘ</span><h2>{orderConfirmation.direction==='up'?'Order Up':'Order Down'}</h2></header><p>Are you sure want to change order?</p><footer><button type="button" disabled={saving} onClick={()=>setOrderConfirmation(null)}>No</button><button type="button" className="is-primary" disabled={saving} onClick={()=>void move(orderConfirmation.id,orderConfirmation.direction)}>{saving?'Moving…':'Yes'}</button></footer></div>:null}</span><span className="sbay-catalog-actions"><button type="button" onClick={()=>setDraft({...item,category_ids:[...item.category_ids]})}>✎</button><button type="button" className="is-danger" onClick={()=>setConfirm([item.id])}>🗑</button></span></div>)}<footer><div><select value={bulk} onChange={event=>setBulk(event.target.value)}><option value="">Bulk Actions</option><option value="active">Activate</option><option value="inactive">Deactivate</option><option value="delete">Delete</option></select><button disabled={!bulk||!selected.length||saving} onClick={()=>void applyBulk()}>Apply</button></div><span>Showing {items.length?`1 – ${items.length}`:'0'} of {items.length}</span></footer></div>}
- {draft?<div className="sbay-catalog-modal" role="dialog" aria-modal="true"><form onSubmit={save}><header><h2>{draft.id?'Edit':'Add New'} Custom Field</h2><button type="button" onClick={()=>setDraft(null)}>×</button></header><div className="sbay-catalog-modal__grid"><label><span>Field Type <b>*</b></span><select value={draft.type} onChange={event=>update({type:event.target.value as FieldType})}>{types.map(type=><option key={type} value={type}>{type[0].toUpperCase()+type.slice(1)}</option>)}</select></label><label><span>Field Label <b>*</b></span><input required value={draft.name} onChange={event=>update({name:event.target.value,slug:slugify(event.target.value)})}/></label></div><label>Field Slug<input readOnly value={draft.slug||slugify(draft.name)}/></label><label>Placeholder<input value={draft.placeholder??''} onChange={event=>update({placeholder:event.target.value||null})}/></label>{draft.type==='select'?<label>Options<textarea required rows={5} value={draft.options.join('\n')} onChange={event=>update({options:event.target.value.split('\n')})} placeholder="One option per line"/></label>:null}<fieldset><legend>Form Options</legend><label><input type="checkbox" checked={draft.is_required} onChange={event=>update({is_required:event.target.checked})}/> Required Field</label></fieldset><fieldset><legend>Create Where</legend><label><input type="radio" checked={draft.form_location==='ticket'} onChange={()=>update({form_location:'ticket'})}/> Ticket Form</label><label><input type="radio" checked={draft.form_location==='registration'} onChange={()=>update({form_location:'registration',category_ids:[]})}/> Registration Form</label></fieldset><fieldset><legend>Create For</legend><label><input type="radio" checked={draft.audience==='both'} onChange={()=>update({audience:'both'})}/> Both (Clients &amp; Admin)</label><label><input type="radio" checked={draft.audience==='admin_only'} onChange={()=>update({audience:'admin_only'})}/> Admin Only</label></fieldset>{draft.form_location==='ticket'?<div className="sbay-category-picker"><label><span className="is-required">Choose Category</span></label><div className={`sbay-category-picker__control ${open?'is-open':''}`} onClick={()=>setOpen(true)}>{draft.category_ids.length===0?<span className="sbay-category-chip">All Categories</span>:draft.category_ids.map(id=><span className="sbay-category-chip" key={id}>{names.get(id)??`#${id}`}<button type="button" onClick={event=>{event.stopPropagation();choose(id);}}>×</button></span>)}<input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Search categories…"/><span>⌕</span></div>{open?<div className="sbay-category-picker__menu"><button type="button" className={draft.category_ids.length===0?'is-selected':''} onClick={()=>update({category_ids:[]})}>All Categories {draft.category_ids.length===0?<span>✓</span>:null}</button>{visible.map(category=><button type="button" className={draft.category_ids.includes(category.id)?'is-selected':''} onClick={()=>choose(category.id)} key={category.id}>{category.name}{draft.category_ids.includes(category.id)?<span>✓</span>:null}</button>)}<button type="button" className="sbay-category-picker__done" onClick={()=>setOpen(false)}>Done</button></div>:null}</div>:null}<label className="sbay-general-toggle"><input type="checkbox" role="switch" checked={draft.status==='active'} onChange={event=>update({status:event.target.checked?'active':'inactive'})}/><span>Status</span></label><footer><button type="button" onClick={()=>setDraft(null)}>Cancel</button><button className="is-primary" disabled={saving||!draft.name.trim()||(draft.type==='select'&&!draft.options.some(value=>value.trim()))}>{saving?'Saving…':draft.id?'Update':'Create'}</button></footer></form></div>:null}
- {confirm?<div className="sbay-catalog-confirmation" role="alertdialog"><div><header><span>ⓘ</span><h2>Delete</h2></header><p>Are you sure want to delete?</p><footer><button onClick={()=>setConfirm(null)}>No</button><button className="is-danger" onClick={()=>void remove(confirm)}>Yes</button></footer></div></div>:null}</section>;
+import { Checkbox, Col, Form, Input, Radio, Row, Select, Tag } from 'antd';
+import { useState } from 'react';
+import { adminDelete, adminGet, adminPost, adminPut } from './api';
+import { CatalogManager, StatusField } from './CatalogManager';
+
+type FieldType = 'text' | 'textarea' | 'number' | 'select' | 'checkbox' | 'date' | 'email' | 'url';
+interface Category { id: number; name: string }
+interface Field { id: number; name: string; slug: string; type: FieldType; options: string[]; placeholder: string | null; is_required: boolean; form_location: 'ticket' | 'registration'; audience: 'both' | 'admin_only'; category_ids: number[]; status: 'active' | 'inactive'; sort_order: number }
+const types: FieldType[] = ['text', 'textarea', 'number', 'select', 'checkbox', 'date', 'email', 'url'];
+const empty = (): Field => ({ id: 0, name: '', slug: '', type: 'text', options: [], placeholder: null, is_required: false, form_location: 'ticket', audience: 'both', category_ids: [], status: 'active', sort_order: 0 });
+const slugify = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+const label = (type: string) => type.charAt(0).toUpperCase() + type.slice(1);
+
+export function CustomFieldWorkspace() {
+	const [categories, setCategories] = useState<Category[]>([]);
+
+	return (
+		<CatalogManager<Field>
+			title="Custom Fields"
+			noun="custom field"
+			modalWidth={680}
+			load={async () => {
+				const [fields, cats] = await Promise.all([adminGet<Field[]>('custom-fields'), adminGet<Category[]>('categories?status=active')]);
+				setCategories(cats.data);
+				return fields.data.sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+			}}
+			empty={empty}
+			titleCell={item => (
+				<div>
+					<strong>{item.name}</strong>
+					<div style={{ marginTop: 2 }}>
+						<Tag>{item.type}</Tag>
+						<Tag>{item.form_location === 'ticket' ? 'Ticket Form' : 'Registration Form'}</Tag>
+						<Tag>{item.audience === 'both' ? 'Clients & Admin' : 'Admin Only'}</Tag>
+						{item.is_required ? <Tag color="warning">Required</Tag> : null}
+					</div>
+				</div>
+			)}
+			canSave={draft => draft.name.trim() !== '' && (draft.type !== 'select' || draft.options.some(value => value.trim() !== ''))}
+			save={async draft => {
+				const payload = {
+					name: draft.name,
+					type: draft.type,
+					options: draft.type === 'select' ? draft.options : [],
+					placeholder: draft.placeholder,
+					is_required: draft.is_required,
+					form_location: draft.form_location,
+					audience: draft.audience,
+					category_ids: draft.form_location === 'ticket' ? draft.category_ids : [],
+					status: draft.status,
+				};
+				await (draft.id ? adminPut(`custom-fields/${draft.id}`, payload) : adminPost('custom-fields', payload));
+			}}
+			remove={async ids => { await Promise.all(ids.map(id => adminDelete(`custom-fields/${id}`))); }}
+			setStatus={async (item, status) => { await adminPut(`custom-fields/${item.id}`, { status }); }}
+			move={async (id, direction) => { await adminPost(`custom-fields/${id}/move`, { direction }); }}
+			renderForm={(draft, set) => (
+				<>
+					<Row gutter={16}>
+						<Col span={12}>
+							<Form.Item label="Field Type" required>
+								<Select value={draft.type} onChange={value => set({ type: value })} options={types.map(type => ({ value: type, label: label(type) }))} />
+							</Form.Item>
+						</Col>
+						<Col span={12}>
+							<Form.Item label="Field Label" required>
+								<Input value={draft.name} onChange={event => set({ name: event.target.value, slug: slugify(event.target.value) })} autoFocus />
+							</Form.Item>
+						</Col>
+					</Row>
+					<Form.Item label="Field Slug"><Input readOnly value={draft.slug || slugify(draft.name)} /></Form.Item>
+					<Form.Item label="Placeholder"><Input value={draft.placeholder ?? ''} onChange={event => set({ placeholder: event.target.value || null })} /></Form.Item>
+					{draft.type === 'select' ? (
+						<Form.Item label="Options" required extra="One option per line.">
+							<Input.TextArea rows={5} value={draft.options.join('\n')} onChange={event => set({ options: event.target.value.split('\n') })} />
+						</Form.Item>
+					) : null}
+					<Form.Item label="Form Options">
+						<Checkbox checked={draft.is_required} onChange={event => set({ is_required: event.target.checked })}>Required Field</Checkbox>
+					</Form.Item>
+					<Form.Item label="Create Where">
+						<Radio.Group
+							value={draft.form_location}
+							onChange={event => set(event.target.value === 'registration' ? { form_location: 'registration', category_ids: [] } : { form_location: 'ticket' })}
+							options={[{ value: 'ticket', label: 'Ticket Form' }, { value: 'registration', label: 'Registration Form' }]}
+						/>
+					</Form.Item>
+					<Form.Item label="Create For">
+						<Radio.Group value={draft.audience} onChange={event => set({ audience: event.target.value })} options={[{ value: 'both', label: 'Both (Clients & Admin)' }, { value: 'admin_only', label: 'Admin Only' }]} />
+					</Form.Item>
+					{draft.form_location === 'ticket' ? (
+						<Form.Item label="Choose Category" extra="Leave empty to show on all categories.">
+							<Select
+								mode="multiple"
+								allowClear
+								showSearch={{ optionFilterProp: 'label' }}
+								placeholder="All Categories"
+								value={draft.category_ids}
+								onChange={value => set({ category_ids: value })}
+								options={categories.map(category => ({ value: category.id, label: category.name }))}
+							/>
+						</Form.Item>
+					) : null}
+					<StatusField draft={draft} set={set} />
+				</>
+			)}
+		/>
+	);
 }

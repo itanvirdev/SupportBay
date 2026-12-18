@@ -19,17 +19,8 @@ const api: StaffTicketsApi = {
   download: adminDownload,
 };
 
-const sectionContent = {
-  settings: {
-    eyebrow: 'SupportBay configuration',
-    title: 'Settings',
-    description: 'Configure ticket behavior, access, notifications, providers, and integrations here.',
-  },
-} as const;
-
 function AdminApp() {
   const config = getAdminConfig();
-  const content = sectionContent.settings;
   const nav: StaffTicketsNavigation = {
     current: () => Number(new URLSearchParams(window.location.search).get('ticket')) || null,
     toTicket: (id) => { window.location.href = `${config.adminUrl}&ticket=${id}`; },
@@ -38,16 +29,6 @@ function AdminApp() {
 
   return (
     <main className={`sbay-admin-main sbay-admin-main--${config.section}`}>
-      {config.section === 'settings' ? (
-        <>
-          <header className="sbay-admin-workspace-header">
-            <div><small>{content.eyebrow}</small><h1>{content.title}</h1></div>
-            <span>{config.userName || 'Administrator'}</span>
-          </header>
-          <p className="sbay-admin-intro">{content.description}</p>
-        </>
-      ) : null}
-
       {config.section === 'tickets' ? (
         <StaffTicketsWorkspace
           api={api}

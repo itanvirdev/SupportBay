@@ -16,6 +16,7 @@ use SupportBay\Modules\Notifications\Services\NotificationService;
 use SupportBay\Modules\Roles\Entities\SupportRole;
 use SupportBay\Modules\Roles\Services\SupportRoleService;
 use SupportBay\Modules\Tickets\Entities\Ticket;
+use SupportBay\Modules\Tickets\Enums\TicketPriority;
 use SupportBay\Modules\Tickets\Repositories\TicketRepository;
 use SupportBay\Modules\Tickets\Services\TicketService;
 use WP_User;
@@ -100,10 +101,19 @@ final class AssignRuleService {
   /** Apply active rules in ID order. Only the first assignment rule claims the ticket. */
   public function applyToTicket(Ticket $ticket): void {
     $assigned = $ticket->assignedAgentId() !== null;
+    $prioritized = false;
     foreach ($this->repository->active() as $rule) {
       if (! $rule->matchesCategory($ticket->categoryId())) { continue; }
       if ($rule->type() === AssignRuleType::NOTIFY) {
         $this->notify($rule, $ticket);
+        continue;
+      }
+      if ($rule->type() === AssignRuleType::PRIORITY) {
+        $priority = TicketPriority::tryFrom((string) $rule->targetPriority());
+        if (! $prioritized && $priority) {
+          if ($ticket->priority() !== $priority) { $this->tickets->changePriority($ticket->id(), $priority, 0); }
+          $prioritized = true;
+        }
         continue;
       }
       if ($assigned) { continue; }
@@ -118,7 +128,7 @@ final class AssignRuleService {
     }
   }
 
-  /** @return array{roles:array<int,array<string,mixed>>,agents:array<int,array<string,mixed>>,categories:array<int,array<string,mixed>>,types:array<int,array<string,string>>} */
+  /** @return array{roles:array<int,array<string,mixed>>,agents:array<int,array<string,mixed>>,categories:array<int,array<string,mixed>>,types:array<int,array<string,string>>,priorities:array<int,array<string,string>>} */
   public function options(): array {
     return [
       'roles' => array_map(static fn(SupportRole $role): array => ['slug' => $role->slug(), 'name' => $role->name()], $this->eligibleRoles()),
@@ -128,7 +138,9 @@ final class AssignRuleService {
         ['value' => 'role', 'label' => 'Assign to Role'],
         ['value' => 'agent', 'label' => 'Assign to Agent'],
         ['value' => 'notify', 'label' => 'Notify Agent'],
+        ['value' => 'priority', 'label' => 'Set Ticket Priority'],
       ],
+      'priorities' => array_map(static fn(TicketPriority $priority): array => ['value' => $priority->value, 'label' => ucfirst($priority->value)], TicketPriority::cases()),
     ];
   }
 
@@ -147,7 +159,11 @@ final class AssignRuleService {
     }
     $targetRole = null;
     $targetAgentId = null;
-    if ($type === AssignRuleType::ROLE) {
+    if ($type === AssignRuleType::PRIORITY) {
+      $priority = TicketPriority::tryFrom(sanitize_key((string) ($data['target_priority'] ?? '')));
+      if (! $priority) { throw new InvalidArgumentException('Please select a ticket priority.'); }
+      $targetRole = $priority->value;
+    } elseif ($type === AssignRuleType::ROLE) {
       $targetRole = sanitize_key((string) ($data['target_role'] ?? ''));
       $role = $this->roles->find($targetRole);
       if (! $role || ! $role->isActive() || ! $role->isSupportRole()) { throw new InvalidArgumentException('Please select an active support role.'); }

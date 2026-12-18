@@ -1,58 +1,100 @@
-import { useEffect, useState } from 'react';
-import { adminGet, adminPut } from './api';
-import { Preloader } from '../shared/components/Preloader';
+import { BellOutlined, EditOutlined, InfoCircleOutlined, ReloadOutlined, SendOutlined } from '@ant-design/icons';
+import { App, Button, Flex, Form, Input, Modal, Table, Tag, Tooltip, Typography, Switch } from 'antd';
+import { useCallback, useEffect, useState } from 'react';
 import { RichTextEditor } from '../shared/editor/RichTextEditor';
+import { adminGet, adminPut } from './api';
+import './settings.scss';
 
 interface NotificationTemplate {
-  key:string; name:string; event:string; recipient_type:'customer'|'agent'|'manager'; status:'active'|'inactive'; subject:string; html_content:string; plain_text_content:string;
+	key: string; name: string; event: string; recipient_type: 'customer' | 'agent' | 'manager'; status: 'active' | 'inactive'; subject: string; html_content: string; plain_text_content: string;
 }
-interface TemplateMeta { placeholders?:string[] }
+interface TemplateMeta { placeholders?: string[] }
 
-const recipientLabel:Record<NotificationTemplate['recipient_type'],string>={agent:'Admin or Agent',manager:'Support Manager',customer:'Customer (Ticket Portal)'};
-const eventLabel=(event:string)=>event.split('_').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
-const plainText=(html:string)=>html.replace(/<br\s*\/?\s*>/gi,'\n').replace(/<\/p>|<\/div>|<\/li>/gi,'\n').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').trim();
+const recipientLabel: Record<NotificationTemplate['recipient_type'], string> = { agent: 'Admin or Agent', manager: 'Support Manager', customer: 'Customer (Ticket Portal)' };
+const groupOrder: Record<NotificationTemplate['recipient_type'], number> = { agent: 0, manager: 0, customer: 1 };
+const eventLabel = (event: string) => event.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+const plainText = (html: string) => html.replace(/<br\s*\/?\s*>/gi, '\n').replace(/<\/p>|<\/div>|<\/li>/gi, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
 
 export function NotificationTemplateWorkspace() {
-  const [templates,setTemplates]=useState<NotificationTemplate[]>([]);
-  const [placeholders,setPlaceholders]=useState<string[]>([]);
-  const [draft,setDraft]=useState<NotificationTemplate|null>(null);
-  const [loading,setLoading]=useState(true);
-  const [saving,setSaving]=useState(false);
-  const [error,setError]=useState<string|null>(null);
-  const [notice,setNotice]=useState<string|null>(null);
+	const { message } = App.useApp();
+	const [templates, setTemplates] = useState<NotificationTemplate[]>([]);
+	const [placeholders, setPlaceholders] = useState<string[]>([]);
+	const [draft, setDraft] = useState<NotificationTemplate | null>(null);
+	const [loading, setLoading] = useState(true);
+	const [saving, setSaving] = useState(false);
 
-  const load=async()=>{
-    setLoading(true);setError(null);
-    try {
-      const response=await adminGet<NotificationTemplate[]>('admin/notification-templates');
-      setTemplates(response.data);
-      const meta=response.meta as TemplateMeta;
-      setPlaceholders(Array.isArray(meta.placeholders)?meta.placeholders:[]);
-    } catch(reason) { setError(reason instanceof Error?reason.message:'Email notifications could not be loaded.'); }
-    finally { setLoading(false); }
-  };
-  useEffect(()=>{void load();},[]);
+	const load = useCallback(async () => {
+		setLoading(true);
+		try {
+			const response = await adminGet<NotificationTemplate[]>('admin/notification-templates');
+			setTemplates(response.data);
+			const meta = response.meta as TemplateMeta;
+			setPlaceholders(Array.isArray(meta.placeholders) ? meta.placeholders : []);
+		} catch (reason) {
+			void message.error(reason instanceof Error ? reason.message : 'Email notifications could not be loaded.');
+		} finally {
+			setLoading(false);
+		}
+	}, [message]);
+	useEffect(() => { void load(); }, [load]);
 
-  const updateDraft=(changes:Partial<NotificationTemplate>)=>setDraft(current=>current?{...current,...changes}:current);
-  const save=async()=>{
-    if(!draft)return;
-    setSaving(true);setError(null);
-    try {
-      const response=await adminPut<NotificationTemplate>(`admin/notification-templates/${draft.event}/${draft.recipient_type}`,{
-        status:draft.status,subject:draft.subject,html_content:draft.html_content,plain_text_content:plainText(draft.html_content),
-      });
-      setTemplates(current=>current.map(template=>template.key===response.data.key?response.data:template));
-      setDraft(null);setNotice('Email notification updated.');
-    } catch(reason) { setError(reason instanceof Error?reason.message:'Email notification could not be updated.'); }
-    finally { setSaving(false); }
-  };
+	const change = (changes: Partial<NotificationTemplate>) => setDraft(current => (current ? { ...current, ...changes } : current));
+	const save = async () => {
+		if (!draft) return;
+		setSaving(true);
+		try {
+			const response = await adminPut<NotificationTemplate>(`admin/notification-templates/${draft.event}/${draft.recipient_type}`, {
+				status: draft.status, subject: draft.subject, html_content: draft.html_content, plain_text_content: plainText(draft.html_content),
+			});
+			setTemplates(current => current.map(template => (template.key === response.data.key ? response.data : template)));
+			setDraft(null);
+			void message.success('Email notification updated.');
+		} catch (reason) {
+			void message.error(reason instanceof Error ? reason.message : 'Email notification could not be updated.');
+		} finally {
+			setSaving(false);
+		}
+	};
 
-  return <section className="sbay-email-notifications">
-    <header className="sbay-email-notifications__header"><div><h2>Email Notifications</h2><p>Templates are sent through your WordPress email configuration.</p></div><button type="button" aria-label="Refresh email notifications" onClick={()=>void load()} disabled={loading}>↻</button></header>
-    {error?<p className="sbay-admin-error" role="alert">{error}</p>:null}
-    {notice?<p className="sbay-admin-notice" role="status">{notice}</p>:null}
-    {loading?<Preloader label="Loading email notifications…"/>:null}
-    {!loading?<div className="sbay-email-notifications__table"><div className="sbay-email-notifications__row is-header"><span aria-hidden="true"/><strong>Title</strong><strong>Recipient</strong><strong>Status</strong><strong>Action</strong></div>{templates.map(template=><div className="sbay-email-notifications__row" key={template.key}><span className={`sbay-email-notifications__icon is-${template.recipient_type}`} aria-hidden="true">{template.recipient_type==='customer'?'✉':'♧'}</span><strong>{eventLabel(template.event)}</strong><span>{recipientLabel[template.recipient_type]}</span><span><i className={`sbay-email-notifications__status is-${template.status}`}>{template.status==='active'?'Active':'Inactive'}</i></span><button type="button" aria-label={`Edit ${eventLabel(template.event)} notification`} onClick={()=>{setDraft({...template});setError(null);setNotice(null);}}>✎</button></div>)}</div>:null}
-    {draft?<div className="sbay-email-notification-modal" role="dialog" aria-modal="true" aria-labelledby="sbay-email-notification-title"><form onSubmit={event=>{event.preventDefault();void save();}}><header><div><h2 id="sbay-email-notification-title">Edit Email Notification</h2><p><span className={`sbay-email-notifications__icon is-${draft.recipient_type}`} aria-hidden="true">{draft.recipient_type==='customer'?'✉':'♧'}</span><strong>{eventLabel(draft.event)}</strong> — {recipientLabel[draft.recipient_type]}</p></div><button type="button" onClick={()=>setDraft(null)} aria-label="Close">×</button></header><label><span>Subject <b>*</b></span><input required value={draft.subject} onChange={event=>updateDraft({subject:event.target.value})}/></label><div className="sbay-email-notification-modal__editor"><span>Content <b>*</b></span><RichTextEditor key={draft.key} value={draft.html_content} onChange={html_content=>updateDraft({html_content})} disabled={saving} placeholderOptions={placeholders}/></div><label className="sbay-general-toggle"><input type="checkbox" role="switch" checked={draft.status==='active'} onChange={event=>updateDraft({status:event.target.checked?'active':'inactive'})}/><span>Status</span></label><footer><button type="button" onClick={()=>setDraft(null)} disabled={saving}>Cancel</button><button className="is-primary" disabled={saving||!draft.subject.trim()||!plainText(draft.html_content)}>{saving?'Updating…':'Update'}</button></footer></form></div>:null}
-  </section>;
+	return (
+		<section className="sbay-catalog">
+			<Flex className="sbay-catalog__head" justify="space-between" align="center" gap={12} wrap>
+				<Typography.Title level={4} style={{ margin: 0 }}>Email Notifications</Typography.Title>
+				<Tooltip title="Reload"><Button icon={<ReloadOutlined />} onClick={() => void load()} aria-label="Reload Email Notifications" /></Tooltip>
+			</Flex>
+			<Table<NotificationTemplate>
+				size="middle"
+				rowKey="key"
+				loading={loading}
+				pagination={false}
+				dataSource={[...templates].sort((left, right) => groupOrder[left.recipient_type] - groupOrder[right.recipient_type])}
+				columns={[
+					{ title: 'Title', key: 'title', render: (_, template) => <Flex gap={10} align="center"><span className={`sbay-notice-icon sbay-notice-icon--${template.recipient_type === 'customer' ? 'customer' : 'agent'}`}>{template.recipient_type === 'customer' ? <SendOutlined /> : <BellOutlined />}</span><strong>{eventLabel(template.event)}</strong></Flex> },
+					{ title: 'Recipient', key: 'recipient', render: (_, template) => (
+						<Flex gap={6} align="center">{recipientLabel[template.recipient_type]}{template.recipient_type !== 'customer' && template.event === 'ticket_created' ? <Tooltip title={<>Delivery of this notification depends on an active "Notify to agent" rule under <a href="?page=supportbay-settings&settings=assign-rules" style={{ color: 'inherit', textDecoration: 'underline' }}>Assign Rules</a>. Without one, no admin or agent will receive it.</>}><InfoCircleOutlined style={{ color: '#d46b08', cursor: 'pointer' }} /></Tooltip> : null}</Flex>
+					) },
+					{ title: 'Status', dataIndex: 'status', key: 'status', width: 110, render: (status: NotificationTemplate['status']) => <Tag color={status === 'active' ? 'success' : 'default'}>{status === 'active' ? 'Active' : 'Inactive'}</Tag> },
+					{ title: 'Action', key: 'action', width: 90, align: 'right', render: (_, template) => <Tooltip title="Edit"><Button size="small" color="primary" variant="outlined" icon={<EditOutlined />} aria-label={`Edit ${eventLabel(template.event)} notification`} onClick={() => setDraft({ ...template })} /></Tooltip> },
+				]}
+			/>
+			<Modal
+				open={draft !== null}
+				title={draft ? <>Edit Email Notification<div style={{ fontSize: 13, fontWeight: 400, color: 'rgba(0,0,0,.45)' }}><strong>{eventLabel(draft.event)}</strong> — {recipientLabel[draft.recipient_type]}</div></> : ''}
+				width={860}
+				okText="Update"
+				onOk={() => void save()}
+				onCancel={() => setDraft(null)}
+				okButtonProps={{ loading: saving, disabled: !draft || !draft.subject.trim() || !plainText(draft.html_content) }}
+				destroyOnHidden
+			>
+				{draft ? (
+					<Form layout="vertical">
+						<Form.Item label="Subject" required><Input value={draft.subject} onChange={event => change({ subject: event.target.value })} autoFocus /></Form.Item>
+						<Form.Item label="Content" required><RichTextEditor key={draft.key} value={draft.html_content} onChange={html_content => change({ html_content })} disabled={saving} placeholderOptions={placeholders} /></Form.Item>
+						<Form.Item label="Status"><Switch checked={draft.status === 'active'} onChange={checked => change({ status: checked ? 'active' : 'inactive' })} /></Form.Item>
+					</Form>
+				) : null}
+			</Modal>
+		</section>
+	);
 }

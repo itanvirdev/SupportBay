@@ -1,22 +1,90 @@
-import {FormEvent,useCallback,useEffect,useState} from 'react';
-import {adminDelete,adminGet,adminPost,adminPut} from './api';
-import {Preloader} from '../shared/components/Preloader';
+import { PlusOutlined } from '@ant-design/icons';
+import { App, Button, ColorPicker, Form, Input, Modal, Select, Typography } from 'antd';
+import { useState } from 'react';
+import { adminDelete, adminGet, adminPost, adminPut } from './api';
+import { CatalogManager, StatusField } from './CatalogManager';
 
-interface Tag{id:number;name:string;slug:string;color:string|null;show_on:'both'|'admin_only';status:'active'|'inactive';updated_at:string}
-const empty:Tag={id:0,name:'',slug:'',color:'#216e52',show_on:'both',status:'active',updated_at:''};
+interface Tag { id: number; name: string; slug: string; color: string | null; show_on: 'both' | 'admin_only'; status: 'active' | 'inactive'; updated_at: string }
+const empty = (): Tag => ({ id: 0, name: '', slug: '', color: '#216e52', show_on: 'both', status: 'active', updated_at: '' });
 
-export function TagWorkspace(){
-  const[items,setItems]=useState<Tag[]>([]),[draft,setDraft]=useState<Tag|null>(null),[selected,setSelected]=useState<number[]>([]),[bulkAction,setBulkAction]=useState(''),[deleteIds,setDeleteIds]=useState<number[]|null>(null),[bulkOpen,setBulkOpen]=useState(false),[bulkText,setBulkText]=useState(''),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState<string|null>(null),[notice,setNotice]=useState<string|null>(null);
-  const load=useCallback(async()=>{setLoading(true);setError(null);try{setItems((await adminGet<Tag[]>('tags')).data);setSelected([]);}catch(reason){setError(reason instanceof Error?reason.message:'Tags could not be loaded.');}finally{setLoading(false);}},[]);
-  useEffect(()=>{void load();},[load]);
-  const update=(changes:Partial<Tag>)=>setDraft(current=>current?{...current,...changes}:current);
-  const toggle=(id:number)=>setSelected(current=>current.includes(id)?current.filter(value=>value!==id):[...current,id]);
-  const save=async(event:FormEvent)=>{event.preventDefault();if(!draft)return;setSaving(true);setError(null);try{const payload={name:draft.name,color:draft.color,show_on:draft.show_on,status:draft.status};await(draft.id?adminPut(`tags/${draft.id}`,payload):adminPost('tags',payload));setDraft(null);setNotice(draft.id?'Tag updated.':'Tag created.');await load();}catch(reason){setError(reason instanceof Error?reason.message:'Tag could not be saved.');}finally{setSaving(false);}};
-  const remove=async(ids:number[])=>{setSaving(true);setError(null);try{await Promise.all(ids.map(id=>adminDelete(`tags/${id}`)));setDeleteIds(null);setNotice(ids.length===1?'Tag deleted.':'Tags deleted.');await load();}catch(reason){setError(reason instanceof Error?reason.message:'Tags could not be deleted.');}finally{setSaving(false);}};
-  const applyBulk=async()=>{if(!bulkAction||!selected.length)return;if(bulkAction==='delete'){setDeleteIds([...selected]);return;}setSaving(true);setError(null);try{await Promise.all(selected.map(id=>adminPut(`tags/${id}`,{status:bulkAction})));setBulkAction('');setNotice(`Tags ${bulkAction==='active'?'activated':'deactivated'}.`);await load();}catch(reason){setError(reason instanceof Error?reason.message:'Tags could not be updated.');}finally{setSaving(false);}};
-  const saveBulk=async(event:FormEvent)=>{event.preventDefault();setSaving(true);setError(null);try{let parsed:unknown;const trimmed=bulkText.trim();if(trimmed.startsWith('[')){parsed=JSON.parse(trimmed);}else{parsed=trimmed.split(/\r?\n/).map(name=>name.trim()).filter(Boolean);}if(!Array.isArray(parsed))throw new Error('Enter one tag per line or a JSON array.');await adminPost('tags/bulk',{items:parsed});setBulkOpen(false);setBulkText('');setNotice('Tags added or updated.');await load();}catch(reason){setError(reason instanceof Error?reason.message:'Bulk tags could not be saved.');}finally{setSaving(false);}};
-  return <section className="sbay-catalog-settings"><header className="sbay-catalog-settings__header"><h2>Tags</h2><div><button type="button" onClick={()=>void load()} disabled={loading} aria-label="Refresh tags">↻</button><button type="button" onClick={()=>setBulkOpen(true)}>Bulk Add/Update</button><button className="is-primary" type="button" onClick={()=>setDraft({...empty})}>＋ Add New</button></div></header>{error?<p className="sbay-admin-error" role="alert">{error}</p>:null}{notice?<p className="sbay-admin-notice" role="status">{notice}</p>:null}{loading?<Preloader label="Loading tags…"/>:<div className="sbay-catalog-table sbay-tag-table"><div className="sbay-catalog-table__row is-header"><input type="checkbox" aria-label="Select all tags" checked={items.length>0&&selected.length===items.length} onChange={()=>setSelected(selected.length===items.length?[]:items.map(item=>item.id))}/><strong>ID</strong><strong>Title</strong><strong>Show On</strong><strong>Status</strong><strong>Action</strong></div>{items.map(item=><div className="sbay-catalog-table__row" key={item.id}><input type="checkbox" aria-label={`Select ${item.name}`} checked={selected.includes(item.id)} onChange={()=>toggle(item.id)}/><span>{item.id}</span><span><strong><i className="sbay-tag-color" style={{backgroundColor:item.color??'#a7b2ac'}}/>{item.name}</strong><small>{item.slug}</small></span><span>{item.show_on==='both'?'Clients & Admin':'Admin Only'}</span><span><i className={`sbay-catalog-status is-${item.status}`}>{item.status==='active'?'Active':'Inactive'}</i></span><span className="sbay-catalog-actions"><button type="button" onClick={()=>setDraft({...item})} aria-label={`Edit ${item.name}`}>✎</button><button type="button" className="is-danger" onClick={()=>setDeleteIds([item.id])} aria-label={`Delete ${item.name}`}>🗑</button></span></div>)}{!items.length?<p className="sbay-catalog-table__empty">No tags yet.</p>:null}<footer><div><select value={bulkAction} onChange={event=>setBulkAction(event.target.value)}><option value="">Bulk Actions</option><option value="active">Activate</option><option value="inactive">Deactivate</option><option value="delete">Delete</option></select><button type="button" disabled={!bulkAction||!selected.length||saving} onClick={()=>void applyBulk()}>Apply</button></div><span>Showing {items.length?`1 – ${items.length}`:'0'} of {items.length}</span></footer></div>}
-  {draft?<div className="sbay-catalog-modal" role="dialog" aria-modal="true"><form onSubmit={save}><header><h2>{draft.id?'Edit':'Add New'} Tag</h2><button type="button" onClick={()=>setDraft(null)} aria-label="Close">×</button></header><label><span>Tag Name <b>*</b></span><input required maxLength={150} value={draft.name} onChange={event=>update({name:event.target.value})}/><small>The slug is generated automatically.</small></label><label>Show On<select value={draft.show_on} onChange={event=>update({show_on:event.target.value as Tag['show_on']})}><option value="both">Both (Clients &amp; Admin)</option><option value="admin_only">Admin Only</option></select></label><label>Color<input type="color" value={draft.color??'#216e52'} onChange={event=>update({color:event.target.value})}/></label><label className="sbay-general-toggle"><input type="checkbox" role="switch" checked={draft.status==='active'} onChange={event=>update({status:event.target.checked?'active':'inactive'})}/><span>Status</span></label><footer><button type="button" onClick={()=>setDraft(null)}>Cancel</button><button className="is-primary" disabled={saving||!draft.name.trim()}>{saving?'Saving…':draft.id?'Update':'Create'}</button></footer></form></div>:null}
-  {bulkOpen?<div className="sbay-catalog-modal" role="dialog" aria-modal="true"><form onSubmit={saveBulk}><header><h2>Bulk Add/Update Tags</h2><button type="button" onClick={()=>setBulkOpen(false)} aria-label="Close">×</button></header><label>Tags<textarea required rows={12} value={bulkText} onChange={event=>setBulkText(event.target.value)} placeholder={'vip\nongoing\nwaiting-on-vendor'}/><small>Enter one tag per line or a JSON array. Existing tags with matching generated slugs are updated.</small></label><footer><button type="button" onClick={()=>setBulkOpen(false)}>Cancel</button><button className="is-primary" disabled={saving||!bulkText.trim()}>{saving?'Saving…':'Save'}</button></footer></form></div>:null}
-  {deleteIds?<div className="sbay-catalog-confirmation" role="alertdialog" aria-modal="true"><div><header><span>ⓘ</span><h2>Delete</h2></header><p>Are you sure want to delete?</p><footer><button type="button" onClick={()=>setDeleteIds(null)}>No</button><button type="button" className="is-danger" disabled={saving} onClick={()=>void remove(deleteIds)}>Yes</button></footer></div></div>:null}</section>;
+export function TagWorkspace() {
+	const { message } = App.useApp();
+	const [bulkOpen, setBulkOpen] = useState(false);
+	const [bulkText, setBulkText] = useState('');
+	const [saving, setSaving] = useState(false);
+	const [reload, setReload] = useState(0);
+
+	const saveBulk = async () => {
+		setSaving(true);
+		try {
+			const trimmed = bulkText.trim();
+			const parsed: unknown = trimmed.startsWith('[') ? JSON.parse(trimmed) : trimmed.split(/\r?\n/).map(name => name.trim()).filter(Boolean);
+			if (!Array.isArray(parsed)) throw new Error('Enter one tag per line or a JSON array.');
+			await adminPost('tags/bulk', { items: parsed });
+			setBulkOpen(false);
+			setBulkText('');
+			void message.success('Tags added or updated.');
+			setReload(value => value + 1);
+		} catch (reason) {
+			void message.error(reason instanceof Error ? reason.message : 'Bulk tags could not be saved.');
+		} finally {
+			setSaving(false);
+		}
+	};
+
+	return (
+		<>
+			<CatalogManager<Tag>
+				title="Tags"
+				noun="tag"
+				reloadSignal={reload}
+				load={async () => (await adminGet<Tag[]>('tags')).data}
+				empty={empty}
+				titleCell={item => (
+					<div>
+						<strong><i style={{ display: 'inline-block', width: 10, height: 10, marginRight: 8, borderRadius: '50%', background: item.color ?? '#a7b2ac' }} />{item.name}</strong>
+						<div><Typography.Text type="secondary" style={{ fontSize: 12 }}>{item.slug}</Typography.Text></div>
+					</div>
+				)}
+				extraColumns={[{ title: 'Show On', dataIndex: 'show_on', key: 'show_on', render: (value: Tag['show_on']) => (value === 'both' ? 'Clients & Admin' : 'Admin Only') }]}
+				canSave={draft => draft.name.trim() !== ''}
+				save={async draft => {
+					const payload = { name: draft.name, color: draft.color, show_on: draft.show_on, status: draft.status };
+					await (draft.id ? adminPut(`tags/${draft.id}`, payload) : adminPost('tags', payload));
+				}}
+				remove={async ids => { await Promise.all(ids.map(id => adminDelete(`tags/${id}`))); }}
+				setStatus={async (item, status) => { await adminPut(`tags/${item.id}`, { status }); }}
+				headerExtra={<Button icon={<PlusOutlined />} onClick={() => setBulkOpen(true)}>Bulk Add/Update</Button>}
+				renderForm={(draft, set) => (
+					<>
+						<Form.Item label="Tag Name" required extra="The slug is generated automatically.">
+							<Input maxLength={150} value={draft.name} onChange={event => set({ name: event.target.value })} autoFocus />
+						</Form.Item>
+						<Form.Item label="Show On">
+							<Select value={draft.show_on} onChange={value => set({ show_on: value })} options={[{ value: 'both', label: 'Both (Clients & Admin)' }, { value: 'admin_only', label: 'Admin Only' }]} />
+						</Form.Item>
+						<Form.Item label="Color">
+							<ColorPicker value={draft.color ?? '#216e52'} showText disabledAlpha onChange={color => set({ color: color.toHexString() })} />
+						</Form.Item>
+						<StatusField draft={draft} set={set} />
+					</>
+				)}
+			/>
+			<Modal
+				open={bulkOpen}
+				title="Bulk Add/Update Tags"
+				okText="Save"
+				onOk={() => void saveBulk()}
+				onCancel={() => setBulkOpen(false)}
+				okButtonProps={{ loading: saving, disabled: !bulkText.trim() }}
+				destroyOnHidden
+			>
+				<Form layout="vertical">
+					<Form.Item label="Tags" extra="Enter one tag per line or a JSON array. Existing tags with matching generated slugs are updated.">
+						<Input.TextArea rows={10} value={bulkText} onChange={event => setBulkText(event.target.value)} placeholder={'vip\nongoing\nwaiting-on-vendor'} />
+					</Form.Item>
+				</Form>
+			</Modal>
+		</>
+	);
 }
