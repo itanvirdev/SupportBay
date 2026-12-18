@@ -323,3 +323,22 @@ textarea.sbay-ant-input:focus {
 	background: transparent;
 	box-shadow: none;
 }
+
+// Same wp-admin reset for the antd Select search input.
+input.sbay-ant-select-input,
+input.sbay-ant-select-input:focus {
+	min-height: 0 !important;
+	height: 100% !important;
+	padding: 0 !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	outline: 0 !important;
+}
+
+.sbay-ant-select:not(.sbay-ant-select-disabled),
+.sbay-ant-select:not(.sbay-ant-select-disabled) .sbay-ant-select-content,
+.sbay-ant-select:not(.sbay-ant-select-disabled) input.sbay-ant-select-input {
+	cursor: pointer !important;
+}

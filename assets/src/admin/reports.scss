@@ -1,0 +1,104 @@
+.sbay-reports {
+	padding: 24px;
+	border-radius: 8px;
+	background: #fff;
+
+	&__title { margin: 0 0 4px; font-size: 20px; font-weight: 600; color: #18231f; }
+	&__description { margin: 0 0 24px; color: #697770; }
+
+	&__bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 12px 12px;
+		border: 1px solid #edf1ee;
+		border-radius: 8px;
+		background: #fafafa;
+	}
+	&__bar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+	&__based { font-weight: 600; color: #18231f; margin-right: 2px; }
+
+	&__tiles {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 24px;
+		margin: 0;
+		padding: 36px 4px;
+	}
+	&__tile { display: flex; align-items: center; gap: 16px; }
+	&__tile-icon {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 58px;
+		height: 58px;
+		border-radius: 12px;
+		color: #fff;
+		font-size: 28px;
+	}
+	&__tile-label { display: flex; align-items: center; gap: 4px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: #333; font-size: 13px; }
+	&__tile-value { display: flex; align-items: baseline; gap: 8px; font-size: 30px; line-height: 1.2; font-weight: 700; color: #18231f; }
+	&__delta { font-size: 12px; font-weight: 500; }
+
+	&__table { margin-bottom: 24px; }
+	&__panel { padding: 16px; border: 1px solid #edf1ee; border-radius: 8px; }
+
+	&__chart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+	&__chart-head h3 { margin: 0; font-size: 15px; }
+	&__legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-top: 8px; }
+	&__legend button {
+		display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px;
+		border: 0; background: none; cursor: pointer; font: inherit; color: #333;
+	}
+	&__legend button.is-off { opacity: .4; text-decoration: line-through; }
+	&__legend i { width: 28px; height: 10px; border-radius: 2px; display: inline-block; }
+
+	&__chart { position: relative; overflow-x: auto; }
+	&__chart svg { display: block; width: 100%; min-width: 780px; height: auto; }
+	&__chart line.grid { stroke: #e8eeea; stroke-width: 1; }
+	&__chart text { fill: #697770; font-size: 11px; }
+	&__chart text.is-date { font-size: 10px; text-anchor: start; }
+	&__chart rect.slot { fill: transparent; }
+	&__chart rect.slot:hover, &__chart rect.slot.is-active { fill: rgba(33, 110, 82, .06); }
+	&__tooltip {
+		position: absolute; z-index: 2; min-width: 170px; padding: 10px 12px; pointer-events: none;
+		border-radius: 8px; background: rgba(0, 0, 0, .82); color: #fff; font-size: 12px; line-height: 1.7;
+	}
+	&__tooltip b { display: block; margin-bottom: 2px; }
+	&__tooltip span { display: flex; align-items: center; gap: 6px; }
+	&__tooltip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+	&__tooltip em { margin-left: auto; padding-left: 12px; font-style: normal; font-weight: 600; }
+
+	// wp-admin restyles every text input (min-height 40px, focus ring); keep antd's inner inputs flat.
+	input.sbay-ant-select-input,
+	input.sbay-ant-select-input:focus,
+	.sbay-ant-picker-input > input,
+	.sbay-ant-picker-input > input:focus {
+		min-height: 0 !important;
+		padding: 0 !important;
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: transparent !important;
+		box-shadow: none !important;
+		outline: 0 !important;
+	}
+	input.sbay-ant-select-input { height: 100% !important; }
+
+	// Dropdowns and the date range behave like buttons.
+	.sbay-ant-select:not(.sbay-ant-select-disabled),
+	.sbay-ant-select:not(.sbay-ant-select-disabled) .sbay-ant-select-content,
+	.sbay-ant-select:not(.sbay-ant-select-disabled) input.sbay-ant-select-input,
+	.sbay-ant-picker:not(.sbay-ant-picker-disabled),
+	.sbay-ant-picker:not(.sbay-ant-picker-disabled) input,
+	.sbay-ant-picker:not(.sbay-ant-picker-disabled) .sbay-ant-picker-suffix {
+		cursor: pointer !important;
+	}
+	.sbay-ant-picker-input > input { height: auto !important; line-height: inherit; }
+}
+
+@media (max-width: 960px) {
+	.sbay-reports { padding: 16px; }
+	.sbay-reports__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

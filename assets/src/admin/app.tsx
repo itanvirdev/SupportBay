@@ -20,16 +20,6 @@ const api: StaffTicketsApi = {
 };
 
 const sectionContent = {
-  tickets: {
-    eyebrow: 'Ticket workspace',
-    title: 'Support Tickets',
-    description: 'Review, filter, and manage customer conversations from one workspace.',
-  },
-  reports: {
-    eyebrow: 'Support performance',
-    title: 'Reports',
-    description: 'Reporting filters, summaries, tables, and charts will live in this workspace.',
-  },
   settings: {
     eyebrow: 'SupportBay configuration',
     title: 'Settings',
@@ -39,7 +29,7 @@ const sectionContent = {
 
 function AdminApp() {
   const config = getAdminConfig();
-  const content = sectionContent[config.section];
+  const content = sectionContent.settings;
   const nav: StaffTicketsNavigation = {
     current: () => Number(new URLSearchParams(window.location.search).get('ticket')) || null,
     toTicket: (id) => { window.location.href = `${config.adminUrl}&ticket=${id}`; },
@@ -48,7 +38,7 @@ function AdminApp() {
 
   return (
     <main className={`sbay-admin-main sbay-admin-main--${config.section}`}>
-      {config.section !== 'tickets' ? (
+      {config.section === 'settings' ? (
         <>
           <header className="sbay-admin-workspace-header">
             <div><small>{content.eyebrow}</small><h1>{content.title}</h1></div>
