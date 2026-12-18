@@ -60,6 +60,8 @@ final class GeneralSettingsService {
       'ticket_list_auto_refresh_enabled'=>(bool)($settings['ticket_list_auto_refresh_enabled']??true),
       'ticket_list_auto_refresh_interval'=>$this->normalizeAutoRefreshInterval($settings['ticket_list_auto_refresh_interval']??60),
       'multiple_role_selector_enabled'=>(bool)($settings['multiple_role_selector_enabled']??true),
+      'customer_ticket_close_enabled'=>(bool)($settings['customer_ticket_close_enabled']??true),
+      'closed_ticket_reply_disabled'=>(bool)($settings['closed_ticket_reply_disabled']??false),
       'dashboard_logo_attachment_id'=>$dashboardLogoId,
       'dashboard_logo_url'=>$this->logoUrl($dashboardLogoId),
       'portal_logo_attachment_id'=>$portalLogoId,
@@ -138,6 +140,8 @@ final class GeneralSettingsService {
   public function sequentialTrackIdLength(): int { return $this->normalizeTrackIdLength($this->repository->all()['sequential_track_id_length']??6); }
   public function ticketListAutoRefreshEnabled(): bool { return (bool)($this->repository->all()['ticket_list_auto_refresh_enabled']??true); }
   public function ticketListAutoRefreshInterval(): int { return $this->normalizeAutoRefreshInterval($this->repository->all()['ticket_list_auto_refresh_interval']??60); }
+  public function customerTicketCloseEnabled(): bool { return (bool)($this->repository->all()['customer_ticket_close_enabled']??true); }
+  public function closedTicketReplyDisabled(): bool { return (bool)($this->repository->all()['closed_ticket_reply_disabled']??false); }
   public function multipleRoleSelectorEnabled(): bool { return (bool)($this->repository->all()['multiple_role_selector_enabled']??true); }
   public function purchaseProviderFieldLabel(): string { return $this->normalizeProviderFieldLabel($this->repository->all()['purchase_provider_field_label']??'Purchase provider'); }
   public function dashboardLogoUrl(): string { return $this->logoUrl($this->normalizeLogoAttachmentId($this->repository->all()['dashboard_logo_attachment_id']??0)); }
@@ -232,6 +236,11 @@ final class GeneralSettingsService {
     }
     if (array_key_exists('ticket_list_auto_refresh_interval',$data)) {
       $settings['ticket_list_auto_refresh_interval']=$this->normalizeAutoRefreshInterval($data['ticket_list_auto_refresh_interval']);
+    }
+    foreach (['customer_ticket_close_enabled','closed_ticket_reply_disabled'] as $ticketKey) {
+      if (array_key_exists($ticketKey,$data)) {
+        $settings[$ticketKey]=filter_var($data[$ticketKey],FILTER_VALIDATE_BOOL);
+      }
     }
     if (array_key_exists('multiple_role_selector_enabled',$data)) {
       $settings['multiple_role_selector_enabled']=filter_var($data['multiple_role_selector_enabled'],FILTER_VALIDATE_BOOL);

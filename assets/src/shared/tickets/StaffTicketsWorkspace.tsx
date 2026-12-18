@@ -249,7 +249,7 @@ export function StaffTicketsWorkspace({ api, nav, settings, wrap }: Props) {
 						context={detail.context}
 						statusLabels={settings.statusLabels}
 						back={toList}
-						refresh={() => void loadDetail(false)}
+						refresh={() => loadDetail(true)}
 						submit={submit}
 						transition={transition}
 						download={file => api.download(`admin/attachments/${file.id}/download`)}

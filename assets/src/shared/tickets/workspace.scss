@@ -1,4 +1,15 @@
 
+.sbay-ticket-workspace--customer,
+.sbay-detail-card--customer {
+	flex: 1 1 auto;
+}
+.sbay-detail-card--customer {
+	display: flex;
+	flex-direction: column;
+	.sbay-detail-columns {
+		flex: 1 1 auto;
+	}
+}
 .sbay-ticket-workspace {
 	margin-top: 8px;
 	padding: 8px 24px 16px;
@@ -179,7 +190,7 @@
 	border-radius: 8px;
 }
 .sbay-conversation-header {
-	margin-bottom: 24px;
+	margin-bottom: 0;
 	padding: 12px 16px;
 	background: #fafafa;
 	border: 1px solid #f0f0f0;

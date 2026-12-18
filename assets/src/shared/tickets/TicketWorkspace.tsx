@@ -1,6 +1,6 @@
 import { ClearOutlined } from "@ant-design/icons";
 import type { SelectProps } from "antd";
-import { Alert, Badge, Button, Card, Divider, Flex, Input, Radio, Select, Space, Switch, Table, Typography } from "antd";
+import { Alert, Badge, Button, Card, Divider, Flex, Input, Radio, Select, Space, Switch, Table, Tooltip, Typography } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RequestState } from "../components/RequestState";
 import { TicketQueueTabs } from "./workspace/TicketQueueTabs";
@@ -203,18 +203,6 @@ export function TicketWorkspace({
 		query.tagId === "" &&
 		query.customFieldId === "" &&
 		!query.needReply;
-	const activeFilterCount = [
-		query.search,
-		query.priority,
-		query.status,
-		query.state !== "active" ? query.state : "",
-		query.assignment,
-		query.agentId,
-		query.categoryId,
-		query.tagId,
-		query.customFieldId,
-		query.needReply ? "1" : "",
-	].filter(Boolean).length;
 	const resetFilters = () => {
 		setDraftSearch("");
 		setQuery(defaults);
@@ -485,6 +473,7 @@ export function TicketWorkspace({
 							options={optionList(options?.agents, [{ value: "", label: "All Agents" }])}
 						/>
 					) : null}
+					{mode === "staff" ? (
 					<Select
 						aria-label="Priority"
 						style={{ minWidth: 150 }}
@@ -498,6 +487,7 @@ export function TicketWorkspace({
 							{ value: "urgent", label: "Urgent" },
 						]}
 					/>
+					) : null}
 					<Select
 						aria-label="Sort tickets"
 						style={{ minWidth: 260 }}
@@ -513,10 +503,14 @@ export function TicketWorkspace({
 							{ value: "created_at:asc", label: "Sort: Opening Date (Oldest First)" },
 						]}
 					/>
-					<Button danger={!filtersPristine} icon={<ClearOutlined />} disabled={filtersPristine} onClick={resetFilters}>
-						Reset Filters
-					</Button>
-					{activeFilterCount ? <Badge count={activeFilterCount} color="#8c8c8c" /> : null}
+					<Flex align="center" gap={8} style={{ marginLeft: "auto" }}>
+						<Tooltip title="Total tickets">
+							<Badge count={result?.total ?? 0} showZero overflowCount={999999} color="#8c8c8c" />
+						</Tooltip>
+						<Button danger={!filtersPristine} icon={<ClearOutlined />} disabled={filtersPristine} onClick={resetFilters}>
+							Reset Filters
+						</Button>
+					</Flex>
 				</Flex>
 			</Card>
 

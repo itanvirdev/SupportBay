@@ -16,6 +16,8 @@ export interface SupportBayConfig {
   wordpressProfileUrl: string;
   ticketListAutoRefreshEnabled: boolean;
   ticketListAutoRefreshInterval: number;
+  customerTicketCloseEnabled: boolean;
+  closedTicketReplyDisabled: boolean;
   fileUploadEnabled: boolean;
   fileUploadMaxSizeMb: number;
   fileUploadAllowedExtensions: string[];

@@ -84,6 +84,8 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
 		const conversationMessages: ConversationMessage[] = messages.map(message => ({
 			id: message.id,
 			author_type: message.author_type,
+			author_name: message.author_name,
+			author_avatar_url: message.author_avatar_url,
 			type: message.type,
 			content: message.content,
 			created_at: message.created_at,
@@ -179,7 +181,14 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
 
 	const notices: Array<{ type: "info" | "warning"; text: string }> = [];
 	if (creationWarning) notices.push({ type: "warning", text: creationWarning });
-	if (!view.canReply) notices.push({ type: "info", text: "This ticket is closed to new replies." });
+	if (!view.canReply) {
+		notices.push({
+			type: "info",
+			text: config.closedTicketReplyDisabled
+				? "This ticket is closed and can no longer be replied to."
+				: "This ticket is closed. Reopen it to reply.",
+		});
+	}
 
 	return (
 		<TicketConversation
@@ -189,7 +198,7 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
 			context={view.context}
 			statusLabels={config.ticketStatusLabels}
 			back={() => navigate("/support/tickets/")}
-			refresh={() => void loadDetail(false)}
+			refresh={() => loadDetail(true)}
 			submit={submit}
 			transition={transition}
 			download={file => portalApi.downloadAttachment(file.id)}
@@ -201,6 +210,7 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
 				allowedExtensions: config.fileUploadAllowedExtensions,
 			}}
 			notices={notices}
+			customerActions={{ close: config.customerTicketCloseEnabled, reopen: !config.closedTicketReplyDisabled }}
 		/>
 	);
 }

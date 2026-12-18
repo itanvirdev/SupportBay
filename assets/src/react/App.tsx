@@ -1,4 +1,4 @@
-import { lazy, StrictMode, Suspense, useEffect, useState } from 'react';
+import { lazy, StrictMode, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { portalApi } from './api/portal';
 import type { PortalOverview } from './api/types';
@@ -11,11 +11,9 @@ import './styles/portal.scss';
 
 const AuthPage = lazy(() => import('./modules/auth/AuthPage').then((module) => ({ default: module.AuthPage })));
 const ResetPasswordPage = lazy(() => import('./modules/auth/ResetPasswordPage').then((module) => ({ default: module.ResetPasswordPage })));
-const DashboardPage = lazy(() => import('./modules/dashboard/DashboardPage').then((module) => ({ default: module.DashboardPage })));
 const PurchasesPage = lazy(() => import('./modules/purchases/PurchasesPage').then((module) => ({ default: module.PurchasesPage })));
 const ProfilePage = lazy(() => import('./modules/profile/ProfilePage').then((module) => ({ default: module.ProfilePage })));
 const TicketDetailPage = lazy(() => import('./modules/tickets/TicketDetailPage').then((module) => ({ default: module.TicketDetailPage })));
-const NewTicketPage = lazy(() => import('./modules/tickets/NewTicketPage').then((module) => ({ default: module.NewTicketPage })));
 const TicketsPage = lazy(() => import('./modules/tickets/TicketsPage').then((module) => ({ default: module.TicketsPage })));
 const ChangePasswordPage = lazy(() => import('./modules/profile/ChangePasswordPage').then((module) => ({ default: module.ChangePasswordPage })));
 const StaffPortalWorkspace = lazy(() => import('./modules/tickets/StaffPortalWorkspace').then((module) => ({ default: module.StaffPortalWorkspace })));
@@ -57,7 +55,8 @@ function matchRoute(pathname: string): RouteMatch {
     return { active: 'change-password' };
   }
 
-  return { active: 'overview' };
+  // No overview page: the portal lands on the tickets list.
+  return { active: 'tickets' };
 }
 
 function App() {
@@ -94,7 +93,11 @@ function App() {
     : 'login';
   const authRoute = /^\/support\/(?:login|register)\/?$/.test(canonicalPath) || guestRoute;
 
-  const route = matchRoute(canonicalPath);
+  const matchedRoute = matchRoute(canonicalPath);
+  // Customers without a connected purchase have no Purchases page: send them to their tickets.
+  const noPurchases = matchedRoute.active === 'purchases' && overview !== null && overview.summary.verifications === 0;
+  const route: RouteMatch = noPurchases ? { active: 'tickets' } : matchedRoute;
+  if (noPurchases) window.history.replaceState({}, '', `${portalPath}/tickets/`);
   // One title hook, always called in the same order (hooks must not sit after the early returns below).
   usePortalTitle(
     resetPasswordRoute
@@ -128,8 +131,8 @@ function App() {
   if (config.staffDashboardAccess) return <Suspense fallback={<PortalState loading message="Loading your staff workspace…" />}><StaffPortalWorkspace navigate={navigate}/></Suspense>;
 
   if (authRoute) {
-    window.history.replaceState({}, '', `${portalPath}/`);
-    setTimeout(()=>setPathname(`${portalPath}/`),0);
+    window.history.replaceState({}, '', `${portalPath}/tickets/`);
+    setTimeout(()=>setPathname(`${portalPath}/tickets/`),0);
   }
 
   if (config.wordpressProfileEnabled && /^\/support\/profile\/?$/.test(canonicalPath)) {
@@ -145,14 +148,12 @@ function App() {
     return <PortalState loading message="Loading your support workspace…" />;
   }
 
-  let page = <DashboardPage overview={overview} navigate={navigate} />;
+  let page: ReactNode = <TicketsPage navigate={navigate} />;
 
   if (route.active === 'tickets') {
-    page = route.newTicket
-      ? <NewTicketPage navigate={navigate} />
-      : route.ticketId
+    page = route.ticketId
       ? <TicketDetailPage ticketId={route.ticketId} navigate={navigate} />
-      : <TicketsPage navigate={navigate} />;
+      : <TicketsPage navigate={navigate} creating={route.newTicket} />;
   } else if (route.active === 'purchases') {
     page = <PurchasesPage />;
   } else if (route.active === 'change-password') {
@@ -180,7 +181,7 @@ function App() {
       overview={overview}
       active={route.active}
       navigate={navigate}
-      showAccount={!(route.active === 'tickets' && !route.ticketId && !route.newTicket)}
+      showAccount={route.active !== 'tickets'}
     >
       <Suspense fallback={<PortalState loading message="Loading page…" />}>{page}</Suspense>
     </PortalLayout>

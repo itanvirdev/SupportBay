@@ -49,11 +49,24 @@ body {
 			margin: 0 auto;
 			padding: 0px 16px;
 		}
+		.sbay-portal-content > .sbay-portal-container {
+			flex: 1 1 auto;
+			display: flex;
+			flex-direction: column;
+		}
+		// The ticket card grows to fill the viewport, keeping the footer at the bottom.
+		.sbay-portal-content > .sbay-portal-container > .sbay-page {
+			flex: 1 1 auto;
+			display: flex;
+			flex-direction: column;
+		}
 		.sbay-portal-layout {
 			min-height: 100vh;
 		}
 		.sbay-portal-content {
 			flex: 1;
+			display: flex;
+			flex-direction: column;
 			padding: 16px 0 24px;
 		}
 

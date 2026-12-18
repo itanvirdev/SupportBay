@@ -24,7 +24,8 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 	const [error, setError] = useState<string | null>(null);
 	const permissions = context.permissions;
 	const canEditInformation =
-		permissions.assign || permissions.category || permissions.priority || permissions.status || permissions.tags;
+		staffView &&
+		(permissions.assign || permissions.category || permissions.priority || permissions.status || permissions.tags);
 	const run = async (task: () => Promise<void>, fallback: string) => {
 		setBusy(true);
 		setError(null);
@@ -63,9 +64,11 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 			<Card size="small">
 				<Flex justify="space-between" align="center">
 					<Text strong>#{ticket.track_id}</Text>
-					<Tooltip title="Private ticket">
-						<LockOutlined aria-label="Private ticket" />
-					</Tooltip>
+					{staffView ? (
+						<Tooltip title="Private ticket">
+							<LockOutlined aria-label="Private ticket" />
+						</Tooltip>
+					) : null}
 				</Flex>
 			</Card>
 			{staffView ? (
@@ -98,7 +101,16 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 					size="small"
 					items={[
 						...(staffView ? [{ key: "agent", label: "Agent", children: context.information.agent || "Unassigned" }] : []),
-						{ key: "category", label: "Category", children: context.information.category || "Uncategorized" },
+						{
+							key: "category",
+							label: "Category",
+							children:
+								context.information.category && context.information.category !== "Uncategorized" ? (
+									context.information.category
+								) : (
+									<Text type="secondary">N/A</Text>
+								),
+						},
 						...(staffView
 							? [
 									{

@@ -17,7 +17,7 @@ export function ticketColumns({ mode, open, showCategories, statusLabels }: Colu
 	const columns: TableColumnsType<WorkspaceTicket> = [
 		{
 			key: "ticket",
-			title: "Ticket",
+			title: mode === "customer" ? "Title" : "Ticket",
 			render: (_, ticket) => (
 				<Flex gap={12} align="flex-start" className="sbay-ticket-main">
 					{mode === "staff" ? (
@@ -35,7 +35,7 @@ export function ticketColumns({ mode, open, showCategories, statusLabels }: Colu
 							</Button>
 							{ticket.customer_name ? (
 								<Tooltip title={ticket.customer_name}>
-									<Text>by {ticket.customer_name}</Text>
+									<Text>by {ticket.customer_name.trim().split(/\s+/)[0]}</Text>
 								</Tooltip>
 							) : null}
 						</Space>
@@ -57,6 +57,12 @@ export function ticketColumns({ mode, open, showCategories, statusLabels }: Colu
 							<Tooltip title="Ticket Track ID">
 								<Tag variant="filled">#{ticket.track_id}</Tag>
 							</Tooltip>
+							{mode === "customer" ? (
+								<Tooltip title="Replies">
+									<Tag variant="filled">{ticket.reply_count ?? 0}</Tag>
+								</Tooltip>
+							) : null}
+							{mode === "customer" && ticket.has_support_reply ? <Tag color="green">Agent Replied</Tag> : null}
 							{showCategories && ticket.category_name ? <Tag variant="outlined">{ticket.category_name}</Tag> : null}
 							{ticket.priority !== "normal" ? (
 								<Tooltip title="Priority">
@@ -77,7 +83,9 @@ export function ticketColumns({ mode, open, showCategories, statusLabels }: Colu
 				</Flex>
 			),
 		},
-		{
+	];
+	if (mode === "staff") {
+		columns.push({
 			key: "replies",
 			title: "Replies",
 			width: 140,
@@ -86,13 +94,10 @@ export function ticketColumns({ mode, open, showCategories, statusLabels }: Colu
 					<Tag variant="outlined" style={{ margin: 0 }}>
 						{ticket.reply_count ?? 0}
 					</Tag>
-					{mode === "staff" && ticket.needs_reply ? <Tag color="red">Need Reply</Tag> : null}
-					{mode === "customer" && ticket.has_support_reply ? <Tag color="green">Agent Replied</Tag> : null}
+					{ticket.needs_reply ? <Tag color="red">Need Reply</Tag> : null}
 				</Flex>
 			),
-		},
-	];
-	if (mode === "staff") {
+		});
 		columns.push({
 			key: "agent",
 			title: "Agent",

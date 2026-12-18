@@ -29,6 +29,8 @@ interface GeneralSettings {
   ticket_list_auto_refresh_enabled:boolean;
   ticket_list_auto_refresh_interval:number;
   multiple_role_selector_enabled:boolean;
+  customer_ticket_close_enabled:boolean;
+  closed_ticket_reply_disabled:boolean;
   dashboard_logo_attachment_id:number;
   dashboard_logo_url:string;
   portal_logo_attachment_id:number;
@@ -57,7 +59,7 @@ type GeneralDraft = Pick<GeneralSettings,
   |'wordpress_profile_enabled'
   |'sequential_track_id_enabled'|'sequential_track_id_prefix'|'sequential_track_id_length'
   |'ticket_list_auto_refresh_enabled'|'ticket_list_auto_refresh_interval'
-  |'multiple_role_selector_enabled'
+  |'multiple_role_selector_enabled'|'customer_ticket_close_enabled'|'closed_ticket_reply_disabled'
   |'dashboard_logo_attachment_id'|'dashboard_logo_url'
   |'portal_logo_attachment_id'|'portal_logo_url'
   |'file_upload_enabled'|'file_upload_max_size_mb'|'file_upload_allowed_groups'|'attachment_popup_preview_enabled'
@@ -102,6 +104,8 @@ const draftFrom = (settings:GeneralSettings):GeneralDraft => ({
   ticket_list_auto_refresh_enabled:settings.ticket_list_auto_refresh_enabled,
   ticket_list_auto_refresh_interval:settings.ticket_list_auto_refresh_interval,
   multiple_role_selector_enabled:settings.multiple_role_selector_enabled,
+  customer_ticket_close_enabled:settings.customer_ticket_close_enabled,
+  closed_ticket_reply_disabled:settings.closed_ticket_reply_disabled,
   dashboard_logo_attachment_id:settings.dashboard_logo_attachment_id,
   dashboard_logo_url:settings.dashboard_logo_url,
   portal_logo_attachment_id:settings.portal_logo_attachment_id,
@@ -244,6 +248,10 @@ export function GeneralWorkspace() {
 					<InputNumber style={{ width: 160 }} min={5} max={3600} disabled={saving} suffix="Seconds" value={draft.ticket_list_auto_refresh_interval} onChange={value => update({ ticket_list_auto_refresh_interval: Math.min(3600, Math.max(5, Number(value) || 5)) })} />
 				</Form.Item>
 			) : null}
+			</div>
+			<div className="sbay-setting-group">
+			{toggle('Enable ticket close option for customers.', 'customer_ticket_close_enabled', undefined, 'Shows the Close and Submit & Close Ticket buttons on the customer ticket page.')}
+			{toggle('Disable closed ticket reply.', 'closed_ticket_reply_disabled', undefined, 'When enabled, customers cannot reopen a closed ticket to reply.')}
 			</div>
 			<div className="sbay-setting-group">
 			{toggle('Enable multiple role selector for users.', 'multiple_role_selector_enabled', undefined, 'Replaces the single Role dropdown on WordPress user profile screens with a checkbox list, so a user can hold several roles.')}

@@ -2,18 +2,18 @@ import { useEffect, useState } from 'react';
 import { portalApi } from '../../api/portal';
 import type { PortalCategory, PortalCustomField, PortalPurchaseProvider, PortalTag } from '../../api/types';
 import { FilePicker } from '../../components/FilePicker';
-import { ArrowLeftOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Checkbox, Flex, Form, Input, Select, Typography } from 'antd';
+import { Alert, Button, Checkbox, Flex, Form, Input, Modal, Select, Typography } from 'antd';
 import { PortalState } from '../../components/PortalState';
 import { RichTextEditor } from '../../../shared/editor/RichTextEditor';
 import { getConfig } from '../../core/config';
 import { Preloader } from '../../../shared/components/Preloader';
 
-interface NewTicketPageProps {
+interface NewTicketModalProps {
   navigate: (path: string) => void;
+  close: () => void;
 }
 
-export function NewTicketPage({ navigate }: NewTicketPageProps) {
+export function NewTicketModal({ navigate, close }: NewTicketModalProps) {
   const config=getConfig();
   const [providers, setProviders] = useState<PortalPurchaseProvider[]>([]);
   const [categories, setCategories] = useState<PortalCategory[]>([]);
@@ -99,20 +99,29 @@ export function NewTicketPage({ navigate }: NewTicketPageProps) {
     }
   };
 
-  return (
-    <Flex vertical gap={16} style={{ maxWidth: 780, margin: '0 auto' }}>
-      {submitting ? <Preloader label="Submitting ticket…" /> : null}
-      <div>
-        <Button type="link" icon={<ArrowLeftOutlined />} style={{ paddingInline: 0 }} onClick={() => navigate('/support/tickets/')}>
-          Back to tickets
-        </Button>
-        <Typography.Title level={3} style={{ margin: 0 }}>Create a ticket</Typography.Title>
-        <Typography.Text type="secondary">Tell the support team what you need help with.</Typography.Text>
-      </div>
+  const canSubmit = !(categoriesLoading || categoryId === 0 || subject.trim() === '' || (providers.length > 1 && provider === ''));
 
-      {loading ? <PortalState loading message="Loading ticket options…" /> : (
-        <Card>
-          <Form layout="vertical" requiredMark onFinish={() => void submitTicket()}>
+  return (
+    <>
+      {submitting ? <Preloader label="Submitting ticket…" /> : null}
+      <Modal
+        open
+        title="Add New Ticket"
+        width={800}
+        onCancel={close}
+        destroyOnHidden
+        maskClosable={!submitting}
+        footer={
+          <Flex justify="flex-end" gap={8}>
+            <Button onClick={close} disabled={submitting}>Cancel</Button>
+            <Button type="primary" onClick={() => void submitTicket()} loading={submitting} disabled={!canSubmit || loading}>
+              Create
+            </Button>
+          </Flex>
+        }
+      >
+        {loading ? <Typography.Text type="secondary">Loading…</Typography.Text> : (
+          <Form layout="vertical" requiredMark>
             {providers.length > 1 ? (
               <Form.Item label={config.purchaseProviderFieldLabel} required>
                 <Select
@@ -193,19 +202,9 @@ export function NewTicketPage({ navigate }: NewTicketPageProps) {
               <FilePicker files={files} onChange={setFiles} disabled={submitting} maxSizeMb={config.fileUploadMaxSizeMb} allowedExtensions={config.fileUploadAllowedExtensions} />
             ) : null}
             {error ? <Alert type="error" showIcon title={error} style={{ marginTop: 16 }} /> : null}
-            <Flex justify="flex-end" style={{ marginTop: 16 }}>
-              <Button
-                type="primary"
-                htmlType="submit"
-                loading={submitting}
-                disabled={categoriesLoading || categoryId === 0 || subject.trim() === '' || (providers.length > 1 && provider === '')}
-              >
-                {submitting ? 'Creating…' : 'Create ticket'}
-              </Button>
-            </Flex>
           </Form>
-        </Card>
-      )}
-    </Flex>
+        )}
+      </Modal>
+    </>
   );
 }

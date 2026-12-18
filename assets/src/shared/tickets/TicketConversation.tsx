@@ -11,7 +11,7 @@ import {
 	RollbackOutlined,
 	UserOutlined,
 } from "@ant-design/icons";
-import { Alert, Avatar, Button, Card, Col, Divider, Dropdown, Empty, Flex, List, Modal, Row, Space, Tag, Tooltip, Typography } from "antd";
+import { Alert, Avatar, Button, Card, Col, Divider, Dropdown, Empty, Flex, List, Modal, Row, Space, Spin, Tag, Tooltip, Typography } from "antd";
 import type { MenuProps } from "antd";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { FilePicker } from "../../react/components/FilePicker";
@@ -43,7 +43,7 @@ export interface TicketContext {
   options:{categories:Array<{id:number;name:string}>;tags:Array<{id:number;name:string;color:string|null}>;custom_fields:Array<{id:number;name:string;type:string;options:string[];category_ids:number[]}>;agents:Array<{id:number;name:string}>};
   permissions:{reply:boolean;internal_note:boolean;assign:boolean;category:boolean;tags:boolean;custom_fields:boolean;priority:boolean;status:boolean;email:boolean;verification:boolean;delete:boolean};
 }
-interface Props { ticket:ConversationTicket;messages:ConversationMessage[];context?:TicketContext;statusLabels?:Record<string,string>;back:()=>void;refresh?:()=>void;submit:(content:string,type:'reply'|'internal_note',files:File[],close:boolean,onUploaded?:(count:number)=>void)=>Promise<void>;transition:(action:'resolve'|'close'|'reopen')=>Promise<void>;download:(file:TicketAttachment)=>Promise<Blob>;previewAttachments?:boolean;mutate:(action:string,value:unknown)=>Promise<void>;permDelete?:()=>Promise<void>;loadSavedReplies?:()=>Promise<SavedReply[]>;trackSavedReply?:(id:number)=>Promise<void>;openCustomer?:(id:number)=>void;audience?:'staff'|'customer';fileUpload?:{enabled:boolean;maxSizeMb:number;allowedExtensions:string[]};notices?:Array<{type:'info'|'warning'|'error';text:string}> }
+interface Props { ticket:ConversationTicket;messages:ConversationMessage[];context?:TicketContext;statusLabels?:Record<string,string>;back:()=>void;refresh?:()=>void|Promise<void>;submit:(content:string,type:'reply'|'internal_note',files:File[],close:boolean,onUploaded?:(count:number)=>void)=>Promise<void>;transition:(action:'resolve'|'close'|'reopen')=>Promise<void>;download:(file:TicketAttachment)=>Promise<Blob>;previewAttachments?:boolean;mutate:(action:string,value:unknown)=>Promise<void>;permDelete?:()=>Promise<void>;loadSavedReplies?:()=>Promise<SavedReply[]>;trackSavedReply?:(id:number)=>Promise<void>;openCustomer?:(id:number)=>void;audience?:'staff'|'customer';fileUpload?:{enabled:boolean;maxSizeMb:number;allowedExtensions:string[]};notices?:Array<{type:'info'|'warning'|'error';text:string}>;customerActions?:{close:boolean;reopen:boolean} }
 
 export function TicketConversation({
 	ticket,
@@ -64,6 +64,7 @@ export function TicketConversation({
 	audience = "staff",
 	fileUpload,
 	notices = [],
+	customerActions = { close: true, reopen: true },
 }: Props) {
 	const customerView = audience === "customer";
 	const [modal, modalHolder] = Modal.useModal();
@@ -77,9 +78,10 @@ export function TicketConversation({
 	const [preview, setPreview] = useState<AttachmentPreviewState | null>(null);
 	const [savedReplies, setSavedReplies] = useState<SavedReply[]>([]);
 	const [savedRepliesOpen, setSavedRepliesOpen] = useState(false);
-	const [composerOpen, setComposerOpen] = useState(customerView);
+	const [composerOpen, setComposerOpen] = useState(false);
 	const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 	const [deleting, setDeleting] = useState(false);
+	const [refreshing, setRefreshing] = useState(false);
 
 	const openAttachment = async (file: TicketAttachment) => {
 		try {
@@ -246,7 +248,7 @@ export function TicketConversation({
 		onClick: ({ key }) => void mutate("assignment", key === "0" ? "" : Number(key)),
 	};
 	const moreItems: MenuProps["items"] = [
-		...(permissions?.status
+		...(permissions?.status && !customerView
 			? [
 					{
 						key: "state",
@@ -256,7 +258,7 @@ export function TicketConversation({
 					},
 				]
 			: []),
-		...(permissions?.delete
+		...(permissions?.delete && !customerView
 			? [
 					{
 						key: "delete",
@@ -270,65 +272,75 @@ export function TicketConversation({
 	];
 
 	return (
-		<section className="sbay-conversation sbay-detail-card">
+		<section className={`sbay-conversation sbay-detail-card${customerView ? " sbay-detail-card--customer" : ""}`}>
 			{modalHolder}
 			{busy || deleting ? <Preloader label="Saving…" /> : null}
-			<div className="sbay-conversation-header">
-				<Flex align="center" gap={12}>
-					<Button type="text" icon={<ArrowLeftOutlined />} onClick={back} aria-label="Back to tickets" />
-					<Typography.Title level={4} style={{ margin: 0 }}>
-						{ticket.subject}
-					</Typography.Title>
-				</Flex>
-				<Divider style={{ margin: "12px 0" }} />
-				<Flex justify="space-between" align="center" gap={8} wrap>
-					<Space size={8} wrap>
-						{permissions?.reply ? (
-							<Button className={composerOpen && type === "reply" ? "is-active" : undefined} onClick={() => toggleComposer("reply")}>Reply</Button>
-						) : null}
-						{permissions?.internal_note ? <Button className={composerOpen && type === "internal_note" ? "is-active" : undefined} onClick={() => toggleComposer("internal_note")}>Note</Button> : null}
-						{customerView ? null : permissions?.priority ? (
-							<Dropdown menu={priorityMenu} trigger={["click"]}>
-								<Tooltip title={`Priority: ${priorityLabel(ticket.priority)}`}>
-									<Button icon={<FlagOutlined />} aria-label="Change priority" />
-								</Tooltip>
-							</Dropdown>
-						) : (
-							<Tooltip title={`Priority: ${priorityLabel(ticket.priority)}`}>
-								<Tag icon={<FlagOutlined />} color={priorityColors[ticket.priority] ?? "default"}>
-									{priorityLabel(ticket.priority)}
-								</Tag>
-							</Tooltip>
-						)}
-						{permissions?.assign ? (
-							<Dropdown menu={assignMenu} trigger={["click"]}>
-								<Tooltip title={`Agent: ${context?.information.agent || "Unassigned"}`}>
-									<Avatar style={{ cursor: "pointer" }} icon={<UserOutlined />} aria-label="Assign agent" />
-								</Tooltip>
-							</Dropdown>
-						) : null}
-					</Space>
-					<Space size={8} wrap>
-						{refresh ? <Button icon={<ReloadOutlined />} onClick={() => void refresh()} aria-label="Reload ticket" /> : null}
-						{permissions?.status ? (
-							closed ? (
-								<Button onClick={() => changeStatus("reopen")}>Reopen</Button>
-							) : (
-								<Button onClick={() => changeStatus("close")}>Close</Button>
-							)
-						) : null}
-						{moreItems.length ? (
-							<Dropdown menu={{ items: moreItems }} trigger={["click"]}>
-								<Button icon={<EllipsisOutlined />} aria-label="More ticket actions" />
-							</Dropdown>
-						) : null}
-					</Space>
-				</Flex>
-			</div>
-
 			<Row gutter={[0, 16]} className="sbay-detail-columns">
 				<Col xs={24} lg={context ? 18 : 24} className="sbay-detail-main">
 					<Flex vertical gap={16}>
+						<div className="sbay-conversation-header">
+							<Flex align="center" gap={12}>
+								<Button type="text" icon={<ArrowLeftOutlined />} onClick={back} aria-label="Back to tickets" />
+								<Typography.Title level={4} style={{ margin: 0 }}>
+									{ticket.subject}
+								</Typography.Title>
+							</Flex>
+							<Divider style={{ margin: "12px 0" }} />
+							<Flex justify="space-between" align="center" gap={8} wrap>
+								<Space size={8} wrap>
+									{permissions?.reply ? (
+										<Button className={composerOpen && type === "reply" ? "is-active" : undefined} onClick={() => toggleComposer("reply")}>Reply</Button>
+									) : null}
+									{permissions?.internal_note ? <Button className={composerOpen && type === "internal_note" ? "is-active" : undefined} onClick={() => toggleComposer("internal_note")}>Note</Button> : null}
+									{customerView ? null : permissions?.priority ? (
+										<Dropdown menu={priorityMenu} trigger={["click"]}>
+											<Tooltip title={`Priority: ${priorityLabel(ticket.priority)}`}>
+												<Button icon={<FlagOutlined />} aria-label="Change priority" />
+											</Tooltip>
+										</Dropdown>
+									) : (
+										<Tooltip title={`Priority: ${priorityLabel(ticket.priority)}`}>
+											<Tag icon={<FlagOutlined />} color={priorityColors[ticket.priority] ?? "default"}>
+												{priorityLabel(ticket.priority)}
+											</Tag>
+										</Tooltip>
+									)}
+									{permissions?.assign ? (
+										<Dropdown menu={assignMenu} trigger={["click"]}>
+											<Tooltip title={`Agent: ${context?.information.agent || "Unassigned"}`}>
+												<Avatar style={{ cursor: "pointer" }} icon={<UserOutlined />} aria-label="Assign agent" />
+											</Tooltip>
+										</Dropdown>
+									) : null}
+								</Space>
+								<Space size={8} wrap>
+									{refresh ? (
+							<Button
+								icon={<ReloadOutlined />}
+								loading={refreshing}
+								aria-label="Reload ticket"
+								onClick={() => {
+									setRefreshing(true);
+									// Keep the spinner visible long enough to notice, even on a fast reload.
+									void Promise.all([Promise.resolve(refresh()), new Promise(resolve => window.setTimeout(resolve, 500))]).finally(() => setRefreshing(false));
+								}}
+							/>
+						) : null}
+									{permissions?.status && (!customerView || (closed ? customerActions.reopen : customerActions.close)) ? (
+										closed ? (
+											<Button onClick={() => changeStatus("reopen")}>Reopen</Button>
+										) : (
+											<Button onClick={() => changeStatus("close")}>Close</Button>
+										)
+									) : null}
+									{moreItems.length ? (
+										<Dropdown menu={{ items: moreItems }} trigger={["click"]}>
+											<Button icon={<EllipsisOutlined />} aria-label="More ticket actions" />
+										</Dropdown>
+									) : null}
+								</Space>
+							</Flex>
+						</div>
 						{notices.map(item => (
 							<Alert key={item.text} type={item.type} showIcon title={item.text} />
 						))}
@@ -385,7 +397,7 @@ export function TicketConversation({
 											<Button type="primary" htmlType="submit" loading={busy} disabled={drafts[type].trim() === ""}>
 												{busy ? "Sending…" : type === "reply" ? "Submit Reply" : "Add Internal Note"}
 											</Button>
-											{type === "reply" ? (
+											{type === "reply" && (!customerView || customerActions.close) ? (
 												<Button
 													type="primary"
 													danger
@@ -415,35 +427,32 @@ export function TicketConversation({
 							<Alert type="error" showIcon closable title={error} onClose={() => setError(null)} />
 						) : null}
 
+						<Spin spinning={refreshing} size="large">
 						<div className="sbay-thread">
 						{messages
 							.map((message, index) => ({ message, index }))
 							.reverse()
 							.map(({ message, index }) => {
-							const customer = message.author_type === "customer";
+							const customer = message.author_type === "customer" || message.author_type === "guest";
 							const note = message.type === "internal_note";
-							const role: MessageRole = note ? "note" : customer ? (index === 0 ? "starter" : "customer") : "agent";
-							const name = customerView
-								? customer
-									? "You"
-									: "Support team"
-								: customer
-									? context?.customer?.name || "Customer"
-									: message.author_name || "Support team";
+							// The first message opens the ticket, whoever wrote it (staff can create a ticket for a customer).
+							const role: MessageRole = note ? "note" : index === 0 ? "starter" : customer ? "customer" : "agent";
+							// Guest messages have no WordPress user, so fall back to the ticket owner.
+							const ownName = customerView ? window.supportBayPortal?.currentUserName || "You" : context?.customer?.name || "Customer";
+							const name = message.author_name || (customer ? ownName : "Support team");
+							const avatar =
+								message.author_avatar_url ||
+								(customer
+									? customerView
+										? window.supportBayPortal?.currentUserAvatarUrl || undefined
+										: context?.customer?.avatar_url
+									: undefined);
 							return (
 								<ConversationMessageBlock
 									key={message.id}
 									role={role}
 									name={name}
-									avatarUrl={
-										customerView
-											? customer
-												? window.supportBayPortal?.currentUserAvatarUrl || undefined
-												: undefined
-											: customer
-												? context?.customer?.avatar_url
-												: message.author_avatar_url
-									}
+									avatarUrl={avatar}
 									time={message.created_at}
 									html={message.content}
 									attachments={context?.attachments
@@ -459,6 +468,7 @@ export function TicketConversation({
 						})}
 						{!messages.length ? <Empty description="No messages have been added yet." /> : null}
 						</div>
+						</Spin>
 
 					</Flex>
 				</Col>

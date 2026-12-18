@@ -109,7 +109,7 @@ export function PortalShell({ items, activeKey, account, notices = [], children 
 					{notices.map(notice => (
 						<Alert
 							key={notice.type}
-							type="info"
+							type="warning"
 							showIcon
 							title={notice.message}
 							role="status"

@@ -148,6 +148,8 @@ final class PortalPage {
         'wordpressProfileUrl' => esc_url_raw(admin_url('profile.php')),
         'ticketListAutoRefreshEnabled' => $this->settings->ticketListAutoRefreshEnabled(),
         'ticketListAutoRefreshInterval' => $this->settings->ticketListAutoRefreshInterval(),
+        'customerTicketCloseEnabled' => $this->settings->customerTicketCloseEnabled(),
+        'closedTicketReplyDisabled' => $this->settings->closedTicketReplyDisabled(),
         'fileUploadEnabled' => $this->settings->fileUploadEnabled(),
         'fileUploadMaxSizeMb' => $this->settings->fileUploadMaxSizeMb(),
         'fileUploadAllowedExtensions' => $this->settings->allowedFileExtensions(),

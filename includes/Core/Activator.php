@@ -84,6 +84,8 @@ final class Activator {
       'ticket_list_auto_refresh_enabled' => true,
       'ticket_list_auto_refresh_interval' => 60,
       'multiple_role_selector_enabled' => true,
+      'customer_ticket_close_enabled' => true,
+      'closed_ticket_reply_disabled' => false,
       'dashboard_logo_attachment_id' => 0,
       'portal_logo_attachment_id' => 0,
       'delete_data_on_uninstall' => false,

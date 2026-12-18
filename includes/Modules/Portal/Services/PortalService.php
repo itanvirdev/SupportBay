@@ -719,6 +719,10 @@ final class PortalService {
   public function closeTicket(int $ticketId): Ticket {
     $this->ticket($ticketId);
 
+    if (! $this->settings->customerTicketCloseEnabled()) {
+      throw new RuntimeException('Customers cannot close tickets.');
+    }
+
     return $this->tickets->close($ticketId);
   }
 
@@ -727,6 +731,10 @@ final class PortalService {
    */
   public function reopenTicket(int $ticketId): Ticket {
     $this->ticket($ticketId);
+
+    if ($this->settings->closedTicketReplyDisabled()) {
+      throw new RuntimeException('Closed tickets cannot be reopened.');
+    }
 
     return $this->tickets->reopen($ticketId);
   }

@@ -76,6 +76,8 @@ export interface CreatedPortalTicket extends PortalTicket {
 export interface PortalMessage {
   id: number;
   author_type: string;
+  author_name?: string | null;
+  author_avatar_url?: string | null;
   type: string;
   content: string;
   edited_at: string | null;

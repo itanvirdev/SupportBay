@@ -3,7 +3,7 @@ import type { PortalOverview } from "../api/types";
 import { getConfig } from "../core/config";
 import { PortalShell, type PortalNavItem } from "./PortalShell";
 
-export type PortalRoute = "overview" | "tickets" | "purchases" | "profile" | "change-password" | "reset-password";
+export type PortalRoute = "tickets" | "purchases" | "profile" | "change-password" | "reset-password";
 
 interface PortalLayoutProps {
 	overview: PortalOverview;
@@ -16,7 +16,8 @@ interface PortalLayoutProps {
 
 export function PortalLayout({ overview, active, navigate, showAccount = true, children }: PortalLayoutProps) {
 	const config = getConfig();
-	const name = overview.customer.company ?? "Customer";
+	const name = config.currentUserName || overview.customer.company || "Customer";
+	const avatarUrl = overview.customer.avatar_url || config.currentUserAvatarUrl || undefined;
 
 	const link = (route: PortalRoute, path: string, label: string): PortalNavItem => ({
 		key: route,
@@ -26,19 +27,17 @@ export function PortalLayout({ overview, active, navigate, showAccount = true, c
 	});
 
 	const items: PortalNavItem[] = [
-		link("overview", "/support/", "Overview"),
+		{ key: "home", label: "Home", href: config.homeUrl },
 		link("tickets", "/support/tickets/", "Tickets"),
-		link("purchases", "/support/purchases/", "Purchases"),
-		config.wordpressProfileEnabled
-			? { key: "profile", label: "Profile", href: config.wordpressProfileUrl }
-			: link("profile", "/support/profile/", "Profile"),
+		// Only customers with a connected purchase or license need this page.
+		...(overview.summary.verifications > 0 ? [link("purchases", "/support/purchases/", "Purchases")] : []),
 	];
 
 	return (
 		<PortalShell
 			items={items}
 			activeKey={active}
-			account={showAccount ? { name, avatarUrl: overview.customer.avatar_url } : undefined}
+			account={showAccount ? { name, avatarUrl } : undefined}
 			notices={config.availabilityNotices}
 		>
 			{children}

@@ -360,13 +360,16 @@ final class PortalController {
       static fn(Ticket $ticket): int => $ticket->id(),
       $result['items'],
     ));
+    // The customer only sees their own tickets, so every row is owned by the signed-in user.
+    $ownerName = wp_get_current_user()->display_name ?: null;
     $tickets = array_map(
-      function (Ticket $ticket) use ($categoryNames, $replySummaries): array {
+      function (Ticket $ticket) use ($categoryNames, $replySummaries, $ownerName): array {
         $reply = $replySummaries[$ticket->id()] ?? null;
         return array_merge($this->ticketData($ticket), [
           'category_name' => $ticket->categoryId() !== null
             ? ($categoryNames[$ticket->categoryId()] ?? null)
             : null,
+          'customer_name' => $ownerName,
           'reply_count' => $reply['reply_count'] ?? 0,
           'latest_reply_excerpt' => $reply !== null
             ? wp_trim_words(wp_strip_all_tags($reply['content']), 22, '…')
@@ -846,6 +849,7 @@ final class PortalController {
       'category_id'              => $ticket->categoryId(),
       'created_at'               => $ticket->createdAt(),
       'updated_at'               => $ticket->updatedAt(),
+      'last_reply_at'            => $ticket->toArray()['last_reply_at'] ?? null,
     ];
   }
 
@@ -855,9 +859,15 @@ final class PortalController {
    * @return array<string, mixed>
    */
   private function messageData(Message $message): array {
+    $author = $message->authorType() !== \SupportBay\Common\Enums\AuthorType::GUEST && $message->authorId()
+      ? get_userdata($message->authorId())
+      : null;
+
     return [
       'id'          => $message->id(),
       'author_type' => $message->authorType()->value,
+      'author_name' => $author ? $author->display_name : null,
+      'author_avatar_url' => $author ? get_avatar_url($author->ID, ['size' => 72]) : null,
       'type'        => $message->type()->value,
       'content'     => RichTextSanitizer::sanitize($message->content()),
       'edited_at'   => $message->editedAt(),
