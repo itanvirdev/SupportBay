@@ -1,4 +1,5 @@
-import { Menu, type MenuProps } from 'antd';
+import { MenuFoldOutlined } from '@ant-design/icons';
+import { Button, Drawer, Grid, Menu, type MenuProps } from 'antd';
 import { useEffect, useState } from 'react';
 import { NotificationTemplateWorkspace } from './NotificationTemplateWorkspace';
 import { EnvatoLoginWorkspace } from './EnvatoLoginWorkspace';
@@ -32,6 +33,9 @@ export function SettingsWorkspace(){
   const [section,setSection]=useState<SettingsSection>(initial.section);
   const [envatoTab,setEnvatoTab]=useState<'main'|'oauth'>(initial.tab);
   const [integrationsOpen,setIntegrationsOpen]=useState(initial.section==='envato');
+  // Below the large breakpoint the section menu moves into a drawer, like the live site.
+  const menuInDrawer=Grid.useBreakpoint().lg===false;
+  const [menuOpen,setMenuOpen]=useState(false);
   const navigate=(next:SettingsSection,tab: 'main'|'oauth'=envatoTab,replace=false)=>{
     const url=new URL(window.location.href);
     if(next==='envato'||next==='lemonsqueezy'){url.searchParams.set('settings','integrations');url.searchParams.set('integration',next);if(next==='envato')url.searchParams.set('tab',tab==='oauth'?'login-with-envato':'main');else url.searchParams.delete('tab');}
@@ -54,10 +58,11 @@ export function SettingsWorkspace(){
     {key:'auto-close',label:'Auto Close & Delete'},
     {key:'integrations',label:'Integrations',children:[{key:'envato',label:'Envato'},{key:'lemonsqueezy',label:'Lemon Squeezy'}]},
   ];
+  const sectionMenu=<Menu mode="inline" items={items} selectedKeys={[section]} openKeys={integrationsOpen?['integrations']:[]} onOpenChange={keys=>setIntegrationsOpen(keys.includes('integrations'))} onClick={({key})=>{navigate(key as SettingsSection);setMenuOpen(false);}}/>;
   return <section className="sbay-settings" aria-label="Settings">
-    <nav className="sbay-settings__menu" aria-label="Settings sections">
-      <Menu mode="inline" items={items} selectedKeys={[section]} openKeys={integrationsOpen?['integrations']:[]} onOpenChange={keys=>setIntegrationsOpen(keys.includes('integrations'))} onClick={({key})=>navigate(key as SettingsSection)}/>
-    </nav>
-    <div className="sbay-settings__content">{section==='general'?<GeneralWorkspace/>:section==='security'?<SecurityWorkspace/>:section==='roles'?<RoleWorkspace/>:section==='categories'?<CategoryWorkspace/>:section==='tags'?<TagWorkspace/>:section==='custom-fields'?<CustomFieldWorkspace/>:section==='assign-rules'?<AssignRuleWorkspace/>:section==='saved-replies'?<SavedReplyWorkspace/>:section==='notifications'?<NotificationTemplateWorkspace/>:section==='weekend'?<WeekendHolidayWorkspace/>:section==='auto-close'?<AutoCloseWorkspace/>:section==='lemonsqueezy'?<LemonSqueezyWorkspace/>:<EnvatoLoginWorkspace tab={envatoTab} onTabChange={tab=>navigate('envato',tab)}/>}</div>
+    {menuInDrawer?null:<nav className="sbay-settings__menu" aria-label="Settings sections">{sectionMenu}</nav>}
+    {menuInDrawer?<Drawer title="Settings" placement="right" size={320} open={menuOpen} onClose={()=>setMenuOpen(false)} closable={{placement:'start'}} destroyOnHidden rootClassName="sbay-settings-drawer">{sectionMenu}</Drawer>:null}
+    <div className="sbay-settings__content">
+      {menuInDrawer?<div className="sbay-settings__toggle"><Button icon={<MenuFoldOutlined/>} aria-label="Settings sections" onClick={()=>setMenuOpen(true)}>Sections</Button></div>:null}{section==='general'?<GeneralWorkspace/>:section==='security'?<SecurityWorkspace/>:section==='roles'?<RoleWorkspace/>:section==='categories'?<CategoryWorkspace/>:section==='tags'?<TagWorkspace/>:section==='custom-fields'?<CustomFieldWorkspace/>:section==='assign-rules'?<AssignRuleWorkspace/>:section==='saved-replies'?<SavedReplyWorkspace/>:section==='notifications'?<NotificationTemplateWorkspace/>:section==='weekend'?<WeekendHolidayWorkspace/>:section==='auto-close'?<AutoCloseWorkspace/>:section==='lemonsqueezy'?<LemonSqueezyWorkspace/>:<EnvatoLoginWorkspace tab={envatoTab} onTabChange={tab=>navigate('envato',tab)}/>}</div>
   </section>;
 }

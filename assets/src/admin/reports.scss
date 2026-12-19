@@ -100,5 +100,10 @@
 
 @media (max-width: 960px) {
 	.sbay-reports { padding: 16px; }
-	.sbay-reports__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.sbay-reports__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 24px 4px; }
+}
+@media (max-width: 575px) {
+	.sbay-reports { padding: 12px; }
+	.sbay-reports__tiles { grid-template-columns: 1fr; gap: 16px; }
+	.sbay-reports__bar { padding: 12px; }
 }

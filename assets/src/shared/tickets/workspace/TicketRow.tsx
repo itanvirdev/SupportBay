@@ -13,6 +13,40 @@ interface ColumnOptions {
 	statusLabels: Record<string, string>;
 }
 
+/** Agent, dates and reply state shown under the title when the Replies, Agent and Date columns are hidden. */
+function TicketInlineMeta({ ticket, mode }: { ticket: WorkspaceTicket; mode: WorkspaceMode }) {
+	const reply = ticket.last_reply_at || ticket.created_at;
+	return (
+		<Flex vertical gap={6} className="sbay-ticket-inline-meta">
+			<Space size={[12, 4]} wrap>
+				{mode === "staff" ? (
+					<Text type="secondary">
+						<UserOutlined /> {ticket.agent_name || "Unassigned"}
+					</Text>
+				) : null}
+				<Tooltip title={`Replied: ${fullDate(reply)}`}>
+					<Text type="secondary">
+						<MessageOutlined /> {relativeDate(reply)}
+					</Text>
+				</Tooltip>
+				<Tooltip title={`Created: ${fullDate(ticket.created_at)}`}>
+					<Text type="secondary">
+						<PlusCircleOutlined /> {relativeDate(ticket.created_at)}
+					</Text>
+				</Tooltip>
+			</Space>
+			{mode === "staff" ? (
+				<Space size={6} wrap>
+					<Tag variant="outlined" style={{ margin: 0 }}>
+						{ticket.reply_count ?? 0}
+					</Tag>
+					{ticket.needs_reply ? <Tag color="red">Need Reply</Tag> : null}
+				</Space>
+			) : null}
+		</Flex>
+	);
+}
+
 export function ticketColumns({ mode, open, showCategories, statusLabels }: ColumnOptions): TableColumnsType<WorkspaceTicket> {
 	const columns: TableColumnsType<WorkspaceTicket> = [
 		{
@@ -21,7 +55,7 @@ export function ticketColumns({ mode, open, showCategories, statusLabels }: Colu
 			render: (_, ticket) => (
 				<Flex gap={12} align="flex-start" className="sbay-ticket-main">
 					{mode === "staff" ? (
-						<Avatar src={ticket.customer_avatar_url || undefined} icon={<UserOutlined />} />
+						<Avatar className="sbay-ticket-avatar" src={ticket.customer_avatar_url || undefined} icon={<UserOutlined />} />
 					) : null}
 					<Flex vertical gap={4} className="sbay-ticket-cell">
 						<Space size={[8, 0]} wrap>
@@ -79,6 +113,7 @@ export function ticketColumns({ mode, open, showCategories, statusLabels }: Colu
 									))
 								: null}
 						</Space>
+						<TicketInlineMeta ticket={ticket} mode={mode} />
 					</Flex>
 				</Flex>
 			),
@@ -89,6 +124,7 @@ export function ticketColumns({ mode, open, showCategories, statusLabels }: Colu
 			key: "replies",
 			title: "Replies",
 			width: 140,
+			responsive: ["lg"],
 			render: (_, ticket) => (
 				<Flex vertical gap={4} align="flex-start">
 					<Tag variant="outlined" style={{ margin: 0 }}>
@@ -102,6 +138,7 @@ export function ticketColumns({ mode, open, showCategories, statusLabels }: Colu
 			key: "agent",
 			title: "Agent",
 			width: 160,
+			responsive: ["lg"],
 			render: (_, ticket) =>
 				ticket.agent_name ? (
 					<Tooltip title={ticket.agent_name}>
@@ -116,6 +153,7 @@ export function ticketColumns({ mode, open, showCategories, statusLabels }: Colu
 		key: "date",
 		title: "Date",
 		width: 170,
+		responsive: ["lg"],
 		render: (_, ticket) => {
 			const reply = ticket.last_reply_at || ticket.created_at;
 			const tip = (label: string, value: string) => (

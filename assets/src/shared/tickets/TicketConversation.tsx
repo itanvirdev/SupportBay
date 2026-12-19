@@ -4,11 +4,12 @@ import {
 	EllipsisOutlined,
 	FlagOutlined,
 	PaperClipOutlined,
+	MenuFoldOutlined,
 	ReloadOutlined,
 	RollbackOutlined,
 	UserOutlined,
 } from "@ant-design/icons";
-import { Alert, Avatar, Button, Card, Col, Divider, Dropdown, Empty, Flex, List, Modal, Row, Space, Spin, Tag, Tooltip, Typography } from "antd";
+import { Alert, Avatar, Button, Card, Col, Divider, Drawer, Dropdown, Empty, Flex, Grid, List, Modal, Row, Space, Spin, Tag, Tooltip, Typography } from "antd";
 import type { MenuProps } from "antd";
 import { Fragment, FormEvent, useEffect, useRef, useState } from "react";
 import { FilePicker } from "../../react/components/FilePicker";
@@ -68,6 +69,10 @@ export function TicketConversation({
 	loadEarlier,
 }: Props) {
 	const [loadingEarlier, setLoadingEarlier] = useState(false);
+	const screens = Grid.useBreakpoint();
+	// Below the large breakpoint the sidebar moves into a drawer opened from the header.
+	const sideInDrawer = screens.lg === false;
+	const [dataOpen, setDataOpen] = useState(false);
 	const showEarlier = async () => {
 		if (!loadEarlier) return;
 		setLoadingEarlier(true);
@@ -294,15 +299,15 @@ export function TicketConversation({
 				<Col xs={24} lg={context ? 18 : 24} className="sbay-detail-main">
 					<Flex vertical gap={16}>
 						<div className="sbay-conversation-header">
-							<Flex align="center" gap={12}>
+							<Flex align="center" gap={12} className="sbay-conversation-title">
 								<Button type="text" icon={<ArrowLeftOutlined />} onClick={back} aria-label="Back to tickets" />
 								<Typography.Title level={4} style={{ margin: 0 }}>
 									{ticket.subject}
 								</Typography.Title>
 							</Flex>
 							<Divider style={{ margin: "12px 0" }} />
-							<Flex justify="space-between" align="center" gap={8} wrap>
-								<Space size={8} wrap>
+							<Flex justify="space-between" align="center" gap={8} wrap className="sbay-conversation-actions">
+								<Space size={8} wrap className="sbay-conversation-actions__left">
 									{permissions?.reply ? (
 										<Button className={composerOpen && type === "reply" ? "is-active" : undefined} onClick={() => toggleComposer("reply")}>Reply</Button>
 									) : null}
@@ -352,6 +357,11 @@ export function TicketConversation({
 										<Dropdown menu={{ items: moreItems }} trigger={["click"]}>
 											<Button icon={<EllipsisOutlined />} aria-label="More ticket actions" />
 										</Dropdown>
+									) : null}
+									{context && sideInDrawer ? (
+										<Tooltip title="Ticket Data">
+											<Button icon={<MenuFoldOutlined />} aria-label="Ticket Data" className="sbay-ticket-data-toggle" onClick={() => setDataOpen(true)} />
+										</Tooltip>
 									) : null}
 								</Space>
 							</Flex>
@@ -495,7 +505,7 @@ export function TicketConversation({
 
 					</Flex>
 				</Col>
-				{context ? (
+				{context && !sideInDrawer ? (
 					<Col xs={24} lg={6} className="sbay-detail-side">
 						<TicketDetailSidebar
 							ticket={ticket}
@@ -510,6 +520,30 @@ export function TicketConversation({
 					</Col>
 				) : null}
 			</Row>
+
+			{context && sideInDrawer ? (
+				<Drawer
+					title="Ticket Data"
+					placement="right"
+					size={420}
+					open={dataOpen}
+					onClose={() => setDataOpen(false)}
+					closable={{ placement: "start" }}
+					destroyOnHidden
+					rootClassName="sbay-ticket-data-drawer"
+				>
+					<TicketDetailSidebar
+						ticket={ticket}
+						context={context}
+						statusLabels={statusLabels}
+						mutate={mutate}
+						transition={transition}
+						openCustomer={openCustomer}
+						userActions={userActions}
+						audience={audience}
+					/>
+				</Drawer>
+			) : null}
 
 			<AttachmentPreviewModal preview={preview} close={() => setPreview(null)} />
 			<Modal

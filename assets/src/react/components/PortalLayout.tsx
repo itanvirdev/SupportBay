@@ -9,15 +9,11 @@ interface PortalLayoutProps {
 	overview: PortalOverview;
 	active: PortalRoute;
 	navigate: (path: string) => void;
-	/** Hide the header account menu where the page already provides one. */
-	showAccount?: boolean;
 	children: ReactNode;
 }
 
-export function PortalLayout({ overview, active, navigate, showAccount = true, children }: PortalLayoutProps) {
+export function PortalLayout({ overview, active, navigate, children }: PortalLayoutProps) {
 	const config = getConfig();
-	const name = config.currentUserName || overview.customer.company || "Customer";
-	const avatarUrl = overview.customer.avatar_url || config.currentUserAvatarUrl || undefined;
 
 	const link = (route: PortalRoute, path: string, label: string): PortalNavItem => ({
 		key: route,
@@ -37,7 +33,6 @@ export function PortalLayout({ overview, active, navigate, showAccount = true, c
 		<PortalShell
 			items={items}
 			activeKey={active}
-			account={showAccount ? { name, avatarUrl } : undefined}
 			notices={config.availabilityNotices}
 		>
 			{children}

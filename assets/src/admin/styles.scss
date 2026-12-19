@@ -13,7 +13,16 @@
 .sbay-admin-workspace-header small{ color: var(--sbay-link, #0a8440); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .sbay-admin-workspace-header > span{ padding: 9px 13px; border: 1px solid #dfe7e2; border-radius: 99px; background: #fff; font-weight: 650; }
 .sbay-admin-intro{ margin: 12px 0 34px; color: #697770; }
-@media (max-width: 782px){.sbay-admin-page{ min-height: calc(100vh - 46px); }.sbay-admin-php-header{ align-items: flex-start; flex-direction: column; gap: 12px; padding: 18px 20px 0; }.sbay-admin-php-header nav{ min-height: 46px; gap: 20px; }.sbay-admin-main{ padding: 28px 20px; }}
+@media (max-width: 782px){
+  .sbay-admin-page{ min-height: calc(100vh - 46px); }
+  /* Logo left, menu right on one row; the menu scrolls sideways when it does not fit. */
+  .sbay-admin-php-header{ min-height: 64px; gap: 12px; padding: 0 12px; }
+  .sbay-admin-php-brand img{ max-width: 140px; height: 28px; }
+  .sbay-admin-php-header nav{ gap: 16px; min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .sbay-admin-php-header nav::-webkit-scrollbar{ display: none; }
+  .sbay-admin-main{ padding: 28px 20px; }
+}
+@media (max-width: 575px){ .sbay-admin-main--tickets,.sbay-admin-main--reports,.sbay-admin-main--settings{ padding: 8px; } }
 .sbay-file-groups{padding:0!important;display:grid!important;grid-template-columns:repeat(2,minmax(220px,1fr));gap:10px!important}
 .sbay-file-groups label{padding:11px;display:flex;align-items:flex-start;gap:9px;border:1px solid #e1e8e4;border-radius:8px;background:#fff}
 .sbay-file-groups input{margin-top:3px}

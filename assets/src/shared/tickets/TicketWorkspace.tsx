@@ -392,7 +392,7 @@ export function TicketWorkspace({
 						optionType="button"
 					/>
 					{showNeedReplySwitch ? (
-						<Space size="small">
+						<Space size="small" className="sbay-filter-need-reply">
 							<Switch size="small" checked={query.needReply} onChange={toggleNeedReply} aria-label="Need Reply" />
 							<Typography.Text onClick={toggleNeedReply} style={{ cursor: "pointer", userSelect: "none" }}>
 								Need Reply
@@ -400,6 +400,7 @@ export function TicketWorkspace({
 						</Space>
 					) : null}
 					<Input.Search
+						className="sbay-filter-search"
 						style={{ marginLeft: "auto", width: 260, maxWidth: "100%" }}
 						placeholder="Search keyword"
 						aria-label="Search tickets"

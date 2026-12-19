@@ -597,3 +597,33 @@ body {
 .sbay-rich-text-editor__saved-replies.has-placeholders {
 	right: 166px;
 }
+
+
+// Phones: a smaller logo and less white space around the content.
+@media (max-width: 767px) {
+	body.supportbay-portal {
+		.sbay-portal-container {
+			padding-left: 8px;
+			padding-right: 8px;
+		}
+		.sbay-portal-content {
+			padding: 8px 0 16px;
+		}
+		.sbay-portal-logo {
+			height: 28px !important;
+		}
+		// Home and Tickets stay on one line.
+		.sbay-portal-menu.sbay-ant-menu {
+			flex-wrap: nowrap;
+			border-bottom: 0;
+			.sbay-ant-menu-item {
+				padding-inline: 10px;
+				white-space: nowrap;
+			}
+		}
+		.sbay-portal-layout > header,
+		.sbay-portal-layout > .sbay-ant-layout-header {
+			padding-inline: 0;
+		}
+	}
+}

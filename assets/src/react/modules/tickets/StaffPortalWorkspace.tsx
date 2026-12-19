@@ -44,7 +44,6 @@ export function StaffPortalWorkspace({ navigate }: Props) {
 			]}
 			activeKey="tickets"
 			// The tickets list already has its own account menu in the queue tabs.
-			account={ticketId !== null ? { name: config.currentUserName || "Support staff", avatarUrl: config.currentUserAvatarUrl } : undefined}
 		>
 			{content}
 		</PortalShell>

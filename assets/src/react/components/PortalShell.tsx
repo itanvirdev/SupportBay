@@ -1,8 +1,6 @@
-import { LockOutlined, LogoutOutlined, UserOutlined } from "@ant-design/icons";
 import type { MenuProps } from "antd";
-import { Alert, Avatar, Dropdown, Flex, Layout, Menu } from "antd";
+import { Alert, Flex, Layout, Menu } from "antd";
 import type { ReactNode } from "react";
-import { accountLinks } from "../core/accountLinks";
 import { getConfig } from "../core/config";
 import { PortalCopyright } from "./PortalCopyright";
 
@@ -16,11 +14,6 @@ export interface PortalNavItem {
 	onClick?: () => void;
 }
 
-export interface PortalAccount {
-	name: string;
-	avatarUrl?: string | null;
-}
-
 export interface PortalNotice {
 	type: string;
 	message: string;
@@ -29,8 +22,6 @@ export interface PortalNotice {
 interface PortalShellProps {
 	items: PortalNavItem[];
 	activeKey: string;
-	/** Shows the account menu (sign out) in the header when provided. */
-	account?: PortalAccount;
 	notices?: PortalNotice[];
 	children: ReactNode;
 }
@@ -39,7 +30,7 @@ interface PortalShellProps {
  * Shared front-end shell for the customer portal and the staff workspace:
  * logo and navigation header, page content and the copyright line.
  */
-export function PortalShell({ items, activeKey, account, notices = [], children }: PortalShellProps) {
+export function PortalShell({ items, activeKey, notices = [], children }: PortalShellProps) {
 	const config = getConfig();
 
 	const menuItems: MenuProps["items"] = items.map(item => ({
@@ -58,25 +49,6 @@ export function PortalShell({ items, activeKey, account, notices = [], children 
 		),
 	}));
 
-	const accountItems: MenuProps["items"] = account
-		? [
-				{ key: "name", label: <strong>{account.name}</strong>, disabled: true },
-				{ type: "divider" },
-				{ key: "profile", icon: <UserOutlined />, label: <a href={accountLinks().profile}>Profile</a> },
-				{ key: "password", icon: <LockOutlined />, label: <a href={accountLinks().password}>Change Password</a> },
-				...(config.staffDashboardAccess && config.staffDashboardUrl
-					? [{ key: "dashboard", label: <a href={config.staffDashboardUrl}>WordPress Dashboard</a> }]
-					: []),
-				{ type: "divider" },
-				{
-					key: "logout",
-					danger: true,
-					icon: <LogoutOutlined />,
-					label: <a href={config.logoutUrl}>Sign out</a>,
-				},
-			]
-		: [];
-
 	return (
 		<Layout className="sbay-portal-layout">
 			<Header>
@@ -86,21 +58,10 @@ export function PortalShell({ items, activeKey, account, notices = [], children 
 						aria-label={`${config.siteName} support portal`}
 						style={{ display: "flex", alignItems: "center", height: "100%" }}
 					>
-						<img src={config.portalLogoUrl} alt={config.siteName} style={{ display: "block", height: 36, width: "auto", maxWidth: "100%" }} />
+						<img className="sbay-portal-logo" src={config.portalLogoUrl} alt={config.siteName} style={{ display: "block", height: 36, width: "auto", maxWidth: "100%" }} />
 					</a>
 					<Flex align="center" gap={16} style={{ minWidth: 0 }}>
-						<Menu mode="horizontal" selectedKeys={[activeKey]} items={menuItems} style={{ flex: "auto", minWidth: 0 }} />
-						{account ? (
-							<Dropdown menu={{ items: accountItems }} trigger={["click"]} arrow>
-								<Avatar
-									src={account.avatarUrl || undefined}
-									style={{ cursor: "pointer", flex: "none" }}
-									aria-label="Account menu"
-								>
-									{account.name.charAt(0).toUpperCase()}
-								</Avatar>
-							</Dropdown>
-						) : null}
+						<Menu className="sbay-portal-menu" mode="horizontal" disabledOverflow selectedKeys={[activeKey]} items={menuItems} style={{ flex: "auto", minWidth: 0 }} />
 					</Flex>
 				</Flex>
 			</Header>

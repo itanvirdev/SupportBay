@@ -181,7 +181,6 @@ function App() {
       overview={overview}
       active={route.active}
       navigate={navigate}
-      showAccount={route.active !== 'tickets'}
     >
       <Suspense fallback={<PortalState loading message="Loading page…" />}>{page}</Suspense>
     </PortalLayout>
