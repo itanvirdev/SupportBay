@@ -2,7 +2,9 @@ import { lazy, StrictMode, Suspense, useEffect, useState, type ReactNode } from 
 import { createRoot } from 'react-dom/client';
 import { portalApi } from './api/portal';
 import type { PortalOverview } from './api/types';
+import { PortalPageLoading } from './components/PortalPageLoading';
 import { PortalLayout, type PortalRoute } from './components/PortalLayout';
+import { PortalShell } from './components/PortalShell';
 import { PortalState } from './components/PortalState';
 import { getConfig } from './core/config';
 import { SupportBayConfigProvider } from './core/ConfigProvider';
@@ -128,7 +130,14 @@ function App() {
     return <Suspense fallback={<PortalState loading message="Loading authentication…" />}><AuthPage mode={authMode} navigate={navigate}/></Suspense>;
   }
 
-  if (config.staffDashboardAccess) return <Suspense fallback={<PortalState loading message="Loading your staff workspace…" />}><StaffPortalWorkspace navigate={navigate}/></Suspense>;
+  if (config.staffDashboardAccess) {
+    const staffFallback = (
+      <PortalShell items={[{ key: 'home', label: 'Home', href: config.homeUrl }, { key: 'tickets', label: 'Tickets', href: `${config.portalUrl}tickets/` }]} activeKey="tickets">
+        <PortalPageLoading message="Loading your staff workspace…" />
+      </PortalShell>
+    );
+    return <Suspense fallback={staffFallback}><StaffPortalWorkspace navigate={navigate}/></Suspense>;
+  }
 
   if (authRoute) {
     window.history.replaceState({}, '', `${portalPath}/tickets/`);
@@ -144,8 +153,13 @@ function App() {
     return <PortalState title="We couldn't load your portal" message="Please try again in a moment." />;
   }
 
+  // Header, footer and card render straight away; the spinner sits inside the card until the overview arrives.
   if (!overview) {
-    return <PortalState loading message="Loading your support workspace…" />;
+    return (
+      <PortalLayout overview={null} active={route.active} navigate={navigate}>
+        <PortalPageLoading message="Loading your support workspace…" />
+      </PortalLayout>
+    );
   }
 
   let page: ReactNode = <TicketsPage navigate={navigate} />;
@@ -182,7 +196,7 @@ function App() {
       active={route.active}
       navigate={navigate}
     >
-      <Suspense fallback={<PortalState loading message="Loading page…" />}>{page}</Suspense>
+      <Suspense fallback={<PortalPageLoading message="Loading page…" />}>{page}</Suspense>
     </PortalLayout>
   );
 }

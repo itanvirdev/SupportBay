@@ -1,6 +1,6 @@
 import { Alert, Button, Flex, Form, Input } from "antd";
 import { useEffect, useState } from "react";
-import { PortalState } from "../../components/PortalState";
+import { PortalPageLoading } from "../../components/PortalPageLoading";
 import { RequestState } from "../../../shared/components/RequestState";
 import { portalApi } from "../../api/portal";
 import type { ChangePasswordInput, PortalAccount } from "../../api/types";
@@ -42,7 +42,7 @@ export function ChangePasswordPage() {
 	};
 
 	if (!account && loadError) return <RequestState title="Account unavailable" message={loadError} />;
-	if (!account) return <PortalState loading message="Loading your account…" />;
+	if (!account) return <PortalPageLoading message="Loading your account…" />;
 
 	return (
 		<AccountLayout

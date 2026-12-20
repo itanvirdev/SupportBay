@@ -1,7 +1,7 @@
 import { DeleteOutlined, UploadOutlined, UserOutlined } from "@ant-design/icons";
 import { Alert, Avatar, Button, Col, Divider, Flex, Form, Input, List, Row, Space, Tag, Typography, Upload } from "antd";
 import { useCallback, useEffect, useState } from "react";
-import { PortalState } from "../../components/PortalState";
+import { PortalPageLoading } from "../../components/PortalPageLoading";
 import { RequestState } from "../../../shared/components/RequestState";
 import { portalApi } from "../../api/portal";
 import type { PortalAccount, PortalProfile, PortalProviderConnection, UpdateProfileInput } from "../../api/types";
@@ -107,7 +107,7 @@ export function ProfilePage({ onUpdated, showProviders = true }: ProfilePageProp
 	};
 
 	if (!account && loadError) return <RequestState title="Profile unavailable" message={loadError} retry={() => void load()} />;
-	if (!account || !profile) return <PortalState loading message="Loading your profile…" />;
+	if (!account || !profile) return <PortalPageLoading message="Loading your profile…" />;
 
 	return (
 		<AccountLayout

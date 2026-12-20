@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { portalApi } from "../../api/portal";
 import type { PortalTicketDetail } from "../../api/types";
-import { PortalState } from "../../components/PortalState";
+import { PortalPageLoading } from "../../components/PortalPageLoading";
 import { getConfig } from "../../core/config";
 import { RequestState } from "../../../shared/components/RequestState";
 import { useAutoRefresh } from "../../../shared/tickets/useAutoRefresh";
@@ -147,7 +147,7 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
 	if (!detail && loadError) {
 		return <RequestState title="Ticket unavailable" message={loadError} retry={() => void loadDetail(false)} />;
 	}
-	if (!detail || !view) return <PortalState loading message="Loading ticket conversation…" />;
+	if (!detail || !view) return <PortalPageLoading message="Loading ticket conversation…" />;
 
 	const guard = async <T,>(task: () => Promise<T>): Promise<T> => {
 		mutationPending.current = true;

@@ -2,7 +2,7 @@ import { Avatar, Card, Col, Descriptions, Empty, Flex, Row, Tag, Typography } fr
 import { useEffect, useState } from "react";
 import { portalApi } from "../../api/portal";
 import type { PortalVerification } from "../../api/types";
-import { PortalState } from "../../components/PortalState";
+import { Preloader } from "../../../shared/components/Preloader";
 import { formatDate } from "../../core/date";
 
 export function PurchasesPage() {
@@ -25,7 +25,7 @@ export function PurchasesPage() {
 			</Flex>
 
 			{!purchases ? (
-				<PortalState loading message="Loading verified purchases…" />
+				<Preloader compact label="Loading verified purchases…" />
 			) : purchases.length === 0 ? (
 				<Card>
 					<Empty description="No verified purchases are connected yet." />

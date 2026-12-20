@@ -1,6 +1,6 @@
 import type { TicketUserActions, TicketUserItem } from "./TicketUserCard";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { PortalState } from "../../react/components/PortalState";
+import { PortalPageLoading } from "../../react/components/PortalPageLoading";
 import { RequestState } from "../components/RequestState";
 import type { SavedReply } from "./savedReply";
 import {
@@ -306,7 +306,7 @@ export function StaffTicketsWorkspace({ api, nav, settings, wrap }: Props) {
 			);
 		}
 		if (error) return frame(<RequestState title="Ticket could not be loaded" message={error} retry={() => void loadDetail()} />);
-		return frame(<PortalState loading message="Loading ticket conversation…" />);
+		return frame(<PortalPageLoading message="Loading ticket conversation…" />);
 	}
 
 	return frame(

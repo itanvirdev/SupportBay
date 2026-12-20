@@ -1,6 +1,6 @@
 import { ClearOutlined } from "@ant-design/icons";
 import type { SelectProps } from "antd";
-import { Alert, Badge, Button, Card, Divider, Flex, Input, Radio, Select, Skeleton, Space, Switch, Table, Tooltip, Typography } from "antd";
+import { Alert, Badge, Button, Card, Divider, Empty, Flex, Input, Radio, Select, Skeleton, Space, Switch, Table, Tooltip, Typography } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RequestState } from "../components/RequestState";
 import { TicketQueueTabs } from "./workspace/TicketQueueTabs";
@@ -176,17 +176,6 @@ export function TicketWorkspace({
 			setBulkPending(false);
 		}
 	};
-	const hasFilters = Boolean(
-		query.search ||
-			query.priority ||
-			query.status ||
-			query.assignment ||
-			query.agentId ||
-			query.categoryId ||
-			query.tagId ||
-			query.customFieldId ||
-			query.needReply
-	);
 	const filtersPristine =
 		query.search === "" &&
 		query.priority === "" &&
@@ -348,19 +337,7 @@ export function TicketWorkspace({
 	) : error && !result ? (
 		<RequestState compact title="Tickets could not be loaded" message={error} retry={() => reload(false)} />
 	) : (
-		<RequestState
-			compact
-			title={hasFilters ? "No matching tickets" : "No tickets yet"}
-			message={
-				hasFilters
-					? "Adjust or reset the filters to see other conversations."
-					: mode === "customer"
-						? "Your support conversations will appear here after you create a ticket."
-						: "New customer conversations will appear here."
-			}
-			action={hasFilters ? resetFilters : createTicket}
-			actionLabel={hasFilters ? "Reset filters" : createTicket ? "Create ticket" : undefined}
-		/>
+		<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
 	);
 
 	return (

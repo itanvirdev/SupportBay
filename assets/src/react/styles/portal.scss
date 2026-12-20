@@ -424,9 +424,18 @@ body {
 		}
 	}
 }
+// Always the full container width (auto margins would otherwise shrink it to its content inside the flex column).
 .sbay-staff-portal {
+	width: 100%;
 	max-width: 1480px;
 	margin: 0 auto;
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+
+	> .sbay-detail-card {
+		flex: 1 1 auto;
+	}
 }
 .sbay-empty {
 	padding: 36px 0;
@@ -626,4 +635,14 @@ body {
 			padding-inline: 0;
 		}
 	}
+}
+
+// In-card loading: the white card keeps its size while the content loads.
+.sbay-page--loading {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 480px;
+	background: #fff;
+	border-radius: 8px;
 }
