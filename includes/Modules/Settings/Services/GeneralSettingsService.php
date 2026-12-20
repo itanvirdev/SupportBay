@@ -10,6 +10,9 @@ use SupportBay\Core\Security\SecretCipher;
 
 final class GeneralSettingsService {
   /** @var array<string, string[]> */
+  private const EMAIL_BACKGROUND = '#f3f3f3';
+  private const EMAIL_FOOTER_COLOR = '#7a7a7a';
+  private const EMAIL_FOOTER_TEXT = 'This is an automated message, so please do not reply to this email. Use the ticket link above to respond.';
   private const FILE_GROUPS = [
     'photos'=>['jpg','jpeg','png','webp','gif'], 'videos'=>['mp4','webm','mov','avi','ogv'],
     'audios'=>['mp3','wav','aac','ogg','flac','m4a','wma'], 'docs'=>['doc','docx','xls','xlsx'],
@@ -38,6 +41,7 @@ final class GeneralSettingsService {
     if ($pageId>0&&get_post_status($pageId)!=='publish') { $pageId=0; }
     $dashboardLogoId=$this->normalizeLogoAttachmentId($settings['dashboard_logo_attachment_id']??0);
     $portalLogoId=$this->normalizeLogoAttachmentId($settings['portal_logo_attachment_id']??0);
+    $emailLogoId=$this->normalizeLogoAttachmentId($settings['email_logo_attachment_id']??0);
     return [
       'registration_override'=>$override,
       'disable_registration_form'=>$disabled,
@@ -67,6 +71,13 @@ final class GeneralSettingsService {
       'portal_logo_attachment_id'=>$portalLogoId,
       'portal_logo_url'=>$this->logoUrl($portalLogoId),
       'default_logo_url'=>$this->defaultLogoUrl(),
+      'email_background_color'=>$this->normalizeColor($settings['email_background_color']??'',self::EMAIL_BACKGROUND),
+      'email_logo_attachment_id'=>$emailLogoId,
+      'email_logo_url'=>$emailLogoId>0?$this->logoUrl($emailLogoId):'',
+      'email_header_title'=>$this->normalizeEmailHeaderTitle($settings['email_header_title']??''),
+      'email_border_radius'=>$this->normalizeEmailRadius($settings['email_border_radius']??12),
+      'email_footer_text'=>$this->normalizeEmailFooterText($settings['email_footer_text']??null),
+      'email_footer_color'=>$this->normalizeColor($settings['email_footer_color']??'',self::EMAIL_FOOTER_COLOR),
       'file_upload_enabled'=>(bool)($settings['file_upload_enabled']??true),
       'file_upload_max_size_mb'=>$this->normalizeFileSize($settings['file_upload_max_size_mb']??20),
       'file_upload_allowed_groups'=>$this->normalizeFileGroups($settings['file_upload_allowed_groups']??['photos']),
@@ -146,6 +157,19 @@ final class GeneralSettingsService {
   public function purchaseProviderFieldLabel(): string { return $this->normalizeProviderFieldLabel($this->repository->all()['purchase_provider_field_label']??'Purchase provider'); }
   public function dashboardLogoUrl(): string { return $this->logoUrl($this->normalizeLogoAttachmentId($this->repository->all()['dashboard_logo_attachment_id']??0)); }
   public function portalLogoUrl(): string { return $this->logoUrl($this->normalizeLogoAttachmentId($this->repository->all()['portal_logo_attachment_id']??0)); }
+  /** @return array{background_color:string,logo_url:string,header_title:string,border_radius:int,footer_text:string,footer_color:string} */
+  public function emailDesign(): array {
+    $settings=$this->repository->all();
+    $logoId=$this->normalizeLogoAttachmentId($settings['email_logo_attachment_id']??0);
+    return [
+      'background_color'=>$this->normalizeColor($settings['email_background_color']??'',self::EMAIL_BACKGROUND),
+      'logo_url'=>$logoId>0?$this->logoUrl($logoId):'',
+      'header_title'=>$this->normalizeEmailHeaderTitle($settings['email_header_title']??''),
+      'border_radius'=>$this->normalizeEmailRadius($settings['email_border_radius']??12),
+      'footer_text'=>$this->normalizeEmailFooterText($settings['email_footer_text']??null),
+      'footer_color'=>$this->normalizeColor($settings['email_footer_color']??'',self::EMAIL_FOOTER_COLOR),
+    ];
+  }
   public function fileUploadEnabled(): bool { return (bool)($this->repository->all()['file_upload_enabled']??true); }
   public function fileUploadMaxSizeMb(): int { return $this->normalizeFileSize($this->repository->all()['file_upload_max_size_mb']??20); }
   /** @return string[] */
@@ -245,11 +269,17 @@ final class GeneralSettingsService {
     if (array_key_exists('multiple_role_selector_enabled',$data)) {
       $settings['multiple_role_selector_enabled']=filter_var($data['multiple_role_selector_enabled'],FILTER_VALIDATE_BOOL);
     }
-    foreach (['dashboard_logo_attachment_id','portal_logo_attachment_id'] as $logoKey) {
+    foreach (['dashboard_logo_attachment_id','portal_logo_attachment_id','email_logo_attachment_id'] as $logoKey) {
       if (array_key_exists($logoKey,$data)) {
         $settings[$logoKey]=$this->normalizeLogoAttachmentId($data[$logoKey]);
       }
     }
+    foreach (['email_background_color'=>self::EMAIL_BACKGROUND,'email_footer_color'=>self::EMAIL_FOOTER_COLOR] as $colorKey=>$fallback) {
+      if (array_key_exists($colorKey,$data)) { $settings[$colorKey]=$this->normalizeColor($data[$colorKey],$fallback); }
+    }
+    if (array_key_exists('email_border_radius',$data)) { $settings['email_border_radius']=$this->normalizeEmailRadius($data['email_border_radius']); }
+    if (array_key_exists('email_header_title',$data)) { $settings['email_header_title']=$this->normalizeEmailHeaderTitle($data['email_header_title']); }
+    if (array_key_exists('email_footer_text',$data)) { $settings['email_footer_text']=$this->normalizeEmailFooterText($data['email_footer_text']); }
     if (array_key_exists('file_upload_enabled',$data)) { $settings['file_upload_enabled']=filter_var($data['file_upload_enabled'],FILTER_VALIDATE_BOOL); }
     if (array_key_exists('file_upload_max_size_mb',$data)) { $settings['file_upload_max_size_mb']=$this->normalizeFileSize($data['file_upload_max_size_mb']); }
     if (array_key_exists('file_upload_allowed_groups',$data)) { $settings['file_upload_allowed_groups']=$this->normalizeFileGroups($data['file_upload_allowed_groups']); }
@@ -317,6 +347,24 @@ final class GeneralSettingsService {
 
   private function defaultLogoUrl(): string {
     return esc_url_raw(SBAY_PLUGIN_URL.'assets/images/supportbay-logo.svg');
+  }
+
+  private function normalizeColor(mixed $value,string $fallback): string {
+    $color=sanitize_hex_color(is_string($value)?trim($value):'');
+    return $color!==null&&$color!==''?strtolower($color):$fallback;
+  }
+
+  private function normalizeEmailHeaderTitle(mixed $value): string {
+    return mb_substr(sanitize_text_field(wp_unslash((string)$value)),0,120);
+  }
+
+  private function normalizeEmailRadius(mixed $value): int {
+    return min(32,max(0,(int)$value));
+  }
+
+  private function normalizeEmailFooterText(mixed $value): string {
+    if ($value===null) { return self::EMAIL_FOOTER_TEXT; }
+    return mb_substr(sanitize_textarea_field(wp_unslash((string)$value)),0,500);
   }
 
   private function normalizeTrackIdLength(mixed $length): int {

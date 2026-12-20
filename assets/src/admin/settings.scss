@@ -92,3 +92,38 @@
 .sbay-ant-form-item .sbay-ant-form-item-label{overflow:visible}
 
 .sbay-setting-link{margin-left:8px;color:var(--sbay-link,#0a8440)}
+
+.sbay-email-design {
+	&__form { flex: 1 1 280px; min-width: 260px; }
+	&__preview {
+		flex: 1 1 340px;
+		min-width: 280px;
+		padding: 24px 16px;
+		border: 1px solid rgba(0, 0, 0, 0.08);
+		border-radius: 8px;
+		align-self: flex-start;
+	}
+	&__card { background: #fff; overflow: hidden; }
+	&__title { font-size: 20px; font-weight: 700; color: #111; &.is-below { text-align: left; margin-top: 10px; } }
+	&__head {
+		padding: 18px 24px;
+		text-align: center;
+		border-bottom: 1px solid #eee;
+		img { max-width: 200px; max-height: 48px; height: auto; }
+	}
+	&__body { padding: 20px 24px; font-size: 14px; line-height: 1.6; color: #444; p { margin: 0 0 12px; } }
+	&__foot { margin-top: 16px; text-align: center; font-size: 12px; line-height: 1.6; white-space: pre-line; }
+}
+
+.sbay-email-design__logo {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin-top: 10px;
+	padding: 12px;
+	min-height: 72px;
+	background: #fafafa;
+	border: 1px dashed rgba(0, 0, 0, 0.15);
+	border-radius: 8px;
+	img { max-width: 240px; max-height: 56px; height: auto; }
+}

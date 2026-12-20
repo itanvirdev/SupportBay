@@ -17,6 +17,7 @@ use SupportBay\Modules\Notifications\Listeners\SendTicketLifecycleEmail;
 use SupportBay\Modules\Notifications\Listeners\SendTicketAssignedEmail;
 use SupportBay\Modules\Notifications\Repositories\NotificationPreferenceRepository;
 use SupportBay\Modules\Notifications\Repositories\NotificationTemplateRepository;
+use SupportBay\Modules\Notifications\Services\EmailLayout;
 use SupportBay\Modules\Notifications\Services\NotificationPreferenceService;
 use SupportBay\Modules\Notifications\Services\NotificationService;
 use SupportBay\Modules\Notifications\Services\NotificationTemplateService;
@@ -55,6 +56,7 @@ final class NotificationServiceProvider extends ServiceProvider {
       NotificationChannel::class,
       WordPressEmailChannel::class,
     );
+    $container->singleton(EmailLayout::class);
     $container->singleton(NotificationService::class);
     $container->singleton(NotificationPreferenceRepository::class);
     $container->singleton(NotificationTemplateRepository::class);

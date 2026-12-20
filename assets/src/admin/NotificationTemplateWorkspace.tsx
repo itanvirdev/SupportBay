@@ -1,6 +1,7 @@
-import { BellOutlined, EditOutlined, InfoCircleOutlined, ReloadOutlined, SendOutlined } from '@ant-design/icons';
+import { BellOutlined, BgColorsOutlined, EditOutlined, InfoCircleOutlined, ReloadOutlined, SendOutlined } from '@ant-design/icons';
 import { App, Button, Flex, Form, Input, Modal, Table, Tag, Tooltip, Typography, Switch } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
+import { EmailDesignModal } from './EmailDesignModal';
 import { RichTextEditor } from '../shared/editor/RichTextEditor';
 import { adminGet, adminPut } from './api';
 import './settings.scss';
@@ -23,6 +24,7 @@ export function NotificationTemplateWorkspace() {
 	const [draft, setDraft] = useState<NotificationTemplate | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [saving, setSaving] = useState(false);
+	const [designOpen, setDesignOpen] = useState(false);
 
 	const load = useCallback(async () => {
 		setLoading(true);
@@ -62,7 +64,10 @@ export function NotificationTemplateWorkspace() {
 			{saving ? <Preloader label="Saving…" /> : null}
 			<Flex className="sbay-catalog__head" justify="space-between" align="center" gap={12} wrap>
 				<Typography.Title level={4} style={{ margin: 0 }}>Email Notifications</Typography.Title>
-				<Tooltip title="Reload"><Button icon={<ReloadOutlined />} onClick={() => void load()} aria-label="Reload Email Notifications" /></Tooltip>
+				<Flex gap={8}>
+					<Button icon={<BgColorsOutlined />} onClick={() => setDesignOpen(true)}>Email Design</Button>
+					<Tooltip title="Reload"><Button icon={<ReloadOutlined />} onClick={() => void load()} aria-label="Reload Email Notifications" /></Tooltip>
+				</Flex>
 			</Flex>
 			<Table<NotificationTemplate>
 				size="middle"
@@ -97,6 +102,7 @@ export function NotificationTemplateWorkspace() {
 					</Form>
 				) : null}
 			</Modal>
+			<EmailDesignModal open={designOpen} onClose={() => setDesignOpen(false)} />
 		</section>
 	);
 }
