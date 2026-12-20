@@ -537,7 +537,6 @@ export function TicketWorkspace({
 					},
 				})}
 				locale={{ emptyText: emptyNode }}
-				scroll={{ x: 640 }}
 				footer={() => (
 					<Flex justify="space-between" align="center" gap={12} wrap>
 						{mode === "staff" ? (
