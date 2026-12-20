@@ -30,7 +30,7 @@ It is designed around:
 
 The architecture is intentionally provider-agnostic.
 
-SupportBay itself never depends directly on Envato, EDD, WooCommerce, Paddle, LemonSqueezy, Freemius, or any external marketplace.
+SupportBay itself never depends directly on Envato, EDD, WooCommerce, Paddle, Freemius, or any external marketplace.
 
 Instead every external system is connected through the Integration layer.
 
@@ -258,7 +258,6 @@ Freemius
 
 Paddle
 
-LemonSqueezy
 ```
 
 Providers communicate with external APIs.
@@ -1379,7 +1378,6 @@ WooCommerce
 
 Paddle
 
-LemonSqueezy
 
 Freemius
 
@@ -2241,7 +2239,6 @@ Freemius
 
 Paddle
 
-LemonSqueezy
 
 Gumroad
 ```

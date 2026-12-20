@@ -904,7 +904,6 @@ Features
 
 Initially
 
-- LemonSqueezy
 - Future EDD
 - Future Freemius
 
@@ -1521,10 +1520,6 @@ Status
 ```
 
 ---
-
-```
-LemonSqueezy
-```
 
 Status
 

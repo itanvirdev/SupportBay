@@ -293,7 +293,6 @@ The same architecture should support:
 - WooCommerce
 - Freemius
 - Paddle
-- Lemon Squeezy
 - Gumroad
 - OpenAI
 - Google

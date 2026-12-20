@@ -78,7 +78,7 @@ Business logic should never know how Envato works.
 
 Business logic should never know how Paddle works.
 
-Business logic should never know how LemonSqueezy works.
+Business logic should never know how a specific marketplace works.
 
 Instead
 
@@ -236,7 +236,6 @@ Freemius
 
 Paddle
 
-LemonSqueezy
 
 Instead
 
@@ -798,7 +797,6 @@ Freemius
 
 Paddle
 
-LemonSqueezy
 
 OpenAI
 
@@ -1721,7 +1719,6 @@ Manage product licenses.
 Future providers
 
 ```
-LemonSqueezy
 
 Freemius
 
@@ -2195,7 +2192,6 @@ Freemius
 
 Paddle
 
-LemonSqueezy
 
 Gumroad
 ```
@@ -2209,7 +2205,6 @@ PayPal
 
 Paddle
 
-LemonSqueezy
 ```
 
 AI
@@ -2639,7 +2634,6 @@ Freemius
 
 Paddle
 
-LemonSqueezy
 
 Gumroad
 
@@ -3237,7 +3231,6 @@ Freemius
 
 Paddle
 
-LemonSqueezy
 ```
 
 Instead they depend on Integration Contracts.

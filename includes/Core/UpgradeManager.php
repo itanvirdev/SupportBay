@@ -19,6 +19,12 @@ final class UpgradeManager {
   /** @return array<string, callable():void> */
   private static function migrations(): array {
     // Ordered data migrations begin here after the consolidated v1 schema ships.
-    return [];
+    return [
+      '0.2.37' => static function (): void {
+        // Lemon Squeezy support was removed; its provider row also holds the saved settings.
+        global $wpdb;
+        $wpdb->delete(\SupportBay\Modules\Providers\Database\ProviderSchema::tableName(), ['slug' => 'lemonsqueezy']);
+      },
+    ];
   }
 }

@@ -148,7 +148,6 @@ The Verification module never communicates directly with:
 - WooCommerce
 - Freemius
 - Paddle
-- Lemon Squeezy
 - Gumroad
 
 Instead, it requests verification data through the Integration Manager.

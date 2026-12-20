@@ -76,7 +76,6 @@ woocommerce
 freemius
 paddle
 gumroad
-lemonsqueezy
 custom
 ```
 

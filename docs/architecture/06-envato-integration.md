@@ -33,7 +33,6 @@ Examples:
 - WooCommerce
 - Freemius
 - Paddle
-- Lemon Squeezy
 - Gumroad
 
 ---
@@ -135,8 +134,8 @@ The Main tab also provides two entitlement policies:
 
 If no purchase-verification provider is enabled, the ticket form omits the
 purchase-code/key field entirely and permits ordinary ticket creation. Each
-provider supplies its own editable field label, such as **Envato Purchase Code**,
-**LemonSqueezy License Key**, or **EDD License Key**.
+provider supplies its own editable field label, such as **Envato Purchase Code** or
+**EDD License Key**.
 
 When a ticket includes a new purchase code, SupportBay calls Envato using the
 configured server token and stores a provider snapshot. Subsequent tickets using

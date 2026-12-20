@@ -53,7 +53,6 @@ Examples:
 - WooCommerce
 - Freemius
 - Paddle
-- Lemon Squeezy
 - Gumroad
 
 ---
@@ -483,7 +482,6 @@ Planned integrations include:
 - WooCommerce
 - Freemius
 - Paddle
-- Lemon Squeezy
 - Gumroad
 - Custom API Providers
 

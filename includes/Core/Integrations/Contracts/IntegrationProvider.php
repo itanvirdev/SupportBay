@@ -18,7 +18,6 @@ use SupportBay\Modules\Providers\Enums\ProviderCategory;
  * - WooCommerce
  * - Freemius
  * - Paddle
- * - Lemon Squeezy
  * - OpenAI
  * - Gemini
  * - SMTP

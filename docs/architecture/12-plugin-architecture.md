@@ -221,8 +221,7 @@ Provider/
     ├── EDD/
     ├── WooCommerce/
     ├── Freemius/
-    ├── Paddle/
-    └── LemonSqueezy/
+    └── Paddle/
 ```
 
 Each provider implements the same contract.

@@ -90,7 +90,6 @@ paddle
 
 gumroad
 
-lemonsqueezy
 ```
 
 ---
