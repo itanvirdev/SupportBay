@@ -9,7 +9,7 @@ import {
 	RollbackOutlined,
 	UserOutlined,
 } from "@ant-design/icons";
-import { Alert, Avatar, Button, Card, Col, Divider, Drawer, Dropdown, Empty, Flex, Grid, List, Modal, Row, Space, Spin, Tag, Tooltip, Typography } from "antd";
+import { Alert, Avatar, Button, Card, Col, Divider, Drawer, Dropdown, Empty, Flex, Grid, List, Modal, Row, Skeleton, Space, Spin, Tag, Tooltip, Typography } from "antd";
 import type { MenuProps } from "antd";
 import { Fragment, FormEvent, useEffect, useRef, useState } from "react";
 import { FilePicker } from "../../react/components/FilePicker";
@@ -42,7 +42,7 @@ export interface TicketContext {
   options:{categories:Array<{id:number;name:string}>;tags:Array<{id:number;name:string;color:string|null}>;custom_fields:Array<{id:number;name:string;type:string;options:string[];category_ids:number[]}>;agents:Array<{id:number;name:string;avatar_url?:string|null}>};
   permissions:{reply:boolean;internal_note:boolean;assign:boolean;category:boolean;tags:boolean;custom_fields:boolean;priority:boolean;status:boolean;email:boolean;verification:boolean;delete:boolean;user?:boolean};
 }
-interface Props { ticket:ConversationTicket;messages:ConversationMessage[];context?:TicketContext;statusLabels?:Record<string,string>;back:()=>void;refresh?:()=>void|Promise<void>;submit:(content:string,type:'reply'|'internal_note',files:File[],close:boolean,onUploaded?:(count:number)=>void)=>Promise<void>;transition:(action:'resolve'|'close'|'reopen')=>Promise<void>;download:(file:TicketAttachment)=>Promise<Blob>;previewAttachments?:boolean;mutate:(action:string,value:unknown)=>Promise<void>;permDelete?:()=>Promise<void>;loadSavedReplies?:()=>Promise<SavedReply[]>;trackSavedReply?:(id:number)=>Promise<void>;openCustomer?:(id:number)=>void;audience?:'staff'|'customer';fileUpload?:{enabled:boolean;maxSizeMb:number;allowedExtensions:string[]};notices?:Array<{type:'info'|'warning'|'error';text:string}>;customerActions?:{close:boolean;reopen:boolean};userActions?:TicketUserActions;hiddenCount?:number;loadEarlier?:()=>Promise<void> }
+interface Props { ticket:ConversationTicket;messages:ConversationMessage[];context?:TicketContext;statusLabels?:Record<string,string>;back:()=>void;refresh?:()=>void|Promise<void>;submit:(content:string,type:'reply'|'internal_note',files:File[],close:boolean,onUploaded?:(count:number)=>void)=>Promise<void>;transition:(action:'resolve'|'close'|'reopen')=>Promise<void>;download:(file:TicketAttachment)=>Promise<Blob>;previewAttachments?:boolean;mutate:(action:string,value:unknown)=>Promise<void>;permDelete?:()=>Promise<void>;loadSavedReplies?:()=>Promise<SavedReply[]>;trackSavedReply?:(id:number)=>Promise<void>;openCustomer?:(id:number)=>void;audience?:'staff'|'customer';fileUpload?:{enabled:boolean;maxSizeMb:number;allowedExtensions:string[]};notices?:Array<{type:'info'|'warning'|'error';text:string}>;customerActions?:{close:boolean;reopen:boolean};userActions?:TicketUserActions;hiddenCount?:number;loadEarlier?:()=>Promise<void>;autoRefreshing?:boolean }
 
 export function TicketConversation({
 	ticket,
@@ -66,6 +66,7 @@ export function TicketConversation({
 	customerActions = { close: true, reopen: true },
 	userActions,
 	hiddenCount = 0,
+	autoRefreshing = false,
 	loadEarlier,
 }: Props) {
 	const [loadingEarlier, setLoadingEarlier] = useState(false);
@@ -454,6 +455,11 @@ export function TicketConversation({
 
 						<Spin spinning={refreshing}>
 						<div className="sbay-thread">
+						{autoRefreshing ? (
+							<Card className="sbay-refresh-skeleton">
+								<Skeleton active avatar paragraph={{ rows: 3 }} />
+							</Card>
+						) : (<>
 						{messages
 							.map((message, index) => ({ message, index }))
 							.reverse()
@@ -500,6 +506,7 @@ export function TicketConversation({
 							);
 						})}
 						{!messages.length ? <Empty description="No messages have been added yet." /> : null}
+						</>)}
 						</div>
 						</Spin>
 

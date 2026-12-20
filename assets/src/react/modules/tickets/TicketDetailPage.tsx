@@ -4,6 +4,7 @@ import type { PortalTicketDetail } from "../../api/types";
 import { PortalState } from "../../components/PortalState";
 import { getConfig } from "../../core/config";
 import { RequestState } from "../../../shared/components/RequestState";
+import { useAutoRefresh } from "../../../shared/tickets/useAutoRefresh";
 import {
 	TicketConversation,
 	type ConversationMessage,
@@ -49,10 +50,12 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
 					response.messages.forEach(message => byId.set(message.id, message));
 					return { ...response, messages: Array.from(byId.values()).sort((a, b) => a.id - b.id) };
 				});
+				return true;
 			} catch (reason) {
 				if (!background && current === requestId.current) {
 					setLoadError(reason instanceof Error ? reason.message : "The ticket conversation could not be loaded.");
 				}
+				return false;
 			}
 		},
 		[ticketId]
@@ -62,17 +65,9 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
 		void loadDetail(false);
 	}, [loadDetail]);
 
-	useEffect(() => {
-		if (!config.ticketListAutoRefreshEnabled) return;
-		const interval = window.setInterval(
-			() => {
-				if (document.hidden || mutationPending.current) return;
-				void loadDetail(true);
-			},
-			Math.max(5, config.ticketListAutoRefreshInterval) * 1000
-		);
-		return () => window.clearInterval(interval);
-	}, [config.ticketListAutoRefreshEnabled, config.ticketListAutoRefreshInterval, loadDetail]);
+	const autoRefreshing = useAutoRefresh(config.ticketListAutoRefreshEnabled, config.ticketListAutoRefreshInterval, () => {
+		if (!mutationPending.current) return loadDetail(true);
+	});
 
 	const view = useMemo(() => {
 		if (!detail) return null;
@@ -211,6 +206,7 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
 	return (
 		<TicketConversation
 			audience="customer"
+			autoRefreshing={autoRefreshing}
 			ticket={view.ticket}
 			messages={view.messages}
 			hiddenCount={Math.max(0, (detail.messages_total ?? detail.messages.length) - detail.messages.length)}
@@ -218,7 +214,9 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
 			context={view.context}
 			statusLabels={config.ticketStatusLabels}
 			back={() => navigate("/support/tickets/")}
-			refresh={() => loadDetail(true)}
+			refresh={async () => {
+				await loadDetail(true);
+			}}
 			submit={submit}
 			transition={transition}
 			download={file => portalApi.downloadAttachment(file.id)}

@@ -11,6 +11,7 @@ import {
 	type TicketContext,
 } from "./TicketConversation";
 import { StaffTicketCreateForm } from "./StaffTicketCreateForm";
+import { useAutoRefresh } from "./useAutoRefresh";
 import {
 	TicketWorkspace,
 	ticketQueryString,
@@ -128,10 +129,12 @@ export function StaffTicketsWorkspace({ api, nav, settings, wrap }: Props) {
 					messagesTotal: total,
 					context,
 				}));
+				return true;
 			} catch (reason) {
 				if (!background && id === requestId.current) {
 					setError(reason instanceof Error ? reason.message : "Ticket could not be loaded.");
 				}
+				return false;
 			}
 		},
 		[api, ticketId]
@@ -141,16 +144,9 @@ export function StaffTicketsWorkspace({ api, nav, settings, wrap }: Props) {
 		void loadDetail();
 	}, [loadDetail]);
 
-	useEffect(() => {
-		if (ticketId === null || !settings.autoRefreshEnabled) return;
-		const interval = window.setInterval(
-			() => {
-				if (!document.hidden && !mutationPending.current) void loadDetail(true);
-			},
-			Math.max(5, settings.autoRefreshInterval) * 1000
-		);
-		return () => window.clearInterval(interval);
-	}, [settings.autoRefreshEnabled, settings.autoRefreshInterval, loadDetail, ticketId]);
+	const autoRefreshing = useAutoRefresh(ticketId !== null && settings.autoRefreshEnabled, settings.autoRefreshInterval, () => {
+		if (!mutationPending.current) return loadDetail(true);
+	});
 
 	const openTicket = (id: number) => {
 		nav.toTicket(id);
@@ -290,7 +286,10 @@ export function StaffTicketsWorkspace({ api, nav, settings, wrap }: Props) {
 						context={detail.context}
 						statusLabels={settings.statusLabels}
 						back={toList}
-						refresh={() => loadDetail(true)}
+						autoRefreshing={autoRefreshing}
+						refresh={async () => {
+							await loadDetail(true);
+						}}
 						submit={submit}
 						transition={transition}
 						download={file => api.download(`admin/attachments/${file.id}/download`)}

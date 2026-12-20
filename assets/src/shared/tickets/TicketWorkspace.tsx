@@ -1,11 +1,12 @@
 import { ClearOutlined } from "@ant-design/icons";
 import type { SelectProps } from "antd";
-import { Alert, Badge, Button, Card, Divider, Flex, Input, Radio, Select, Space, Switch, Table, Tooltip, Typography } from "antd";
+import { Alert, Badge, Button, Card, Divider, Flex, Input, Radio, Select, Skeleton, Space, Switch, Table, Tooltip, Typography } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RequestState } from "../components/RequestState";
 import { TicketQueueTabs } from "./workspace/TicketQueueTabs";
 import { ticketColumns } from "./workspace/TicketRow";
 import type { TicketPage, TicketQueryParams, TicketWorkspaceOptions, WorkspaceTicket } from "./workspace/types";
+import { useAutoRefresh } from "./useAutoRefresh";
 import { Preloader, tableLoading } from '../components/Preloader';
 export type { TicketPage, TicketQueryParams, WorkspaceTicket } from "./workspace/types";
 
@@ -115,14 +116,17 @@ export function TicketWorkspace({
 		(background = false) => {
 			const currentRequest = ++requestId.current;
 			if (!background) setLoading(true);
-			setError(null);
-			load(query)
+			if (!background) setError(null);
+			// Resolves false when the load failed; a background failure is reported by the auto-refresh notification.
+			return load(query)
 				.then(response => {
 					if (currentRequest === requestId.current) setResult(response);
+					return true;
 				})
 				.catch((reason: unknown) => {
-					if (currentRequest === requestId.current)
+					if (currentRequest === requestId.current && !background)
 						setError(reason instanceof Error ? reason.message : "Tickets could not be loaded.");
+					return false;
 				})
 				.finally(() => {
 					if (!background && currentRequest === requestId.current) setLoading(false);
@@ -134,17 +138,7 @@ export function TicketWorkspace({
 	useEffect(() => {
 		reload(false);
 	}, [reload, refresh]);
-	useEffect(() => {
-		if (!autoRefresh?.enabled) return;
-		const interval = window.setInterval(
-			() => {
-				if (document.hidden || bulkPending || selected.length > 0) return;
-				reload(true);
-			},
-			Math.max(5, autoRefresh.interval) * 1000
-		);
-		return () => window.clearInterval(interval);
-	}, [autoRefresh?.enabled, autoRefresh?.interval, bulkPending, reload, selected.length]);
+	const autoRefreshing = useAutoRefresh(!!autoRefresh?.enabled, autoRefresh?.interval ?? 0, () => reload(true), bulkPending || selected.length > 0);
 	useEffect(() => {
 		setSelected([]);
 	}, [result]);
@@ -347,7 +341,9 @@ export function TicketWorkspace({
 		() => ticketColumns({ mode, open: openTicket, showCategories, statusLabels }),
 		[mode, openTicket, showCategories, statusLabels]
 	);
-	const emptyNode = loading ? (
+	const emptyNode = autoRefreshing ? (
+		<Skeleton active title={false} paragraph={{ rows: 8 }} className="sbay-refresh-skeleton" />
+	) : loading ? (
 		<span />
 	) : error && !result ? (
 		<RequestState compact title="Tickets could not be loaded" message={error} retry={() => reload(false)} />
@@ -526,7 +522,7 @@ export function TicketWorkspace({
 				className="sbay-ticket-table"
 				rowKey="id"
 				columns={columns}
-				dataSource={result?.items ?? []}
+				dataSource={autoRefreshing ? [] : (result?.items ?? [])}
 				loading={tableLoading(loading)}
 				tableLayout="fixed"
 				rowClassName="sbay-ticket-row"
