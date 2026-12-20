@@ -9,7 +9,7 @@ import {
 	RollbackOutlined,
 	UserOutlined,
 } from "@ant-design/icons";
-import { Alert, Avatar, Button, Card, Col, Divider, Drawer, Dropdown, Empty, Flex, Grid, List, Modal, Row, Skeleton, Space, Spin, Tag, Tooltip, Typography } from "antd";
+import { Alert, Avatar, Button, Card, Col, Divider, Drawer, Dropdown, Empty, Flex, Grid, List, Modal, Popconfirm, Row, Skeleton, Space, Spin, Tag, Tooltip, Typography } from "antd";
 import type { MenuProps } from "antd";
 import { Fragment, FormEvent, useEffect, useRef, useState } from "react";
 import { FilePicker } from "../../react/components/FilePicker";
@@ -90,7 +90,6 @@ export function TicketConversation({
 		}
 	};
 	const customerView = audience === "customer";
-	const [modal, modalHolder] = Modal.useModal();
 	const [drafts, setDrafts] = useState({ reply: "", internal_note: "" });
 	const [type, setType] = useState<"reply" | "internal_note">(
 		context && !context.permissions.reply && context.permissions.internal_note ? "internal_note" : "reply"
@@ -209,44 +208,19 @@ export function TicketConversation({
 			.then(setSavedReplies)
 			.catch(() => setSavedReplies([]));
 	}, [loadSavedReplies, trackSavedReply]);
-	const insertSavedReply = (saved: SavedReply) => {
-		const apply = () =>
-			void trackSavedReply?.(saved.id)
-				.then(() => {
-					setDrafts(current => ({ ...current, reply: renderSavedReply(saved.content, savedReplyContext) }));
-					setSavedRepliesOpen(false);
-				})
-				.catch(reason =>
-					setError(reason instanceof Error ? reason.message : "Saved reply insertion could not be recorded.")
-				);
-		if (drafts.reply.trim() === "") apply();
-		else
-			modal.confirm({
-				title: "Replace draft?",
-				content: "Replace the current draft with this saved reply?",
-				okText: "Replace",
-				onOk: apply,
-			});
-	};
+	const insertSavedReply = (saved: SavedReply) =>
+		void trackSavedReply?.(saved.id)
+			.then(() => {
+				setDrafts(current => ({ ...current, reply: renderSavedReply(saved.content, savedReplyContext) }));
+				setSavedRepliesOpen(false);
+			})
+			.catch(reason => setError(reason instanceof Error ? reason.message : "Saved reply insertion could not be recorded."));
 
 	const permissions = context?.permissions;
 	const closed = ticket.status === "closed" || ticket.status === "resolved";
 	const canCompose = !["resolved", "closed"].includes(ticket.status) && (permissions?.reply || permissions?.internal_note);
-	const changeStatus = (action: "close" | "reopen") => {
-		if (!customerView) {
-			void transition(action);
-			return;
-		}
-		modal.confirm({
-			title: action === "reopen" ? "Reopen ticket" : "Close ticket",
-			content:
-				action === "reopen"
-					? "Reopen this ticket and continue the conversation?"
-					: "Close this ticket? You will not be able to reply until it is reopened.",
-			okText: action === "reopen" ? "Reopen" : "Close ticket",
-			onOk: () => transition(action).catch(reason => setError(reason instanceof Error ? reason.message : "Ticket status could not be changed.")),
-		});
-	};
+	const changeStatus = (action: "close" | "reopen") =>
+		transition(action).catch(reason => setError(reason instanceof Error ? reason.message : "Ticket status could not be changed."));
 	const openComposer = (next: "reply" | "internal_note") => {
 		setType(next);
 		setComposerOpen(true);
@@ -300,7 +274,6 @@ export function TicketConversation({
 
 	return (
 		<section className={`sbay-conversation sbay-detail-card${customerView ? " sbay-detail-card--customer" : ""}`}>
-			{modalHolder}
 			{busy || deleting ? <Preloader label="Saving…" /> : null}
 			<Row gutter={[0, 16]} className="sbay-detail-columns">
 				<Col xs={24} lg={context ? 18 : 24} className="sbay-detail-main">
@@ -355,9 +328,25 @@ export function TicketConversation({
 						) : null}
 									{permissions?.status && (!customerView || (closed ? customerActions.reopen : customerActions.close)) ? (
 										closed ? (
-											<Button onClick={() => changeStatus("reopen")}>Reopen</Button>
+											<Popconfirm
+												disabled={!customerView}
+												title="Reopen ticket"
+												description="Reopen this ticket and continue the conversation?"
+												okText="Reopen"
+												onConfirm={() => changeStatus("reopen")}
+											>
+												<Button onClick={customerView ? undefined : () => void changeStatus("reopen")}>Reopen</Button>
+											</Popconfirm>
 										) : (
-											<Button onClick={() => changeStatus("close")}>Close</Button>
+											<Popconfirm
+												disabled={!customerView}
+												title="Close ticket"
+												description="Close this ticket? You will not be able to reply until it is reopened."
+												okText="Close ticket"
+												onConfirm={() => changeStatus("close")}
+											>
+												<Button onClick={customerView ? undefined : () => void changeStatus("close")}>Close</Button>
+											</Popconfirm>
 										)
 									) : null}
 									{moreItems.length ? (
@@ -577,12 +566,21 @@ export function TicketConversation({
 						bordered
 						dataSource={savedReplies}
 						renderItem={reply => (
-							<List.Item key={reply.id} className="sbay-saved-reply-item" onClick={() => insertSavedReply(reply)}>
-								<Typography.Text strong>{reply.title}</Typography.Text>
-								<Typography.Text type="secondary" ellipsis>
-									{savedReplyPreview(reply.content)}
-								</Typography.Text>
-							</List.Item>
+							<Popconfirm
+								key={reply.id}
+								disabled={drafts.reply.trim() === ""}
+								title="Replace draft?"
+								description="Replace the current draft with this saved reply?"
+								okText="Replace"
+								onConfirm={() => insertSavedReply(reply)}
+							>
+								<List.Item className="sbay-saved-reply-item" onClick={drafts.reply.trim() === "" ? () => insertSavedReply(reply) : undefined}>
+									<Typography.Text strong>{reply.title}</Typography.Text>
+									<Typography.Text type="secondary" ellipsis>
+										{savedReplyPreview(reply.content)}
+									</Typography.Text>
+								</List.Item>
+							</Popconfirm>
 						)}
 					/>
 				) : (

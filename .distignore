@@ -21,12 +21,6 @@ includes/Modules/Tickets/Services/TicketSlaBreachWorker.php
 includes/Modules/Tickets/Services/TicketSlaPolicyService.php
 includes/Modules/Activities/Listeners/LogTicketSlaBreachedActivity.php
 includes/Modules/Notifications/Listeners/SendTicketSlaBreachedEmail.php
-AGENTS.md
-CODEX.md
-CURRENT_STATUS.md
-MASTER_PLAN.md
-NEXT_TASK.md
-ROADMAP.md
 composer.json
 composer.lock
 package.json

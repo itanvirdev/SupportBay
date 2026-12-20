@@ -21,8 +21,15 @@ final class UpgradeManager {
     // Ordered data migrations begin here after the consolidated v1 schema ships.
     return [
       '0.2.37' => static function (): void {
-        // Lemon Squeezy support was removed; its provider row also holds the saved settings.
+        // Lemon Squeezy support was removed: drop its provider row (which holds the saved settings),
+        // detach its purchases from tickets, then delete the saved purchases.
         global $wpdb;
+        $verifications = \SupportBay\Modules\Verifications\Database\PurchaseVerificationSchema::tableName();
+        $wpdb->query($wpdb->prepare(
+          'UPDATE ' . \SupportBay\Modules\Tickets\Database\TicketSchema::tableName() . " SET purchase_verification_id = NULL WHERE purchase_verification_id IN (SELECT id FROM {$verifications} WHERE provider = %s)",
+          'lemonsqueezy'
+        ));
+        $wpdb->delete($verifications, ['provider' => 'lemonsqueezy']);
         $wpdb->delete(\SupportBay\Modules\Providers\Database\ProviderSchema::tableName(), ['slug' => 'lemonsqueezy']);
       },
     ];
