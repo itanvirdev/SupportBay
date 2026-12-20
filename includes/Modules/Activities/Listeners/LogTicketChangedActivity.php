@@ -18,14 +18,15 @@ final class LogTicketChangedActivity implements Listener {
       'category' => ActivityType::CATEGORY_CHANGED,
       'priority' => ActivityType::PRIORITY_CHANGED,
       'customer' => ActivityType::CUSTOMER_UPDATED,
+      'purchase' => ActivityType::PURCHASE_VERIFIED,
       default => ActivityType::STATE_CHANGED,
     };
     $this->activities->create([
       'ticket_id' => $event->ticket()->id(),
       'actor_id' => $event->actorId(),
-      'actor_type' => AuthorType::AGENT->value,
+      'actor_type' => AuthorType::tryFrom($event->actorType())?->value ?? AuthorType::AGENT->value,
       'event_type' => $type->value,
-      'description' => $type->label() . '.',
+      'description' => $event->change() === 'purchase' ? 'Purchase code connected.' : $type->label() . '.',
     ]);
   }
 }

@@ -3,6 +3,7 @@ import { Alert, Button, Card, Descriptions, Empty, Flex, Form, Modal, Select, Sp
 import { useState } from "react";
 import type { ConversationTicket, TicketContext } from "./TicketConversation";
 import { fullDate, priorityColors, priorityLabel, relativeDate, shortDate } from "./ticketUi";
+import { PurchaseCodeModal, type PurchaseSelection } from "./PurchaseCodeModal";
 import { TicketUserCard, type TicketUserActions } from "./TicketUserCard";
 import { Preloader } from '../components/Preloader';
 
@@ -17,13 +18,16 @@ interface Props {
 	openCustomer?: (id: number) => void;
 	openTicket?: (id: number) => void;
 	ticketUrl?: (id: number) => string;
+	/** Customer view: connect a purchase code to a ticket that has none. */
+	addPurchase?: (selection: PurchaseSelection) => Promise<void>;
 	userActions?: TicketUserActions;
 	audience?: "staff" | "customer";
 }
 
-export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, transition, openCustomer, openTicket, ticketUrl, userActions, audience = "staff" }: Props) {
+export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, transition, openCustomer, openTicket, ticketUrl, addPurchase, userActions, audience = "staff" }: Props) {
 	const staffView = audience === "staff";
 	const [editing, setEditing] = useState(false);
+	const [purchaseOpen, setPurchaseOpen] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const permissions = context.permissions;
@@ -61,6 +65,24 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 	) : null;
 	const cardStyles = { header: { background: "#fafafa", minHeight: 38, fontWeight: 500 } };
 	const statusText = statusLabels[ticket.status] ?? context.information.status;
+	const purchaseProviders = context.purchase_options?.providers ?? [];
+	// Staff can add or replace the code; the ticket owner can add one only while none is connected.
+	const savePurchase: ((selection: PurchaseSelection) => Promise<void>) | null =
+		purchaseProviders.length === 0
+			? null
+			: staffView
+				? permissions.verification && context.customer
+					? async selection => {
+							await mutate("purchase", {
+								provider: selection.provider,
+								verification_id: selection.verificationId,
+								reference: selection.reference,
+							});
+						}
+					: null
+				: addPurchase && !context.purchase
+					? addPurchase
+					: null;
 
 	return (
 		<Flex vertical gap={16} className="sbay-conversation-sidebar">
@@ -156,9 +178,26 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 					]}
 				/>
 			</Card>
-			{context.purchase ? (
-				<Card size="small" title="Additional Data" styles={cardStyles}>
-					<Descriptions
+			{context.purchase || purchaseProviders.length > 0 ? (
+				<Card
+					size="small"
+					title="Additional Data"
+					styles={cardStyles}
+					extra={
+						savePurchase ? (
+							<Button
+								size="small"
+								variant="outlined"
+								color="primary"
+								icon={<EditOutlined />}
+								aria-label="Edit Additional Data"
+								onClick={() => setPurchaseOpen(true)}
+							/>
+						) : null
+					}
+				>
+					{!context.purchase ? <Text type="secondary">No additional data.</Text> : null}
+					{context.purchase ? <Descriptions
 						column={1}
 						size="small"
 						items={[
@@ -172,8 +211,16 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 							{ key: "support", label: "Support Time", children: shortDate(context.purchase.support_expires_at) },
 							{ key: "provider", label: "Provider", children: context.purchase.provider },
 						]}
-					/>
+					/> : null}
 				</Card>
+			) : null}
+			{purchaseOpen && savePurchase ? (
+				<PurchaseCodeModal
+					providers={purchaseProviders}
+					purchases={context.purchase_options?.purchases ?? []}
+					submit={savePurchase}
+					close={() => setPurchaseOpen(false)}
+				/>
 			) : null}
 			{staffView ? (
 			<Card size="small" title={`Ticket Logs (${context.activities.length})`} styles={cardStyles}>

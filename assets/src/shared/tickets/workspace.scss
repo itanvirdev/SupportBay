@@ -246,11 +246,12 @@
 	border-left: 3px solid #ffd666;
 	background: #fffbe6;
 }
-.sbay-ticket-link {
-	color: rgba(0, 0, 0, 0.88);
-}
-.sbay-ticket-link:hover {
-	color: var(--sbay-link, #0a8440);
+// The ticket title keeps its text color on hover, focus and press (antd's link button colors use :not() selectors, so !important is needed).
+.sbay-ticket-link,
+.sbay-ticket-link:hover,
+.sbay-ticket-link:focus,
+.sbay-ticket-link:active {
+	color: rgba(0, 0, 0, 0.88) !important;
 }
 .sbay-ticket-row {
 	cursor: pointer;

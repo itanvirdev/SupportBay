@@ -122,6 +122,17 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
 						status: verification.status,
 					}
 				: null,
+			purchase_options: detail.purchase_options
+				? {
+						providers: detail.purchase_options.providers,
+						purchases: detail.purchase_options.purchases.map(item => ({
+							id: item.id,
+							provider: item.provider,
+							product_name: item.product_name,
+							code_hint: item.reference ?? "",
+						})),
+					}
+				: null,
 			activities: [],
 			attachments,
 			tags: detail.tags.map(tag => ({ id: tag.id, name: tag.name, color: tag.color })),
@@ -222,6 +233,16 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
 			download={file => portalApi.downloadAttachment(file.id)}
 			previewAttachments={config.attachmentPopupPreviewEnabled}
 			mutate={async () => undefined}
+			addPurchase={selection =>
+				guard(async () => {
+					await portalApi.addPurchase(ticketId, {
+						provider: selection.provider,
+						purchase_reference: selection.reference,
+						purchase_verification_id: selection.verificationId,
+					});
+					await loadDetail(true);
+				})
+			}
 			fileUpload={{
 				enabled: config.fileUploadEnabled,
 				maxSizeMb: config.fileUploadMaxSizeMb,

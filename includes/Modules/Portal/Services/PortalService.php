@@ -394,6 +394,99 @@ final class PortalService {
   }
 
   /**
+   * Let the ticket owner connect a purchase code to a ticket that has none yet.
+   *
+   * @param array<string, mixed> $data
+   */
+  public function attachPurchase(int $ticketId, array $data): Ticket {
+    $ticket = $this->ticket($ticketId);
+    if ($ticket->purchaseVerificationId() !== null) {
+      throw new RuntimeException('A purchase code is already connected to this ticket.');
+    }
+    $customer = $this->currentCustomer();
+    [$verification, $providerContext] = $this->resolvePurchase($customer, $data);
+    if ($verification === null) {
+      throw new InvalidArgumentException('Please enter a purchase code.');
+    }
+    if (! $customer->isVerified()) {
+      $this->customers->verify($customer->id());
+    }
+
+    return $this->tickets->changePurchase(
+      $ticket->id(),
+      $verification->id(),
+      $customer->userId(),
+      ! (bool) ($providerContext['check_support_expiry'] ?? true),
+      AuthorType::CUSTOMER->value,
+    );
+  }
+
+  /**
+   * Resolve the purchase a customer chose: one already connected to their account, or a typed code.
+   *
+   * @param array<string, mixed> $data
+   * @return array{0: ?Verification, 1: array<string, mixed>}
+   */
+  private function resolvePurchase(Customer $customer, array $data): array {
+    $availableProviders = [];
+    foreach ($this->purchaseProviders() as $availableProvider) {
+      $availableProviders[$availableProvider['slug']] = $availableProvider;
+    }
+    $provider = sanitize_key((string) ($data['provider'] ?? ''));
+    $reference = trim((string) ($data['purchase_reference'] ?? ''));
+    if ($provider === '' && count($availableProviders) === 1) {
+      $provider = (string) array_key_first($availableProviders);
+    }
+
+    // A purchase the customer already connected can be reused instead of typing the code again.
+    $selected = null;
+    $selectedId = absint($data['purchase_verification_id'] ?? 0);
+    if ($selectedId > 0) {
+      foreach ($this->customerVerifiedPurchases($customer->id()) as $candidate) {
+        if ($candidate->id() === $selectedId) { $selected = $candidate; break; }
+      }
+      if ($selected === null) {
+        throw new InvalidArgumentException('The selected purchase does not belong to your account.');
+      }
+      $provider = $selected->provider();
+      $reference = '';
+    }
+
+    $providerOption = $provider !== '' ? ($availableProviders[$provider] ?? null) : null;
+    if ($availableProviders !== [] && $providerOption === null) {
+      throw new InvalidArgumentException('Please select an available purchase provider.');
+    }
+    if ($providerOption && $providerOption['license_required'] && $reference === '' && $selected === null) {
+      throw new InvalidArgumentException(sprintf('%s is required.', $providerOption['purchase_field_label']));
+    }
+
+    $verification = $selected;
+    $providerContext = $selected !== null ? $this->providerConfiguration->all($provider) : [];
+    if ($providerOption && $reference !== '') {
+      $existingVerification = $this->verifications->findByReference($provider, $reference);
+      $providerContext = $this->providerConfiguration->all($provider);
+      if ($existingVerification === null && empty($providerContext['access_token'])) {
+        $providerContext = array_merge(
+          $this->oauth->providerContext($customer->id(), $provider),
+          $providerContext,
+        );
+      }
+      $verification = $this->verifications->resolveTicketEntitlement(
+        $provider,
+        $reference,
+        $customer->id(),
+        $providerContext,
+      );
+    }
+
+    if ($verification && ! $customer->isVerified()) {
+      $this->customers->verify($customer->id());
+    }
+
+    return [$verification, $providerContext];
+  }
+
+  /**
    * Create a customer ticket with its opening message.
    *
    * @param array<string, mixed> $data
@@ -427,46 +520,7 @@ final class PortalService {
       throw new InvalidArgumentException('Opening message is required.');
     }
 
-    $availableProviders = [];
-    foreach ($this->purchaseProviders() as $availableProvider) {
-      $availableProviders[$availableProvider['slug']] = $availableProvider;
-    }
-    $provider = sanitize_key((string) ($data['provider'] ?? ''));
-    $reference = trim((string) ($data['purchase_reference'] ?? ''));
-    if ($provider === '' && count($availableProviders) === 1) {
-      $provider = (string) array_key_first($availableProviders);
-    }
-
-    $providerOption = $provider !== '' ? ($availableProviders[$provider] ?? null) : null;
-    if ($availableProviders !== [] && $providerOption === null) {
-      throw new InvalidArgumentException('Please select an available purchase provider.');
-    }
-    if ($providerOption && $providerOption['license_required'] && $reference === '') {
-      throw new InvalidArgumentException(sprintf('%s is required.', $providerOption['purchase_field_label']));
-    }
-
-    $verification = null;
-    $providerContext = [];
-    if ($providerOption && $reference !== '') {
-      $existingVerification = $this->verifications->findByReference($provider, $reference);
-      $providerContext = $this->providerConfiguration->all($provider);
-      if ($existingVerification === null && empty($providerContext['access_token'])) {
-        $providerContext = array_merge(
-          $this->oauth->providerContext($customer->id(), $provider),
-          $providerContext,
-        );
-      }
-      $verification = $this->verifications->resolveTicketEntitlement(
-        $provider,
-        $reference,
-        $customer->id(),
-        $providerContext,
-      );
-    }
-
-    if ($verification && ! $customer->isVerified()) {
-      $this->customers->verify($customer->id());
-    }
+    [$verification, $providerContext] = $this->resolvePurchase($customer, $data);
 
     $ticketId = $this->tickets->create([
       'customer_id'              => $customer->id(),

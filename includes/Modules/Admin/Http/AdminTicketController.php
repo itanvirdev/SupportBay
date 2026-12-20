@@ -399,7 +399,7 @@ final class AdminTicketController {
     foreach ($this->customFields->valuesForTicket($ticket->id()) as $value) {
       $customValues[$value->fieldId()] = $value->value();
     }
-    $workflowTypes = ['ticket_created', 'ticket_assigned', 'ticket_unassigned', 'status_changed', 'state_changed', 'priority_changed', 'category_changed', 'ticket_reopened', 'ticket_resolved', 'ticket_closed', 'customer_updated'];
+    $workflowTypes = ['ticket_created', 'ticket_assigned', 'ticket_unassigned', 'status_changed', 'state_changed', 'priority_changed', 'category_changed', 'ticket_reopened', 'ticket_resolved', 'ticket_closed', 'customer_updated', 'purchase_verified'];
     $workflowActivities = [[
       'id' => 0,
       'label' => 'Ticket opened by - ' . ($customer['name'] ?? 'Customer'),
@@ -413,6 +413,7 @@ final class AdminTicketController {
         'ticket_assigned' => 'Ticket assigned on - ' . ($agent?->display_name ?? 'Support staff'),
         'ticket_unassigned' => 'Ticket unassigned',
         'customer_updated' => 'Ticket user changed',
+        'purchase_verified' => 'Purchase code connected',
         default => $activity->eventType()->label(),
       };
       $workflowActivities[] = [
@@ -450,6 +451,19 @@ final class AdminTicketController {
     return RestResponse::success([
       'customer' => $customer,
       'other_tickets' => $otherTickets,
+      // Lets staff add or replace the purchase code: the enabled integrations and this customer's saved purchases.
+      'purchase_options' => [
+        'providers' => $this->portal->purchaseProviders(),
+        'purchases' => $ticket->hasCustomer() ? array_values(array_map(static function ($item): array {
+          $reference = $item->providerReference();
+          return [
+            'id' => $item->id(),
+            'provider' => $item->provider(),
+            'product_name' => $item->productName(),
+            'code_hint' => strlen($reference) > 4 ? '••••' . substr($reference, -4) : $reference,
+          ];
+        }, $this->portal->customerVerifiedPurchases($ticket->customerId()))) : [],
+      ],
       'information' => [
         'agent' => $agent ? $agent->display_name : null,
         'agent_avatar_url' => $agent ? get_avatar_url($agent->ID, ['size' => 64]) : null,
@@ -545,6 +559,7 @@ final class AdminTicketController {
       'category' => CapabilityManager::CHANGE_TICKET_CATEGORY,
       'tag_add', 'tag_remove' => CapabilityManager::CHANGE_TICKET_TAGS,
       'custom_field' => CapabilityManager::CHANGE_TICKET_CUSTOM_FIELDS,
+      'purchase' => CapabilityManager::REFRESH_VERIFICATION,
       'priority' => 'sbay_change_ticket_priority', 'state' => CapabilityManager::CHANGE_TICKET_STATUS,
       default => '',
     };
@@ -559,6 +574,7 @@ final class AdminTicketController {
         'tag_add' => $this->changeTag($id, absint($value), true),
         'tag_remove' => $this->changeTag($id, absint($value), false),
         'custom_field' => $this->changeCustomField($id, (array) $value),
+        'purchase' => $this->changePurchase($existing, (array) $value),
         'priority' => $this->tickets->changePriority($id, TicketPriority::from(sanitize_key((string) $value)), get_current_user_id()),
         'state' => $this->tickets->changeState($id, TicketState::from(sanitize_key((string) $value)), get_current_user_id()),
       };
@@ -624,6 +640,32 @@ final class AdminTicketController {
       'updated' => count($result['updated']),
       'failed' => count($result['failed']),
     ]);
+  }
+
+  /** Connect a purchase to a ticket: one the customer already added, or a newly typed code. */
+  private function changePurchase(\SupportBay\Modules\Tickets\Entities\Ticket $ticket, array $value): \SupportBay\Modules\Tickets\Entities\Ticket {
+    if (! $ticket->hasCustomer()) {
+      throw new RuntimeException('Link a ticket user before adding a purchase code.');
+    }
+    $customerId = $ticket->customerId();
+    $existingId = absint($value['verification_id'] ?? 0);
+    $reference = trim(sanitize_text_field(wp_unslash((string) ($value['reference'] ?? ''))));
+    if ($existingId > 0) {
+      $owned = null;
+      foreach ($this->portal->customerVerifiedPurchases($customerId) as $candidate) {
+        if ($candidate->id() === $existingId) { $owned = $candidate; break; }
+      }
+      if (! $owned) throw new InvalidArgumentException('The selected purchase does not belong to this customer.');
+      $verificationId = $owned->id();
+    } elseif ($reference !== '') {
+      $providers = $this->portal->purchaseProviders();
+      $provider = sanitize_key((string) ($value['provider'] ?? ''));
+      if ($provider === '' && count($providers) === 1) { $provider = (string) $providers[0]['slug']; }
+      $verificationId = $this->portal->resolvePurchaseForStaff($customerId, $provider, $reference)->id();
+    } else {
+      throw new InvalidArgumentException('Select a saved purchase or enter a purchase code.');
+    }
+    return $this->tickets->changePurchase($ticket->id(), $verificationId, get_current_user_id(), true);
   }
 
   private function changeTag(int $ticketId, int $tagId, bool $attach): \SupportBay\Modules\Tickets\Entities\Ticket {

@@ -278,6 +278,24 @@ final class TicketService {
     return $this->change($id, $updates, 'customer', $actorId);
   }
 
+  /**
+   * Connect a verified purchase to an existing ticket (or detach it with null).
+   * The purchase must belong to the ticket's customer.
+   */
+  public function changePurchase(int $id, ?int $verificationId, int $actorId, bool $allowExpiredSupport, string $actorType = 'agent'): Ticket {
+    $existing = $this->findOrFail($id);
+
+    if ($verificationId !== null) {
+      $this->validateVerification([
+        'purchase_verification_id' => $verificationId,
+        'allow_expired_support' => $allowExpiredSupport,
+        'customer_id' => $existing->hasCustomer() ? $existing->customerId() : null,
+      ]);
+    }
+
+    return $this->change($id, ['purchase_verification_id' => $verificationId], 'purchase', $actorId, $actorType);
+  }
+
   public function changePriority(int $id, TicketPriority $priority, int $actorId): Ticket {
     return $this->change($id, ['priority' => $priority->value], 'priority', $actorId);
   }
@@ -335,11 +353,11 @@ final class TicketService {
   }
 
   /** @param array<string, mixed> $updates */
-  private function change(int $id, array $updates, string $change, int $actorId): Ticket {
+  private function change(int $id, array $updates, string $change, int $actorId, string $actorType = 'agent'): Ticket {
     $this->findOrFail($id);
     $this->repository->update($id, $updates);
     $ticket = $this->findOrFail($id);
-    $this->events->dispatch(new TicketChanged($ticket, $change, $actorId));
+    $this->events->dispatch(new TicketChanged($ticket, $change, $actorId, $actorType));
     return $ticket;
   }
 

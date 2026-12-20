@@ -23,6 +23,7 @@ import {
 import type { SavedReply } from "./savedReply";
 import { renderSavedReply } from "./savedReplyRenderer";
 import { TicketDetailSidebar } from "./TicketDetailSidebar";
+import type { PurchaseProviderOption, PurchaseSelection, SavedPurchaseOption } from "./PurchaseCodeModal";
 import type { TicketUserActions } from "./TicketUserCard";
 import { priorityColors, priorityLabel } from "./ticketUi";
 import { Preloader } from '../components/Preloader';
@@ -34,6 +35,7 @@ export interface TicketCustomField { id:number;name:string;type:'text'|'textarea
 export interface TicketContext {
   customer:{id:number;name:string;email:string|null;first_name?:string;last_name?:string;avatar_url:string|null;state:string}|null;
   other_tickets?:Array<{id:number;subject:string;status:string;needs_reply:boolean}>;
+  purchase_options?:{providers:PurchaseProviderOption[];purchases:SavedPurchaseOption[]}|null;
   information:{agent:string|null;agent_avatar_url?:string|null;category:string|null;priority:string;status:string;source:string};
   purchase:{provider:string;reference:string;product_id:string|null;product_name:string|null;license_type:string|null;purchased_at:string|null;support_expires_at:string|null;status:string}|null;
   activities:Array<{id:number;label:string;description:string|null;actor_type:string;created_at:string}>;
@@ -43,7 +45,7 @@ export interface TicketContext {
   options:{categories:Array<{id:number;name:string}>;tags:Array<{id:number;name:string;color:string|null}>;custom_fields:Array<{id:number;name:string;type:string;options:string[];category_ids:number[]}>;agents:Array<{id:number;name:string;avatar_url?:string|null}>};
   permissions:{reply:boolean;internal_note:boolean;assign:boolean;category:boolean;tags:boolean;custom_fields:boolean;priority:boolean;status:boolean;email:boolean;verification:boolean;delete:boolean;user?:boolean};
 }
-interface Props { ticket:ConversationTicket;messages:ConversationMessage[];context?:TicketContext;statusLabels?:Record<string,string>;back:()=>void;refresh?:()=>void|Promise<void>;submit:(content:string,type:'reply'|'internal_note',files:File[],close:boolean,onUploaded?:(count:number)=>void)=>Promise<void>;transition:(action:'resolve'|'close'|'reopen')=>Promise<void>;download:(file:TicketAttachment)=>Promise<Blob>;previewAttachments?:boolean;mutate:(action:string,value:unknown)=>Promise<void>;permDelete?:()=>Promise<void>;loadSavedReplies?:()=>Promise<SavedReply[]>;trackSavedReply?:(id:number)=>Promise<void>;openCustomer?:(id:number)=>void;openTicket?:(id:number)=>void;ticketUrl?:(id:number)=>string;audience?:'staff'|'customer';fileUpload?:{enabled:boolean;maxSizeMb:number;allowedExtensions:string[]};notices?:Array<{type:'info'|'warning'|'error';text:string}>;customerActions?:{close:boolean;reopen:boolean};userActions?:TicketUserActions;hiddenCount?:number;loadEarlier?:()=>Promise<void>;autoRefreshing?:boolean }
+interface Props { ticket:ConversationTicket;messages:ConversationMessage[];context?:TicketContext;statusLabels?:Record<string,string>;back:()=>void;refresh?:()=>void|Promise<void>;submit:(content:string,type:'reply'|'internal_note',files:File[],close:boolean,onUploaded?:(count:number)=>void)=>Promise<void>;transition:(action:'resolve'|'close'|'reopen')=>Promise<void>;download:(file:TicketAttachment)=>Promise<Blob>;previewAttachments?:boolean;mutate:(action:string,value:unknown)=>Promise<void>;permDelete?:()=>Promise<void>;loadSavedReplies?:()=>Promise<SavedReply[]>;trackSavedReply?:(id:number)=>Promise<void>;openCustomer?:(id:number)=>void;openTicket?:(id:number)=>void;ticketUrl?:(id:number)=>string;addPurchase?:(selection:PurchaseSelection)=>Promise<void>;audience?:'staff'|'customer';fileUpload?:{enabled:boolean;maxSizeMb:number;allowedExtensions:string[]};notices?:Array<{type:'info'|'warning'|'error';text:string}>;customerActions?:{close:boolean;reopen:boolean};userActions?:TicketUserActions;hiddenCount?:number;loadEarlier?:()=>Promise<void>;autoRefreshing?:boolean }
 
 export function TicketConversation({
 	ticket,
@@ -63,6 +65,7 @@ export function TicketConversation({
 	openCustomer,
 	openTicket,
 	ticketUrl,
+	addPurchase,
 	audience = "staff",
 	fileUpload,
 	notices = [],
@@ -526,6 +529,7 @@ export function TicketConversation({
 							openCustomer={openCustomer}
 							openTicket={openTicket}
 							ticketUrl={ticketUrl}
+							addPurchase={addPurchase}
 							userActions={userActions}
 							audience={audience}
 						/>
@@ -553,6 +557,7 @@ export function TicketConversation({
 						openCustomer={openCustomer}
 						openTicket={openTicket}
 						ticketUrl={ticketUrl}
+							addPurchase={addPurchase}
 						userActions={userActions}
 						audience={audience}
 					/>

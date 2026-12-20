@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { portalApi } from '../../api/portal';
-import type { PortalCategory, PortalCustomField, PortalPurchaseProvider, PortalTag } from '../../api/types';
+import type { PortalCategory, PortalCustomField, PortalPurchaseProvider, PortalTag, PortalVerification } from '../../api/types';
 import { FilePicker } from '../../components/FilePicker';
 import { Alert, Button, Checkbox, Flex, Form, Input, Modal, Select, Typography } from 'antd';
 import { RichTextEditor } from '../../../shared/editor/RichTextEditor';
@@ -25,16 +25,22 @@ export function NewTicketModal({ navigate, close }: NewTicketModalProps) {
   const [categoryId, setCategoryId] = useState(0);
   const [provider, setProvider] = useState('');
   const [purchaseReference, setPurchaseReference] = useState('');
+  const [verifications, setVerifications] = useState<PortalVerification[]>([]);
+  // null: nothing chosen yet, 0: a different code is typed, otherwise a purchase already connected to the account.
+  const [purchaseChoice, setPurchaseChoice] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [categoriesLoading, setCategoriesLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const selectedProvider=providers.find(item=>item.slug===provider)??null;
+  const savedPurchases = verifications.filter(item => item.status === 'verified' && item.provider === provider);
+  const usingNewCode = savedPurchases.length === 0 || purchaseChoice === 0;
 
   useEffect(() => {
-    Promise.all([portalApi.categories(), portalApi.purchaseProviders(), portalApi.tags()])
-      .then(([categoryData, providerData, tagData]) => {
+    Promise.all([portalApi.categories(), portalApi.purchaseProviders(), portalApi.tags(), portalApi.verifications().catch(() => [] as PortalVerification[])])
+      .then(([categoryData, providerData, tagData, verificationData]) => {
+        setVerifications(verificationData);
         setCategories(categoryData);
         setProviders(providerData);
         setTags(tagData);
@@ -59,7 +65,7 @@ export function NewTicketModal({ navigate, close }: NewTicketModalProps) {
     const missing = customFields.find(field => field.is_required && (customFieldValues[field.id] ?? '').trim() === '');
     if (missing) { setError(`${missing.name} is required.`); return; }
     if (content.replace(/<[^>]*>/g, '').trim() === '') { setError('Please describe how we can help.'); return; }
-    if (selectedProvider?.license_required && purchaseReference.trim() === '') { setError(`${selectedProvider.purchase_field_label} is required.`); return; }
+    if (selectedProvider?.license_required && (usingNewCode ? purchaseReference.trim() === '' : purchaseChoice === null)) { setError(savedPurchases.length > 0 && purchaseChoice === null ? 'Select a purchase or enter a different code.' : `${selectedProvider.purchase_field_label} is required.`); return; }
     setSubmitting(true);
     setError(null);
 
@@ -69,7 +75,8 @@ export function NewTicketModal({ navigate, close }: NewTicketModalProps) {
         content,
         category_id: categoryId || null,
         provider,
-        purchase_reference: purchaseReference.trim(),
+        purchase_reference: usingNewCode ? purchaseReference.trim() : '',
+        purchase_verification_id: !usingNewCode && purchaseChoice ? purchaseChoice : undefined,
         custom_fields: customFieldValues,
         tag_ids: tagIds,
       });
@@ -126,7 +133,7 @@ export function NewTicketModal({ navigate, close }: NewTicketModalProps) {
                 <Select
                   value={provider || undefined}
                   placeholder={`-- Select ${config.purchaseProviderFieldLabel} --`}
-                  onChange={(value: string) => { setProvider(value); setPurchaseReference(''); }}
+                  onChange={(value: string) => { setProvider(value); setPurchaseReference(''); setPurchaseChoice(null); }}
                   options={providers.map(item => ({ value: item.slug, label: item.name }))}
                 />
               </Form.Item>
@@ -185,7 +192,32 @@ export function NewTicketModal({ navigate, close }: NewTicketModalProps) {
               }
               return item(<Input type={field.type} placeholder={field.placeholder ?? undefined} value={value} onChange={event => update(event.target.value)} autoComplete="off" />);
             })}
-            {selectedProvider ? (
+            {selectedProvider && savedPurchases.length > 0 ? (
+              <Form.Item
+                label="Purchase"
+                required={selectedProvider.license_required}
+                extra="Use an item already connected to your account, or enter a different code."
+              >
+                <Select
+                  value={purchaseChoice ?? undefined}
+                  placeholder="-- Select Purchase --"
+                  onChange={(value: number) => setPurchaseChoice(value)}
+                  options={[
+                    ...savedPurchases.map(item => ({
+                      value: item.id,
+                      label: (
+                        <Flex justify="space-between" gap={8}>
+                          <span>{item.product_name ?? selectedProvider.name}</span>
+                          <Typography.Text type="secondary">{item.reference}</Typography.Text>
+                        </Flex>
+                      ),
+                    })),
+                    { value: 0, label: 'Use a different code' },
+                  ]}
+                />
+              </Form.Item>
+            ) : null}
+            {selectedProvider && (usingNewCode && (savedPurchases.length === 0 || purchaseChoice === 0)) ? (
               <Form.Item
                 label={selectedProvider.purchase_field_label}
                 required={selectedProvider.license_required}

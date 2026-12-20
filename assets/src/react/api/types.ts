@@ -105,6 +105,8 @@ export interface PortalTicketDetail {
   custom_fields: PortalTicketCustomFieldValue[];
   information: {category:string|null;status:string};
   tags: PortalTag[];
+  /** Present while the ticket has no purchase: lets the customer add one. */
+  purchase_options?: { providers: PortalPurchaseProvider[]; purchases: PortalVerification[] } | null;
 }
 
 export interface PortalTicketCustomFieldValue {
@@ -141,6 +143,7 @@ export interface CreateTicketInput {
   category_id: number | null;
   provider: string;
   purchase_reference: string;
+  purchase_verification_id?: number;
   custom_fields: Record<number, string>;
   tag_ids: number[];
 }

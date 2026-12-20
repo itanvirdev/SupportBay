@@ -158,6 +158,23 @@ final class PortalController {
       ]
     );
 
+    register_rest_route(
+      self::NAMESPACE,
+      '/portal/tickets/(?P<id>\d+)/purchase',
+      [
+        'methods'             => 'POST',
+        'callback'            => [$this, 'attachPurchase'],
+        'permission_callback' => [$this, 'permissions'],
+        'args'                => [
+          'id' => [
+            'sanitize_callback' => 'absint',
+            'validate_callback' => static fn(mixed $value): bool =>
+              is_numeric($value) && (int) $value > 0,
+          ],
+        ],
+      ]
+    );
+
     foreach (['close', 'reopen'] as $action) {
       register_rest_route(
         self::NAMESPACE,
@@ -432,6 +449,7 @@ final class PortalController {
         'purchase_reference' => sanitize_text_field(
           wp_unslash((string) $request->get_param('purchase_reference'))
         ),
+        'purchase_verification_id' => absint($request->get_param('purchase_verification_id')),
         'custom_fields' => (array) $request->get_param('custom_fields'),
         'tag_ids' => (array) $request->get_param('tag_ids'),
       ]);
@@ -566,6 +584,14 @@ final class PortalController {
         'category' => $category,
         'status' => $ticket->status()->value,
       ],
+      // Only needed while the ticket has no purchase yet: the customer may add one.
+      'purchase_options' => $verification === null ? [
+        'providers' => $this->portal->purchaseProviders(),
+        'purchases' => array_map(
+          fn(Verification $item): array => $this->verificationData($item),
+          $this->portal->customerVerifiedPurchases($this->portal->currentCustomer()->id()),
+        ),
+      ] : null,
       'tags' => array_map(
         static fn($tag): array => $tag->toArray(),
         $this->portal->ticketTags($ticket->id()),
@@ -580,6 +606,35 @@ final class PortalController {
         $this->portal->ticketCustomFieldValues($ticket->id()),
       ),
     ], 'Ticket retrieved.');
+  }
+
+  /**
+   * Connect a purchase code to the customer's own ticket when it has none yet.
+   */
+  public function attachPurchase(
+    WP_REST_Request $request,
+  ): WP_REST_Response {
+    try {
+      $ticket = $this->portal->attachPurchase(
+        (int) $request->get_param('id'),
+        [
+          'provider' => sanitize_key((string) $request->get_param('provider')),
+          'purchase_reference' => sanitize_text_field(
+            wp_unslash((string) $request->get_param('purchase_reference'))
+          ),
+          'purchase_verification_id' => absint($request->get_param('purchase_verification_id')),
+        ],
+      );
+    } catch (InvalidArgumentException|RuntimeException $exception) {
+      return RestResponse::error(
+        $exception->getMessage(),
+        'TICKET_PURCHASE_FAILED',
+        [],
+        422,
+      );
+    }
+
+    return RestResponse::success($this->ticketData($ticket), 'Purchase code added.');
   }
 
   /**
