@@ -24,6 +24,7 @@ function AdminApp() {
   const nav: StaffTicketsNavigation = {
     current: () => Number(new URLSearchParams(window.location.search).get('ticket')) || null,
     toTicket: (id) => { window.location.href = `${config.adminUrl}&ticket=${id}`; },
+    ticketUrl: (id) => `${config.adminUrl}&ticket=${id}`,
     toList: () => { window.location.href = config.adminUrl; },
   };
 

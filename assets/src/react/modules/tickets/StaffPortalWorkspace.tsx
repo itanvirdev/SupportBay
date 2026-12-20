@@ -31,9 +31,10 @@ export function StaffPortalWorkspace({ navigate }: Props) {
 		() => ({
 			current: currentTicketId,
 			toTicket: id => navigate(`/support/tickets/${id}/`),
+			ticketUrl: id => `${config.portalUrl}tickets/${id}/`,
 			toList: () => navigate("/support/tickets/"),
 		}),
-		[navigate]
+		[navigate, config.portalUrl]
 	);
 
 	const shell = (content: React.ReactNode, ticketId: number | null = null, toList?: () => void) => (

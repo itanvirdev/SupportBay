@@ -21,6 +21,7 @@ use SupportBay\Modules\Tickets\Services\TicketAccessPolicy;
 use SupportBay\Modules\Verifications\Services\VerificationService;
 use SupportBay\Modules\Portal\Services\PortalService;
 use SupportBay\Modules\Settings\Services\GeneralSettingsService;
+use SupportBay\Modules\Tickets\Data\TicketQuery;
 use SupportBay\Modules\Tickets\Enums\TicketPriority;
 use SupportBay\Modules\Tickets\Enums\TicketState;
 use SupportBay\Modules\Tickets\Enums\TicketBulkAction;
@@ -423,8 +424,32 @@ final class AdminTicketController {
       ];
     }
 
+    // Other tickets from the same customer, limited to what this agent may open.
+    $otherTickets = [];
+    if ($ticket->hasCustomer()) {
+      $others = $this->tickets->searchQueue(new TicketQuery(
+        perPage: 12,
+        accessAgentId: $this->access->queueScopeAgentId(),
+        accessUnassigned: $this->access->canViewUnassigned(),
+        customerId: $ticket->customerId(),
+        orderBy: 'last_reply_at',
+      ));
+      foreach ($others['items'] as $item) {
+        $row = $item->toArray();
+        if ($row['id'] === $ticket->id() || $row['state'] === TicketState::TRASH->value) { continue; }
+        $otherTickets[] = [
+          'id' => $row['id'],
+          'subject' => $row['subject'],
+          'status' => $row['status'],
+          'needs_reply' => $row['needs_reply'],
+        ];
+        if (count($otherTickets) === 10) { break; }
+      }
+    }
+
     return RestResponse::success([
       'customer' => $customer,
+      'other_tickets' => $otherTickets,
       'information' => [
         'agent' => $agent ? $agent->display_name : null,
         'agent_avatar_url' => $agent ? get_avatar_url($agent->ID, ['size' => 64]) : null,

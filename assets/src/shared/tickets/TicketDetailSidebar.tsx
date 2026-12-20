@@ -1,4 +1,4 @@
-import { EditOutlined, LockOutlined } from "@ant-design/icons";
+import { CheckCircleOutlined, EditOutlined, LockOutlined } from "@ant-design/icons";
 import { Alert, Button, Card, Descriptions, Empty, Flex, Form, Modal, Select, Space, Tag, Timeline, Tooltip, Typography } from "antd";
 import { useState } from "react";
 import type { ConversationTicket, TicketContext } from "./TicketConversation";
@@ -15,11 +15,13 @@ interface Props {
 	mutate: (action: string, value: unknown) => Promise<void>;
 	transition: (action: "resolve" | "close" | "reopen") => Promise<void>;
 	openCustomer?: (id: number) => void;
+	openTicket?: (id: number) => void;
+	ticketUrl?: (id: number) => string;
 	userActions?: TicketUserActions;
 	audience?: "staff" | "customer";
 }
 
-export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, transition, openCustomer, userActions, audience = "staff" }: Props) {
+export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, transition, openCustomer, openTicket, ticketUrl, userActions, audience = "staff" }: Props) {
 	const staffView = audience === "staff";
 	const [editing, setEditing] = useState(false);
 	const [busy, setBusy] = useState(false);
@@ -74,6 +76,36 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 				</Flex>
 			</Card>
 			{staffView ? <TicketUserCard context={context} openCustomer={openCustomer} actions={userActions} /> : null}
+			{staffView && context.other_tickets?.length ? (
+				<Card size="small" title={`Other Tickets (${context.other_tickets.length})`} styles={cardStyles}>
+					<Flex vertical className="sbay-other-tickets">
+						{context.other_tickets.map(other => (
+							<Flex key={other.id} vertical gap={6} className="sbay-other-ticket">
+								<a
+									className="sbay-other-ticket__title"
+									href={ticketUrl?.(other.id)}
+									onClick={event => {
+										// Let the browser handle new-tab clicks; plain clicks open the ticket in place.
+										if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+										event.preventDefault();
+										openTicket?.(other.id);
+									}}
+								>
+									{other.subject}
+								</a>
+								<Space size={6} wrap>
+									<Tooltip title="Status">
+										<Tag icon={<CheckCircleOutlined />} color={other.status === "closed" ? "default" : "processing"} variant="filled">
+											{statusLabels[other.status] ?? other.status}
+										</Tag>
+									</Tooltip>
+									{other.needs_reply ? <Tag color="red">Need Reply</Tag> : null}
+								</Space>
+							</Flex>
+						))}
+					</Flex>
+				</Card>
+			) : null}
 			<Card size="small" title="Information" styles={cardStyles} extra={editButton}>
 				<Descriptions
 					column={1}

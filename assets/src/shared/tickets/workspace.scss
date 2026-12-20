@@ -449,3 +449,30 @@ input.sbay-ant-select-input:focus {
 		flex-basis: 100%;
 	}
 }
+
+// "Other Tickets" card in the staff sidebar: left-aligned wrapping titles in the text color, rows split by dividers.
+.sbay-other-ticket {
+	padding: 12px 0;
+	border-bottom: 1px solid #f0f0f0;
+	&:first-child {
+		padding-top: 0;
+	}
+	&:last-child {
+		padding-bottom: 0;
+		border-bottom: 0;
+	}
+}
+.sbay-other-ticket__title {
+	display: block;
+	font-size: 13px;
+	font-weight: 400;
+	line-height: 1.5;
+	color: rgba(0, 0, 0, 0.88);
+	text-decoration: none;
+	overflow-wrap: anywhere;
+	&:hover,
+	&:focus {
+		color: rgba(0, 0, 0, 0.88);
+		text-decoration: none;
+	}
+}

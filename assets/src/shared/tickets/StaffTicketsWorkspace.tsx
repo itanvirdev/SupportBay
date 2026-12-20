@@ -49,6 +49,8 @@ export interface StaffTicketsApi {
 export interface StaffTicketsNavigation {
 	current: () => number | null;
 	toTicket: (id: number) => void;
+	/** Link target for a ticket, so links show their address and open in a new tab. */
+	ticketUrl?: (id: number) => string;
 	toList: () => void;
 }
 
@@ -286,6 +288,8 @@ export function StaffTicketsWorkspace({ api, nav, settings, wrap }: Props) {
 						context={detail.context}
 						statusLabels={settings.statusLabels}
 						back={toList}
+						openTicket={openTicket}
+						ticketUrl={nav.ticketUrl}
 						autoRefreshing={autoRefreshing}
 						refresh={async () => {
 							await loadDetail(true);
