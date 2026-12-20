@@ -24,6 +24,57 @@ final class AdminPage {
   public function register(): void {
     add_action('admin_menu', [$this, 'registerMenu']);
     add_action('admin_enqueue_scripts', [$this, 'enqueueAssets']);
+    add_action('admin_bar_menu', [$this, 'registerAdminBar'], 80);
+    add_action('admin_enqueue_scripts', [$this, 'enqueueAdminBarStyle'], 20);
+    add_action('wp_enqueue_scripts', [$this, 'enqueueAdminBarStyle'], 20);
+  }
+
+  public function registerAdminBar(\WP_Admin_Bar $bar): void {
+    if (! current_user_can('sbay_access_dashboard')) {
+      return;
+    }
+
+    $bar->add_node([
+      'id' => 'supportbay',
+      'title' => '<span class="sbay-ab-icon" aria-hidden="true"></span><span class="ab-label">' . esc_html__('SupportBay', 'supportbay') . '</span>',
+      'href' => admin_url('admin.php?page=' . self::TICKETS_SLUG),
+    ]);
+
+    $items = [
+      ['supportbay-tickets', __('Support Tickets', 'supportbay'), CapabilityManager::VIEW_TICKETS, admin_url('admin.php?page=' . self::TICKETS_SLUG), ''],
+      ['supportbay-reports', __('Reports', 'supportbay'), CapabilityManager::VIEW_REPORTS, admin_url('admin.php?page=' . self::REPORTS_SLUG), ''],
+      ['supportbay-settings', __('Settings', 'supportbay'), CapabilityManager::MANAGE_SETTINGS, admin_url('admin.php?page=' . self::SETTINGS_SLUG), 'sbay-ab-sep'],
+      ['supportbay-portal', __('Visit Portal', 'supportbay'), 'sbay_access_dashboard', $this->settings->portalUrl(), 'sbay-ab-sep'],
+    ];
+
+    foreach ($items as [$id, $label, $capability, $href, $class]) {
+      if (! current_user_can($capability)) {
+        continue;
+      }
+      $bar->add_node([
+        'id' => $id,
+        'parent' => 'supportbay',
+        'title' => esc_html($label),
+        'href' => $href,
+        'meta' => array_filter([
+          'class' => $class,
+          'target' => $id === 'supportbay-portal' ? '_blank' : '',
+          'rel' => $id === 'supportbay-portal' ? 'noopener' : '',
+        ]),
+      ]);
+    }
+  }
+
+  public function enqueueAdminBarStyle(): void {
+    if (! is_admin_bar_showing() || ! current_user_can('sbay_access_dashboard')) {
+      return;
+    }
+
+    wp_add_inline_style(
+      'admin-bar',
+      '#wpadminbar #wp-admin-bar-supportbay .sbay-ab-icon{display:inline-block;width:20px;height:20px;margin:6px 6px 0 0;float:left;background:url("' . $this->menuIcon() . '") center/contain no-repeat}'
+      . '#wpadminbar .sbay-ab-sep{border-top:1px solid #3c434a}',
+    );
   }
 
   public function registerMenu(): void {
