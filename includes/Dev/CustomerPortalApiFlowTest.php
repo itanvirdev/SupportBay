@@ -13,6 +13,7 @@ use SupportBay\Modules\Categories\Services\CategoryService;
 use SupportBay\Modules\CustomFields\Services\CustomFieldService;
 use SupportBay\Modules\Messages\Enums\MessageType;
 use SupportBay\Modules\Messages\Services\MessageService;
+use SupportBay\Modules\Settings\Services\GeneralSettingsService;
 use SupportBay\Modules\Tickets\Services\TicketService;
 use SupportBay\Modules\Verifications\Enums\VerificationStatus;
 use SupportBay\Modules\Verifications\Services\VerificationService;
@@ -361,7 +362,7 @@ final class CustomerPortalApiFlowTest extends FlowTest {
     Assert::true(
       array_key_exists('information', $detailData['data'])
       && array_key_exists('tags', $detailData['data'])
-      && ($detailData['data']['information']['status'] ?? null) === $ticket->status()->value,
+      && ($detailData['data']['information']['status'] ?? null) === $tickets->find($ticketId)?->status()->value,
       'Customer ticket detail exposes its safe information and tag sidebar data.'
     );
 
@@ -664,6 +665,11 @@ final class CustomerPortalApiFlowTest extends FlowTest {
       'Portal rejects attachment requests without a file.'
     );
 
+    // Customer closing can be switched off in Settings, so the flow enables it for this check and restores it afterwards.
+    $generalSettings = \SupportBay\Core\Application::container()->get(GeneralSettingsService::class);
+    $previousCloseSetting = (bool) ($generalSettings->get()['customer_ticket_close_enabled'] ?? true);
+    $generalSettings->update(['customer_ticket_close_enabled' => true]);
+
     $closeResponse = rest_do_request(
       new WP_REST_Request(
         'POST',
@@ -706,6 +712,8 @@ final class CustomerPortalApiFlowTest extends FlowTest {
       $reopenData['data']['status'] ?? null,
       'Customer can reopen a closed ticket.'
     );
+
+    $generalSettings->update(['customer_ticket_close_enabled' => $previousCloseSetting]);
 
     $replyRequest = new WP_REST_Request(
       'POST',

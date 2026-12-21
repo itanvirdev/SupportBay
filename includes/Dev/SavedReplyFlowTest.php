@@ -23,7 +23,9 @@ final class SavedReplyFlowTest extends FlowTest {
       'content' => '<p>Please send the URL.</p><script>alert(1)</script>',
       'category' => 'Technical Support',
     ], 1);
-    $second = $replies->create(['title' => 'Account access', 'content' => '<p>Please provide access.</p>', 'category' => 'Accounts'], 1);
+    // A unique category keeps the usage-sorting check independent of saved replies that already exist on the site.
+    $accountsCategory = 'Accounts ' . strtoupper(wp_generate_password(6, false, false));
+    $second = $replies->create(['title' => 'Account access', 'content' => '<p>Please provide access.</p>', 'category' => $accountsCategory], 1);
 
     try {
       Assert::true($reply->id() > 0 && $reply->title() === 'Request site details' && $reply->isActive(), 'A sanitized active saved reply is created.');
@@ -35,7 +37,7 @@ final class SavedReplyFlowTest extends FlowTest {
       Assert::true($used !== null && $used->usageCount() === 1 && $used->lastUsedBy() === 1 && $used->lastUsedAt() !== null, 'Active saved-reply insertion is tracked atomically with staff context.');
       $replies->recordUsage($second->id(), 1);
       $replies->recordUsage($second->id(), 1);
-      Assert::equals($second->id(), $replies->search('', SavedReplyStatus::ACTIVE, 'usage')[0]->id(), 'Usage sorting prioritizes the most frequently inserted active reply.');
+      Assert::equals($second->id(), $replies->search('', SavedReplyStatus::ACTIVE, 'usage', $accountsCategory)[0]->id(), 'Usage sorting prioritizes the most frequently inserted active reply.');
 
       $updated = $replies->update($reply->id(), ['title' => 'Request access', 'status' => SavedReplyStatus::INACTIVE->value]);
       Assert::true($updated !== null && $updated->title() === 'Request access' && ! $updated->isActive(), 'Saved replies can be updated and deactivated.');

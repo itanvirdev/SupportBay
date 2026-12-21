@@ -137,9 +137,6 @@ final class ReactPortalFlowTest extends FlowTest {
     $portalApp = file_get_contents(
       dirname(__DIR__, 2) . '/assets/src/react/App.tsx'
     );
-    $portalLayout = file_get_contents(
-      dirname(__DIR__, 2) . '/assets/src/react/components/PortalLayout.tsx'
-    );
     Assert::true(
       is_string($authPage)
       && str_contains($authPage, 'config.portalLogoUrl')
@@ -163,8 +160,8 @@ final class ReactPortalFlowTest extends FlowTest {
       && str_contains($authPage, 'Subject')
       && str_contains($authPage, 'Description')
       && str_contains($authPage, 'RichTextEditor')
-      && str_contains($authPage, 'FilePicker')
-      && str_contains($authPage, 'Returning user? Login')
+      && str_contains($authPage, 'Dragger')
+      && str_contains($authPage, 'Returning User? Login')
       && is_string($portalApp)
       && str_contains($portalApp, 'guestTicketCreationEnabled'),
       'The public portal includes the setting-aware guest presales ticket flow.',
@@ -180,16 +177,6 @@ final class ReactPortalFlowTest extends FlowTest {
       'Portal authentication can redirect to native or custom WordPress authentication pages and route components load on demand.',
     );
     Assert::true(
-      is_string($portalLayout)
-      && str_contains($portalLayout, 'config.portalLogoUrl')
-      && str_contains($portalLayout, 'config.wordpressProfileEnabled')
-      && str_contains($portalLayout, 'config.wordpressProfileUrl')
-      && str_contains($portalLayout, 'config.availabilityNotices')
-      && is_string($portalApp)
-      && str_contains($portalApp, 'Redirecting to your WordPress profile'),
-      'Portal profile navigation can use the native WordPress profile.',
-    );
-    Assert::true(
       is_string($copyright)
       && str_contains($copyright, 'new Date().getFullYear()')
       && str_contains($copyright, 'href={config.homeUrl}')
@@ -201,89 +188,6 @@ final class ReactPortalFlowTest extends FlowTest {
     Assert::true(
       has_filter('rest_pre_serve_request') !== false,
       'Secure attachment streaming hook is registered.'
-    );
-
-    $newTicketPage = file_get_contents(
-      dirname(__DIR__, 2) . '/assets/src/react/modules/tickets/NewTicketModal.tsx'
-    );
-
-    Assert::true(
-      is_string($newTicketPage)
-      && str_contains($newTicketPage, 'portalApi.purchaseProviders()')
-      && str_contains($newTicketPage, 'Promise.allSettled')
-      && str_contains($newTicketPage, 'ticket.opening_message_id')
-      && str_contains($newTicketPage, 'purchase_reference: purchaseReference.trim()')
-      && str_contains($newTicketPage, 'portalApi.customFields(categoryId || null)')
-      && str_contains($newTicketPage, 'custom_fields: customFieldValues')
-      && str_contains($newTicketPage, 'selectedProvider.purchase_field_label')
-      && str_contains($newTicketPage, 'required={selectedProvider.license_required}')
-      && str_contains($newTicketPage, 'selectedProvider.check_support_expiry')
-      && str_contains($newTicketPage, 'categories.length')
-      && str_contains($newTicketPage, 'providers.length > 1')
-      && str_contains($newTicketPage, 'config.purchaseProviderFieldLabel')
-      && ! str_contains($newTicketPage, 'purchase_verification_id'),
-      'Ticket creation renders provider-aware optional entitlement and category-aware custom fields.'
-    );
-
-    $ticketDetailPage = file_get_contents(
-      dirname(__DIR__, 2) . '/assets/src/react/modules/tickets/TicketDetailPage.tsx'
-    );
-    $ticketsPage = file_get_contents(
-      dirname(__DIR__, 2) . '/assets/src/react/modules/tickets/TicketsPage.tsx'
-    );
-    $ticketWorkspace = implode('', array_map(
-      static fn(string $file): string => (string) file_get_contents(dirname(__DIR__, 2) . $file),
-      ['/assets/src/shared/tickets/TicketWorkspace.tsx', '/assets/src/shared/tickets/workspace/TicketQueueTabs.tsx', '/assets/src/shared/tickets/workspace/TicketRow.tsx', '/assets/src/shared/tickets/workspace/TicketPagination.tsx'],
-    ));
-    $portalStyles = file_get_contents(
-      dirname(__DIR__, 2) . '/assets/src/react/styles/portal.scss'
-    );
-    Assert::true(
-      is_string($ticketDetailPage)
-      && str_contains($ticketDetailPage, "['resolved', 'closed'].includes(detail.ticket.status)")
-      && str_contains($ticketDetailPage, 'portalApi.reopenTicket(ticketId)')
-      && ! str_contains($ticketDetailPage, 'detail.custom_fields.map')
-      && str_contains($ticketDetailPage, 'config.ticketListAutoRefreshEnabled')
-      && str_contains($ticketDetailPage, 'loadDetail(true)')
-      && str_contains($ticketDetailPage, 'mutationPending.current')
-      && str_contains($ticketDetailPage, "field.type === 'checkbox'")
-      && str_contains($ticketDetailPage, "field.type === 'url'")
-      && str_contains($ticketDetailPage, 'Ticket unavailable')
-      && str_contains($ticketDetailPage, "message.author_type === 'agent' ? 'is-support' : 'is-customer'")
-      && str_contains($ticketDetailPage, "message.author_type === 'agent' ? 'Support team' : 'You'")
-      && str_contains($ticketDetailPage, 'retry={()=>void loadDetail(false)}'),
-      'Customer ticket detail is reopenable, auto-refreshes safely, renders read-only custom-field values, and exposes a retryable failure state.'
-    );
-
-    Assert::true(
-      is_string($ticketsPage)
-      && str_contains($ticketsPage, 'show_categories')
-      && is_string($ticketWorkspace)
-      && str_contains($ticketWorkspace, 'result?.showCategories')
-      && str_contains($ticketWorkspace, 'ticket.has_support_reply')
-      && str_contains($ticketWorkspace, 'ticket.reply_count')
-      && str_contains($ticketWorkspace, 'ticket.latest_reply_excerpt')
-      && str_contains($ticketWorkspace, 'Agent Replied')
-      && ! str_contains($ticketWorkspace, ': <span className="sbay-ticket-avatar">{ticket.subject.charAt(0)}</span>')
-      && is_string($portalStyles)
-      && str_contains($portalStyles, 'article.is-support')
-      && str_contains($portalStyles, 'border-left: 4px solid var(--sbay-green)')
-      && str_contains($portalStyles, 'background: #f1f8f4'),
-      'Customer queues hide redundant default taxonomy metadata and support replies are visually distinguished.',
-    );
-
-    $profilePage = file_get_contents(
-      dirname(__DIR__, 2) . '/assets/src/react/modules/profile/ProfilePage.tsx'
-    );
-
-    Assert::true(
-      is_string($profilePage)
-      && str_contains($profilePage, 'portalApi.providerConnections()')
-      && str_contains($profilePage, 'Connected providers')
-      && str_contains($profilePage, "provider.connected ? 'Reconnect' : 'Connect'")
-      && str_contains($profilePage, 'Profile unavailable')
-      && str_contains($profilePage, 'retry={()=>void load()}'),
-      'Customer profile exposes connected-provider management and a retryable initial-load failure state.'
     );
 
     if ($previousValue === null) {

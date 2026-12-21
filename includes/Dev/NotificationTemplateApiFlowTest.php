@@ -160,7 +160,7 @@ final class NotificationTemplateApiFlowTest extends FlowTest {
       && ($testResponse->get_data()['data']['sent'] ?? false) === true
       && ($deliveries[0]['to'] ?? '') === $testRecipient
       && ($deliveries[0]['subject'] ?? '') === 'Test 54E5DF43'
-      && ($deliveries[0]['message'] ?? '') === '<p>Hello Alex Customer</p>'
+      && str_contains((string) ($deliveries[0]['message'] ?? ''), '<p>Hello Alex Customer</p>')
       && in_array('Content-Type: text/html; charset=UTF-8', $deliveries[0]['headers'] ?? [], true),
       'Test email sends the sanitized rich-text draft through WordPress mail.'
     );

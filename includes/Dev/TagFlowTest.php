@@ -73,9 +73,15 @@ final class TagFlowTest extends FlowTest {
         static fn($activity): bool => $activity->eventType() === ActivityType::TAG_ADDED,
       ), 'Duplicate assignment emits one tag-added activity.');
 
-      $blocked = false;
-      try { $tags->delete($tag->id()); } catch (InvalidArgumentException) { $blocked = true; }
-      Assert::true($blocked, 'Tags attached to tickets cannot be deleted.');
+      // Deleting a tag removes it from every ticket instead of being blocked.
+      $disposable = $tags->create(['name' => 'Disposable ' . $suffix, 'color' => '#2271b1']);
+      $tags->attach($ticketId, $disposable->id(), 1);
+      Assert::true(
+        $tags->delete($disposable->id())
+        && $tags->find($disposable->id()) === null
+        && count($tags->forTicket($ticketId)) === 1,
+        'Deleting a tag also removes it from its tickets.'
+      );
 
       $updated = $tags->update($tag->id(), ['status' => TagStatus::INACTIVE->value]);
       Assert::true($updated !== null && ! $updated->isActive(), 'Tag lifecycle updates preserve identity.');

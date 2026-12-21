@@ -617,6 +617,7 @@ final class ApiWebhookFlowTest extends FlowTest {
     $providers->delete($providerId);
     $messages->delete($message->id());
     $customFields->removeValue($ticketId, $customField->id());
+    $customFields->removeValue($otherTicketId, $customField->id());
     $tickets->delete($ticketId);
     $tickets->delete($otherTicketId);
     $categories->delete($category->id());
