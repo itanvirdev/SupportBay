@@ -337,7 +337,10 @@ final class AdminTicketController {
     $ticketId = $request ? absint($request->get_param('id') ?: $request->get_param('ticket_id')) : 0;
     if ($ticketId > 0) {
       $ticket = $this->tickets->find($ticketId);
-      if (! $ticket || ! $this->access->canView($ticket)) {
+      if (! $ticket) {
+        return new WP_Error('sbay_ticket_not_found', 'Ticket was not found.', ['status' => 404]);
+      }
+      if (! $this->access->canView($ticket)) {
         return new WP_Error('sbay_ticket_access_denied', 'You are not allowed to access this ticket.', ['status' => 403]);
       }
     }

@@ -12,11 +12,13 @@ August 2026
 - Customer and staff ticket lists omit the default Support department and uncategorized metadata when no additional taxonomy has been configured.
 - Staff department, category, tag, and custom-field filters and bulk groups appear only when meaningful options exist.
 - Customer ticket lists show reply counts and an Agent Replied badge while the latest public reply is from an agent or manager; a customer follow-up clears the state.
+- Refreshing a saved purchase now uses the provider settings (Envato token), a missing ticket answers 404 instead of "not allowed", and failed purchase checks are written to the debug log when WP_DEBUG is on.
+- A staff reply or note added in the ticket page shows the staff name and avatar straight away, and the customer new-ticket form uses the shared loading spinner.
 - Staff ticket lists and details show the ticket customer's actual WordPress avatar while customer list rows omit avatars; both queues show a sanitized latest-reply excerpt.
 
 Current Version
 
-v0.2.37 Prerelease
+v0.2.39 Prerelease
 
 Prerelease policy: increment the patch version for every completed change set.
 

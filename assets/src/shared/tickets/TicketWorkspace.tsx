@@ -1,6 +1,6 @@
 import { ClearOutlined } from "@ant-design/icons";
 import type { SelectProps } from "antd";
-import { Alert, Badge, Button, Card, Divider, Empty, Flex, Input, Radio, Select, Space, Switch, Table, Tooltip, Typography } from "antd";
+import { Alert, Button, Card, Divider, Empty, Flex, Input, Radio, Select, Space, Switch, Table, Tag, Typography } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RequestState } from "../components/RequestState";
 import { TicketQueueTabs } from "./workspace/TicketQueueTabs";
@@ -477,9 +477,9 @@ export function TicketWorkspace({
 						]}
 					/>
 					<Flex align="center" gap={8} style={{ marginLeft: "auto" }}>
-						<Tooltip title="Total tickets">
-							<Badge count={result?.total ?? 0} showZero overflowCount={999999} color="#8c8c8c" />
-						</Tooltip>
+						<Tag variant="filled" style={{ margin: 0 }}>
+							{result?.total ?? 0} {result?.total === 1 ? "ticket" : "tickets"}
+						</Tag>
 						<Button danger={!filtersPristine} icon={<ClearOutlined />} disabled={filtersPristine} onClick={resetFilters}>
 							Reset Filters
 						</Button>

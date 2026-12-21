@@ -95,7 +95,10 @@ final class TicketController {
     $ticketId = $request ? absint($request->get_param('id')) : 0;
     if ($ticketId > 0) {
       $ticket = $this->tickets->find($ticketId);
-      if (! $ticket || ! $this->access->canView($ticket)) {
+      if (! $ticket) {
+        return new WP_Error('sbay_ticket_not_found', 'Ticket was not found.', ['status' => 404]);
+      }
+      if (! $this->access->canView($ticket)) {
         return new WP_Error('sbay_ticket_access_denied', 'You are not allowed to access this ticket.', ['status' => 403]);
       }
     }
@@ -191,6 +194,19 @@ final class TicketController {
     return RestResponse::success($ticket->toArray(), 'Ticket retrieved.');
   }
 
+  /** A message with its author's name and avatar, so a freshly added reply looks the same as a loaded one. */
+  private function messagePayload($message): array {
+    $data = $message->toArray();
+    $data['content'] = RichTextSanitizer::sanitize((string) $data['content']);
+    // Customers and staff are WordPress users; guests are not, so they get no profile.
+    $author = $message->authorType() !== AuthorType::GUEST && $message->authorId()
+      ? get_userdata($message->authorId())
+      : null;
+    $data['author_name'] = $author ? $author->display_name : null;
+    $data['author_avatar_url'] = $author ? get_avatar_url($author->ID, ['size' => 72]) : null;
+    return $data;
+  }
+
   public function messages(WP_REST_Request $request): WP_REST_Response {
     $ticketId = (int) $request->get_param('id');
 
@@ -204,22 +220,7 @@ final class TicketController {
       absint($request->get_param('before_id')),
     );
 
-    $messages = array_map(
-      static function ($message): array {
-        $data = $message->toArray();
-        $data['content'] = RichTextSanitizer::sanitize((string) $data['content']);
-        // Customers and staff are WordPress users; guests are not, so they get no profile.
-        $author = $message->authorType() !== AuthorType::GUEST && $message->authorId()
-          ? get_userdata($message->authorId())
-          : null;
-        $data['author_name'] = $author ? $author->display_name : null;
-        $data['author_avatar_url'] = $author
-          ? get_avatar_url($author->ID, ['size' => 72])
-          : null;
-        return $data;
-      },
-      $window['items'],
-    );
+    $messages = array_map(fn($message): array => $this->messagePayload($message), $window['items']);
 
     return RestResponse::success(
       $messages,
@@ -262,7 +263,7 @@ final class TicketController {
       return RestResponse::error($exception->getMessage(), 'MESSAGE_CREATION_FAILED', [], 422);
     }
 
-    return RestResponse::success($message->toArray(), 'Reply created.', [], 201);
+    return RestResponse::success($this->messagePayload($message), 'Reply created.', [], 201);
   }
 
   public function close(WP_REST_Request $request): WP_REST_Response {

@@ -6,6 +6,7 @@ namespace SupportBay\Modules\Verifications\Http\Controllers;
 
 use SupportBay\Core\Http\RestResponse;
 use SupportBay\Core\Authorization\CapabilityManager;
+use SupportBay\Modules\Providers\Services\ProviderConfiguration;
 use SupportBay\Modules\Verifications\Entities\Verification;
 use SupportBay\Modules\Verifications\Enums\VerificationStatus;
 use SupportBay\Modules\Verifications\Services\VerificationService;
@@ -16,7 +17,10 @@ use WP_REST_Request;
 use WP_REST_Response;
 
 final class VerificationController {
-  public function __construct(private readonly VerificationService $verifications) {
+  public function __construct(
+    private readonly VerificationService $verifications,
+    private readonly ProviderConfiguration $providerConfiguration,
+  ) {
   }
 
   public function registerRoutes(): void {
@@ -58,8 +62,11 @@ final class VerificationController {
 
   public function refresh(WP_REST_Request $request): WP_REST_Response {
     try {
+      $id = absint($request->get_param('id'));
+      // The provider's saved settings (such as the Envato token) are needed to check the purchase again.
       $verification = $this->verifications->refreshPurchase(
-        absint($request->get_param('id')),
+        $id,
+        $this->providerConfiguration->all($this->verifications->findOrFail($id)->provider()),
       );
     } catch (\RuntimeException $exception) {
       return RestResponse::error($exception->getMessage(), 'VERIFICATION_REFRESH_FAILED', [], 409);

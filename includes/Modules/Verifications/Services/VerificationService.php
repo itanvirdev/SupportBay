@@ -391,7 +391,11 @@ final class VerificationService {
           $context,
           $customerId,
         );
-      } catch (RuntimeException) {
+      } catch (RuntimeException $exception) {
+        // Customers get one generic message; the real reason is kept for the site owner's debug log.
+        if (defined('WP_DEBUG') && WP_DEBUG) {
+          error_log(sprintf('[SupportBay] %s purchase verification failed: %s', $provider, $exception->getMessage()));
+        }
         throw new RuntimeException('Purchase Code/Key is invalid or could not be verified.');
       }
     }

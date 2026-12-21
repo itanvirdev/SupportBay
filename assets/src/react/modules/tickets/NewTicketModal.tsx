@@ -126,7 +126,7 @@ export function NewTicketModal({ navigate, close }: NewTicketModalProps) {
           </Flex>
         }
       >
-        {loading ? <Typography.Text type="secondary">Loading…</Typography.Text> : (
+        {loading ? <Preloader compact label="Loading ticket form…" /> : (
           <Form layout="vertical" requiredMark>
             {providers.length > 1 ? (
               <Form.Item label={config.purchaseProviderFieldLabel} required>
