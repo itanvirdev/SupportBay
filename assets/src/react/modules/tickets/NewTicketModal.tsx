@@ -105,7 +105,7 @@ export function NewTicketModal({ navigate, close }: NewTicketModalProps) {
     }
   };
 
-  const canSubmit = !(categoriesLoading || categoryId === 0 || subject.trim() === '' || (providers.length > 1 && provider === ''));
+  const canSubmit = !(categoriesLoading || (categories.length > 0 && categoryId === 0) || subject.trim() === '' || (providers.length > 1 && provider === ''));
 
   return (
     <>
@@ -138,20 +138,17 @@ export function NewTicketModal({ navigate, close }: NewTicketModalProps) {
                 />
               </Form.Item>
             ) : null}
-            <Form.Item
-              label="Category"
-              required
-              extra={categories.length === 0 ? 'No active categories are available. Please contact the support team.' : undefined}
-            >
-              <Select
-                value={categoryId || undefined}
-                placeholder="-- Select Category --"
-                loading={categoriesLoading}
-                disabled={categories.length === 0}
-                onChange={(value: number) => setCategoryId(value)}
-                options={categories.map(category => ({ value: category.id, label: category.name }))}
-              />
-            </Form.Item>
+            {categories.length ? (
+              <Form.Item label="Category" required>
+                <Select
+                  value={categoryId || undefined}
+                  placeholder="-- Select Category --"
+                  loading={categoriesLoading}
+                  onChange={(value: number) => setCategoryId(value)}
+                  options={categories.map(category => ({ value: category.id, label: category.name }))}
+                />
+              </Form.Item>
+            ) : null}
             <Form.Item label="Subject" required>
               <Input value={subject} onChange={event => setSubject(event.target.value)} maxLength={255} />
             </Form.Item>

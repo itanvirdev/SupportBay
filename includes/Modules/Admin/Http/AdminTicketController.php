@@ -295,7 +295,7 @@ final class AdminTicketController {
       $content = RichTextSanitizer::sanitize(wp_unslash((string) $request->get_param('content')));
       if ($subject === '' || $content === '') throw new RuntimeException('Subject and message are required.');
       $categoryId = absint($request->get_param('category_id')) ?: null;
-      if ($categoryId === null) throw new InvalidArgumentException('Please select an available category.');
+      if ($categoryId === null && $this->categories->active() !== []) throw new InvalidArgumentException('Please select an available category.');
       $this->categories->validateSelection($categoryId);
       $values = $this->customFields->validateStaffValues($categoryId, (array) ($request->get_param('custom_fields') ?? []));
       $selectedTags = $this->tags->validateSelection((array) ($request->get_param('tag_ids') ?? []));

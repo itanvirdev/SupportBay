@@ -1,6 +1,6 @@
 import { ClearOutlined } from "@ant-design/icons";
 import type { SelectProps } from "antd";
-import { Alert, Badge, Button, Card, Divider, Empty, Flex, Input, Radio, Select, Skeleton, Space, Switch, Table, Tooltip, Typography } from "antd";
+import { Alert, Badge, Button, Card, Divider, Empty, Flex, Input, Radio, Select, Space, Switch, Table, Tooltip, Typography } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RequestState } from "../components/RequestState";
 import { TicketQueueTabs } from "./workspace/TicketQueueTabs";
@@ -330,9 +330,7 @@ export function TicketWorkspace({
 		() => ticketColumns({ mode, open: openTicket, showCategories, statusLabels }),
 		[mode, openTicket, showCategories, statusLabels]
 	);
-	const emptyNode = autoRefreshing ? (
-		<Skeleton active title={false} paragraph={{ rows: 8 }} className="sbay-refresh-skeleton" />
-	) : loading ? (
+	const emptyNode = loading ? (
 		<span />
 	) : error && !result ? (
 		<RequestState compact title="Tickets could not be loaded" message={error} retry={() => reload(false)} />
@@ -499,8 +497,8 @@ export function TicketWorkspace({
 				className="sbay-ticket-table"
 				rowKey="id"
 				columns={columns}
-				dataSource={autoRefreshing ? [] : (result?.items ?? [])}
-				loading={tableLoading(loading)}
+				dataSource={result?.items ?? []}
+				loading={tableLoading(loading || autoRefreshing)}
 				tableLayout="fixed"
 				rowClassName="sbay-ticket-row"
 				onRow={ticket => ({

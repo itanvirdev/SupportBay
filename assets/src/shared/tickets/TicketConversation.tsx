@@ -9,7 +9,7 @@ import {
 	RollbackOutlined,
 	UserOutlined,
 } from "@ant-design/icons";
-import { Alert, Avatar, Button, Card, Col, Divider, Drawer, Dropdown, Empty, Flex, Grid, List, Modal, Popconfirm, Row, Skeleton, Space, Spin, Tag, Tooltip, Typography } from "antd";
+import { Alert, Avatar, Button, Card, Col, Divider, Drawer, Dropdown, Empty, Flex, Grid, List, Modal, Popconfirm, Row, Space, Spin, Tag, Tooltip, Typography } from "antd";
 import type { MenuProps } from "antd";
 import { Fragment, FormEvent, useEffect, useRef, useState } from "react";
 import { FilePicker } from "../../react/components/FilePicker";
@@ -448,13 +448,8 @@ export function TicketConversation({
 							<Alert type="error" showIcon closable title={error} onClose={() => setError(null)} />
 						) : null}
 
-						<Spin spinning={refreshing}>
+						<Spin spinning={refreshing || autoRefreshing}>
 						<div className="sbay-thread">
-						{autoRefreshing ? (
-							<Card className="sbay-refresh-skeleton">
-								<Skeleton active avatar paragraph={{ rows: 3 }} />
-							</Card>
-						) : (<>
 						{messages
 							.map((message, index) => ({ message, index }))
 							.reverse()
@@ -501,7 +496,6 @@ export function TicketConversation({
 							);
 						})}
 						{!messages.length ? <Empty description="No messages have been added yet." /> : null}
-						</>)}
 						</div>
 						</Spin>
 

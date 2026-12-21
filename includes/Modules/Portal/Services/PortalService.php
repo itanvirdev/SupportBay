@@ -495,7 +495,7 @@ final class PortalService {
     $customer = $this->currentCustomer();
     $categoryId = absint($data['category_id'] ?? 0) ?: null;
 
-    if ($categoryId === null) {
+    if ($categoryId === null && $this->categories->active() !== []) {
       throw new InvalidArgumentException(
         'Please select an available category.'
       );

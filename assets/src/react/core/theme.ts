@@ -80,8 +80,8 @@ export function buildSupportBayTheme(brand: string | BrandColors = DEFAULT_PRIMA
 		token: {
 			...baseTheme.token,
 			colorPrimary: colors.primary,
-			colorPrimaryHover: colors.hover,
-			colorPrimaryActive: colors.active,
+			colorPrimaryHover: colors.buttonHover,
+			colorPrimaryActive: colors.buttonActive,
 			colorSuccess: colors.link,
 			colorSuccessBg: colors.soft,
 			colorSuccessBorder: mix(colors.primary, "#ffffff", 0.6),
@@ -94,11 +94,13 @@ export function buildSupportBayTheme(brand: string | BrandColors = DEFAULT_PRIMA
 		components: {
 			...baseTheme.components,
 			Button: { ...baseTheme.components?.Button, colorPrimary: colors.button, colorPrimaryHover: colors.buttonHover, colorPrimaryActive: colors.buttonActive, primaryColor: "#ffffff" },
-			Input: { activeShadow: `0 0 0 2px rgba(${red}, ${green}, ${blue}, 0.15)` },
-			Select: { ...baseTheme.components?.Select, optionSelectedBg: colors.soft },
+			Input: { activeShadow: `0 0 0 2px rgba(${red}, ${green}, ${blue}, 0.15)`, activeBorderColor: colors.link, hoverBorderColor: colors.buttonHover },
+			Select: { ...baseTheme.components?.Select, optionSelectedBg: colors.soft, activeBorderColor: colors.link, hoverBorderColor: colors.buttonHover },
+			Switch: { colorPrimary: colors.button, colorPrimaryHover: colors.buttonHover },
+			Checkbox: { colorPrimary: colors.button, colorPrimaryHover: colors.buttonHover },
 			Radio: { ...baseTheme.components?.Radio, buttonSolidCheckedColor: "#ffffff", buttonSolidCheckedBg: colors.button, buttonSolidCheckedHoverBg: colors.buttonHover, buttonSolidCheckedActiveBg: colors.buttonActive },
-			Menu: { ...baseTheme.components?.Menu, itemSelectedColor: colors.link, itemSelectedBg: colors.soft },
-			Tabs: { ...baseTheme.components?.Tabs, itemSelectedColor: colors.link, itemHoverColor: colors.link, itemActiveColor: colors.link },
+			Menu: { ...baseTheme.components?.Menu, horizontalItemSelectedColor: colors.link, horizontalItemHoverColor: colors.link, itemHoverColor: colors.link, itemSelectedColor: colors.link, itemSelectedBg: colors.soft },
+			Tabs: { ...baseTheme.components?.Tabs, inkBarColor: colors.link, itemSelectedColor: colors.link, itemHoverColor: colors.link, itemActiveColor: colors.link },
 		},
 	};
 }

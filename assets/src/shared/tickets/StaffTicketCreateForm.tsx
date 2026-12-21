@@ -110,7 +110,7 @@ export function StaffTicketCreateForm({ api, close, created }: Props) {
 		return (options?.customers ?? []).filter(item => needle === "" || item.name.toLowerCase().includes(needle) || item.email.toLowerCase().includes(needle));
 	}, [options, userSearch]);
 
-	const canSubmit = !saving && customerId !== null && categoryId !== null && subject.trim() !== "" && content.replace(/<[^>]*>/g, "").trim() !== "" && !codeMissing;
+	const canSubmit = !saving && customerId !== null && ((options?.categories.length ?? 0) === 0 || categoryId !== null) && subject.trim() !== "" && content.replace(/<[^>]*>/g, "").trim() !== "" && !codeMissing;
 
 	const submit = async () => {
 		setSaving(true);
@@ -205,18 +205,19 @@ export function StaffTicketCreateForm({ api, close, created }: Props) {
 					</Form.Item>
 
 					<Flex gap={16} wrap>
-						<Form.Item label="Category" required style={{ flex: 1, minWidth: 220 }}>
-							<Select
-								value={categoryId ?? undefined}
-								placeholder="-- Select Category --"
-								disabled={options.categories.length === 0}
-								onChange={(value: number) => {
-									setCategoryId(value);
-									setCustomFields({});
-								}}
-								options={options.categories.map(category => ({ value: category.id, label: category.name }))}
-							/>
-						</Form.Item>
+						{options.categories.length ? (
+							<Form.Item label="Category" required style={{ flex: 1, minWidth: 220 }}>
+								<Select
+									value={categoryId ?? undefined}
+									placeholder="-- Select Category --"
+									onChange={(value: number) => {
+										setCategoryId(value);
+										setCustomFields({});
+									}}
+									options={options.categories.map(category => ({ value: category.id, label: category.name }))}
+								/>
+							</Form.Item>
+						) : null}
 						<Form.Item label="Priority" style={{ flex: 1, minWidth: 220 }}>
 							<Select
 								value={priority}

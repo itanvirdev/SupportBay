@@ -1,4 +1,5 @@
 import { Flex, Spin, theme } from 'antd';
+import { createPortal } from 'react-dom';
 
 interface PreloaderProps {
   label?: string;
@@ -23,6 +24,16 @@ export function Preloader({ label = 'Loading…', compact = false }: PreloaderPr
       <Flex justify="center" align="center" style={{ minHeight: 72 }} role="status" aria-live="polite" aria-label={label}>
         <Spin size={PRELOADER_SIZE} styles={indicator} />
       </Flex>
+    );
+  }
+  // Inside wp-admin the overlay covers only the SupportBay page, never the WordPress menu and admin bar.
+  const host = typeof document === 'undefined' ? null : document.querySelector('.sbay-admin-page');
+  if (host) {
+    return createPortal(
+      <div className="sbay-preloader" role="status" aria-live="polite" aria-label={label}>
+        <Spin size={PRELOADER_SIZE} styles={indicator} />
+      </div>,
+      host,
     );
   }
   return <Spin fullscreen size={PRELOADER_SIZE} styles={indicator} aria-label={label} />;

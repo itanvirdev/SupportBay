@@ -1,5 +1,5 @@
 #wpcontent{ padding-left: 0; }
-.sbay-admin-page{ margin: 0; min-height: calc(100vh - 32px); background: #f3f6f4; color: #18231f; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+.sbay-admin-page{ position: relative; margin: 0; min-height: calc(100vh - 32px); background: #f3f6f4; color: #18231f; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
 .sbay-admin-php-header{ min-height: 78px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 32px; border-bottom: 1px solid #dfe7e2; background: #fff; }
 .sbay-admin-php-brand{ display: flex; align-items: center; gap: 10px; color: #18231f; text-decoration: none; font-size: 18px; }
 .sbay-admin-php-brand img{ display:block; width:auto; max-width:260px; height:34px; object-fit:contain; }
@@ -49,4 +49,20 @@ span[class*="-checkbox-checked"][class*="-checkbox-disabled"] {
 }
 span[class*="-checkbox-checked"][class*="-checkbox-disabled"]::after {
 	border-color: #fff;
+}
+
+/* Page-level loading overlay: covers the SupportBay page only (above its modals), not the WordPress chrome. */
+.sbay-preloader {
+	position: absolute;
+	inset: 0;
+	z-index: 100010;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.45);
+}
+/* Open or selected submenu titles use the readable brand shade like the items under them. */
+[class*="-menu-submenu-selected"] > [class*="-menu-submenu-title"],
+[class*="-menu-submenu-open"] > [class*="-menu-submenu-title"] {
+	color: var(--sbay-link, #0a8440) !important;
 }
