@@ -38,7 +38,12 @@ export function RichTextEditor({
 	const savedRepliesRef = useRef(onSavedRepliesClick);
 	savedRepliesRef.current = onSavedRepliesClick;
 	const savedRepliesEnabled = showSavedReplies && Boolean(onSavedRepliesClick);
+	const containerRef = useRef<HTMLDivElement>(null);
 	useEffect(() => {
+		// WordPress ships a serif content stylesheet for the editing area; use the interface font instead.
+		const style = containerRef.current ? getComputedStyle(containerRef.current) : null;
+		const family = (style?.fontFamily || "sans-serif").replace(/"/g, "'");
+		const color = style?.color || "rgba(0, 0, 0, 0.75)";
 		window.wp?.editor?.initialize(id, {
 			mediaButtons: false,
 			quicktags: false,
@@ -46,6 +51,7 @@ export function RichTextEditor({
 				menubar: false,
 				statusbar: true,
 				height: 180,
+				content_style: `html body#tinymce, body#tinymce.mce-content-body { font-family: ${family}; font-size: 14px; line-height: 1.6; color: ${color}; margin: 12px; }`,
 				plugins: "lists link textcolor",
 				toolbar1: `bold italic underline bullist numlist alignleft aligncenter alignright link forecolor removeformat${savedRepliesEnabled ? " sbaysavedreplies" : ""}${placeholderOptions.length ? " sbayplaceholders" : ""}`,
 				valid_elements: "p[style],br,strong/b,em/i,u,ul,ol,li,div[style],span[style],a[href|target|rel]",
@@ -89,7 +95,7 @@ export function RichTextEditor({
 	}, [id, value]);
 
 	return (
-		<div className="wp-editor-container sbay-editor-container">
+		<div ref={containerRef} className="wp-editor-container sbay-editor-container">
 			<TextArea id={id} defaultValue={value} disabled={disabled} />
 		</div>
 	);

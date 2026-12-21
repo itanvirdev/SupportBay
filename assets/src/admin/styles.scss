@@ -29,3 +29,24 @@
 .sbay-file-groups span{display:grid;gap:3px}
 .sbay-file-groups small{color:#68736d}
 @media(max-width:700px){.sbay-file-groups{grid-template-columns:1fr}}
+
+/* wp-admin paints native checkboxes and radios in its own scheme colour; antd draws its own and keeps the real input invisible. */
+input[class*="-checkbox-input"],
+input[class*="-radio-input"] {
+	opacity: 0 !important;
+	background: transparent !important;
+	border-color: transparent !important;
+	box-shadow: none !important;
+}
+input[class*="-checkbox-input"]::before,
+input[class*="-radio-input"]::before {
+	content: none !important;
+}
+/* A disabled, checked box keeps the brand colour (softened) instead of antd's grey. */
+span[class*="-checkbox-checked"][class*="-checkbox-disabled"] {
+	background-color: color-mix(in srgb, var(--sbay-green, #0bbc5c) 45%, #fff);
+	border-color: color-mix(in srgb, var(--sbay-green, #0bbc5c) 45%, #fff);
+}
+span[class*="-checkbox-checked"][class*="-checkbox-disabled"]::after {
+	border-color: #fff;
+}

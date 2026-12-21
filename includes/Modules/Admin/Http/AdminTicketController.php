@@ -494,6 +494,7 @@ final class AdminTicketController {
         'status' => current_user_can(CapabilityManager::CHANGE_TICKET_STATUS),
         'email' => current_user_can(CapabilityManager::SHOW_TICKET_USER_EMAIL),
         'verification' => current_user_can(CapabilityManager::REFRESH_VERIFICATION),
+        'purchase' => $this->canChangePurchase(),
         'delete' => current_user_can(CapabilityManager::DELETE_TICKET),
         'user' => current_user_can(CapabilityManager::CREATE_TICKET_FOR_CUSTOMER),
       ],
@@ -559,11 +560,12 @@ final class AdminTicketController {
       'category' => CapabilityManager::CHANGE_TICKET_CATEGORY,
       'tag_add', 'tag_remove' => CapabilityManager::CHANGE_TICKET_TAGS,
       'custom_field' => CapabilityManager::CHANGE_TICKET_CUSTOM_FIELDS,
-      'purchase' => CapabilityManager::REFRESH_VERIFICATION,
+      'purchase' => CapabilityManager::CHANGE_TICKET_CUSTOM_FIELDS,
       'priority' => 'sbay_change_ticket_priority', 'state' => CapabilityManager::CHANGE_TICKET_STATUS,
       default => '',
     };
-    if ($capability === '' || ! current_user_can($capability)) {
+    $allowed = $action === 'purchase' ? $this->canChangePurchase() : ($capability !== '' && current_user_can($capability));
+    if (! $allowed) {
       return RestResponse::error('You are not allowed to perform this action.', 'TICKET_ACTION_DENIED', [], 403);
     }
 
@@ -643,6 +645,12 @@ final class AdminTicketController {
   }
 
   /** Connect a purchase to a ticket: one the customer already added, or a newly typed code. */
+  /** Agents who can edit a ticket's data, and anyone who can refresh verifications, may connect a purchase code. */
+  private function canChangePurchase(): bool {
+    return current_user_can(CapabilityManager::CHANGE_TICKET_CUSTOM_FIELDS)
+      || current_user_can(CapabilityManager::REFRESH_VERIFICATION);
+  }
+
   private function changePurchase(\SupportBay\Modules\Tickets\Entities\Ticket $ticket, array $value): \SupportBay\Modules\Tickets\Entities\Ticket {
     if (! $ticket->hasCustomer()) {
       throw new RuntimeException('Link a ticket user before adding a purchase code.');

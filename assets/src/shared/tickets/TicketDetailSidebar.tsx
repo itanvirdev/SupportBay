@@ -71,7 +71,7 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 		purchaseProviders.length === 0
 			? null
 			: staffView
-				? permissions.verification && context.customer
+				? permissions.purchase && context.customer
 					? async selection => {
 							await mutate("purchase", {
 								provider: selection.provider,

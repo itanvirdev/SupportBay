@@ -43,7 +43,7 @@ export interface TicketContext {
   tags:Array<{id:number;name:string;color:string|null}>;
   custom_fields:TicketCustomField[];
   options:{categories:Array<{id:number;name:string}>;tags:Array<{id:number;name:string;color:string|null}>;custom_fields:Array<{id:number;name:string;type:string;options:string[];category_ids:number[]}>;agents:Array<{id:number;name:string;avatar_url?:string|null}>};
-  permissions:{reply:boolean;internal_note:boolean;assign:boolean;category:boolean;tags:boolean;custom_fields:boolean;priority:boolean;status:boolean;email:boolean;verification:boolean;delete:boolean;user?:boolean};
+  permissions:{reply:boolean;internal_note:boolean;assign:boolean;category:boolean;tags:boolean;custom_fields:boolean;priority:boolean;status:boolean;email:boolean;verification:boolean;purchase?:boolean;delete:boolean;user?:boolean};
 }
 interface Props { ticket:ConversationTicket;messages:ConversationMessage[];context?:TicketContext;statusLabels?:Record<string,string>;back:()=>void;refresh?:()=>void|Promise<void>;submit:(content:string,type:'reply'|'internal_note',files:File[],close:boolean,onUploaded?:(count:number)=>void)=>Promise<void>;transition:(action:'resolve'|'close'|'reopen')=>Promise<void>;download:(file:TicketAttachment)=>Promise<Blob>;previewAttachments?:boolean;mutate:(action:string,value:unknown)=>Promise<void>;permDelete?:()=>Promise<void>;loadSavedReplies?:()=>Promise<SavedReply[]>;trackSavedReply?:(id:number)=>Promise<void>;openCustomer?:(id:number)=>void;openTicket?:(id:number)=>void;ticketUrl?:(id:number)=>string;addPurchase?:(selection:PurchaseSelection)=>Promise<void>;audience?:'staff'|'customer';fileUpload?:{enabled:boolean;maxSizeMb:number;allowedExtensions:string[]};notices?:Array<{type:'info'|'warning'|'error';text:string}>;customerActions?:{close:boolean;reopen:boolean};userActions?:TicketUserActions;hiddenCount?:number;loadEarlier?:()=>Promise<void>;autoRefreshing?:boolean }
 
@@ -373,7 +373,7 @@ export function TicketConversation({
 										value={drafts[type]}
 										onChange={value => setDrafts(current => ({ ...current, [type]: value }))}
 										disabled={busy || pending !== null}
-										showSavedReplies={type === "reply" && Boolean(trackSavedReply)}
+										showSavedReplies={type === "reply" && Boolean(trackSavedReply) && savedReplies.length > 0}
 										onSavedRepliesClick={() => setSavedRepliesOpen(true)}
 									/>
 									{type === "reply" ? (

@@ -277,7 +277,7 @@
 	> span {
 		display: block;
 		height: 100%;
-		background: #52c41a;
+		background: var(--sbay-green, #0bbc5c);
 		transition: width 0.1s linear;
 	}
 }
@@ -476,4 +476,9 @@ input.sbay-ant-select-input:focus {
 		color: rgba(0, 0, 0, 0.88);
 		text-decoration: none;
 	}
+}
+
+/* Selected dropdown item: the readable shade of the brand colour (antd uses the raw primary). */
+[class*="-dropdown-menu-item-selected"] {
+	color: var(--sbay-link, #0a8440) !important;
 }

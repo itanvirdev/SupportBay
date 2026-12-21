@@ -82,6 +82,9 @@ export function buildSupportBayTheme(brand: string | BrandColors = DEFAULT_PRIMA
 			colorPrimary: colors.primary,
 			colorPrimaryHover: colors.hover,
 			colorPrimaryActive: colors.active,
+			colorSuccess: colors.link,
+			colorSuccessBg: colors.soft,
+			colorSuccessBorder: mix(colors.primary, "#ffffff", 0.6),
 			colorLink: colors.link,
 			colorLinkHover: mix(colors.link, "#ffffff", 0.2),
 			colorLinkActive: mix(colors.link, "#000000", 0.2),
@@ -104,7 +107,7 @@ const baseTheme: ThemeConfig = {
 	token: {
 		// Brand colors
 		colorPrimary: "#0bbc5c",
-		// colorSuccess: "#67c23a",
+		colorSuccess: "#0a8440",
 		// colorWarning: "#e6a23c",
 		// colorError: "#9c342d",
 		// colorInfo: "#1890ff",
