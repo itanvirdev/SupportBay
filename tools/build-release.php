@@ -9,7 +9,8 @@ if (PHP_SAPI !== 'cli') {
 
 $root = dirname(__DIR__);
 $buildDirectory = $root . '/build';
-$stageDirectory = $buildDirectory . '/SupportBay';
+$pluginSlug = 'supportbay';
+$stageDirectory = $buildDirectory . '/' . $pluginSlug;
 $ignoreFile = $root . '/.distignore';
 
 if (! is_file($ignoreFile)) {
@@ -24,7 +25,7 @@ if (! preg_match('/^ \* Version:\s+([^\s]+)/m', $pluginHeader, $matches)) {
 }
 
 $version = $matches[1];
-$archivePath = $buildDirectory . '/supportbay-' . $version . '.zip';
+$archivePath = $buildDirectory . '/' . $pluginSlug . '.zip';
 $composerHome = $buildDirectory . '/.composer-home';
 $composerCache = $buildDirectory . '/.composer-cache';
 $temporaryDirectory = $buildDirectory . '/.tmp';
@@ -49,6 +50,11 @@ $remove = static function (string $path) use (&$remove): void {
 
 $isIgnored = static function (string $relative) use ($ignored): bool {
   $relative = str_replace('\\', '/', $relative);
+  foreach (explode('/', $relative) as $segment) {
+    if (str_starts_with($segment, '.') && $segment !== '.') {
+      return true;
+    }
+  }
   foreach ($ignored as $pattern) {
     $directory = str_ends_with($pattern, '/');
     $normalized = rtrim($pattern, '/');
@@ -177,7 +183,6 @@ $forbiddenFragments = [
   '/MASTER_PLAN.md',
   '/NEXT_TASK.md',
   '/ROADMAP.md',
-  '/assets/src/',
   '/docs/',
   '/includes/Dev/',
   '/includes/Core/Testing/',
@@ -205,7 +210,6 @@ if (str_contains($productionBootstrap, 'SupportBay\\Dev\\') || str_contains($pro
   exit(1);
 }
 
-unlink($stageDirectory . '/composer.json');
 if (is_file($stageDirectory . '/composer.lock')) {
   unlink($stageDirectory . '/composer.lock');
 }
@@ -223,10 +227,28 @@ $files = new RecursiveIteratorIterator(
 foreach ($files as $file) {
   if ($file->isFile()) {
     $relative = substr($file->getPathname(), strlen($stageDirectory) + 1);
-    $zip->addFile($file->getPathname(), 'SupportBay/' . str_replace('\\', '/', $relative));
+    $zip->addFile($file->getPathname(), $pluginSlug . '/' . str_replace('\\', '/', $relative));
   }
 }
 $zip->close();
 $remove($stageDirectory);
+
+$check = new ZipArchive();
+if ($check->open($archivePath) !== true) {
+  fwrite(STDERR, "The release archive could not be re-opened.\n");
+  exit(1);
+}
+if ($check->locateName($pluginSlug . '/supportbay.php') === false) {
+  fwrite(STDERR, "The archive must contain {$pluginSlug}/supportbay.php.\n");
+  exit(1);
+}
+for ($i = 0; $i < $check->numFiles; $i++) {
+  $name = (string) $check->getNameIndex($i);
+  if (! str_starts_with($name, $pluginSlug . '/')) {
+    fwrite(STDERR, "Unexpected path outside {$pluginSlug}/: {$name}\n");
+    exit(1);
+  }
+}
+$check->close();
 
 echo $archivePath . PHP_EOL;
