@@ -2,13 +2,12 @@
 
 /**
  * Plugin Name:       SupportBay
- * Plugin URI:        https://supportbay.io
- * Description:       Modern WordPress support system with ticketing, Envato verification, live chat, AI chatbot, and provider integrations.
+ * Description:       A modern support ticket system for WordPress with a customer portal, staff workspace, Envato purchase verification, reports, and email notifications.
  * Version:           0.2.55
  * Requires at least: 6.7
  * Requires PHP:      8.1
- * Author:            SupportBay Team
- * Author URI:        https://supportbay.io
+ * Author:            ThemeShala
+ * Author URI:        https://themeshala.com
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       supportbay
