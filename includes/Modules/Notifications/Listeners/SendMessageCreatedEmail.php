@@ -6,6 +6,7 @@ namespace SupportBay\Modules\Notifications\Listeners;
 
 use SupportBay\Core\Events\Contracts\Event;
 use SupportBay\Core\Events\Contracts\Listener;
+use SupportBay\Modules\Settings\Services\GeneralSettingsService;
 use SupportBay\Modules\Customers\Services\CustomerService;
 use SupportBay\Modules\Customers\Repositories\WordPressUserRepository;
 use SupportBay\Common\Enums\AuthorType;
@@ -27,6 +28,7 @@ final class SendMessageCreatedEmail implements Listener {
     private readonly CustomerService $customers,
     private readonly MessageRepository $messages,
     private readonly WordPressUserRepository $users,
+    private readonly GeneralSettingsService $settings,
   ) {
   }
 
@@ -98,7 +100,7 @@ final class SendMessageCreatedEmail implements Listener {
         'ticket_id' => $ticket->id(),
         'track_id' => $ticket->trackId(),
         'ticket_subject' => $ticket->subject(),
-        'ticket_url' => home_url('/support/tickets/' . $ticket->id() . '/'),
+        'ticket_url' => $this->settings->portalTicketUrl($ticket->id()),
         'reply_content' => wp_strip_all_tags($message->content()),
       ],
     );

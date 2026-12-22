@@ -317,7 +317,6 @@ export function StaffTicketCreateForm({ api, close, created }: Props) {
 					bordered
 					style={{ maxHeight: 360, overflow: "auto" }}
 					dataSource={filteredCustomers}
-					locale={{ emptyText: "No users found" }}
 					renderItem={item => (
 						<List.Item
 							key={item.id}

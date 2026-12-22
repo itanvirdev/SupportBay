@@ -6,6 +6,7 @@ namespace SupportBay\Modules\Notifications\Listeners;
 
 use SupportBay\Core\Events\Contracts\Event;
 use SupportBay\Core\Events\Contracts\Listener;
+use SupportBay\Modules\Settings\Services\GeneralSettingsService;
 use SupportBay\Modules\Auth\Enums\AuthTokenType;
 use SupportBay\Modules\Auth\Services\AuthService;
 use SupportBay\Modules\Customers\Services\CustomerService;
@@ -27,6 +28,7 @@ final class SendTicketCreatedEmails implements Listener {
     private readonly WordPressUserRepository $users,
     private readonly WeekendHolidaySettingsService $availability,
     private readonly AuthService $auth,
+    private readonly GeneralSettingsService $settings,
   ) {
   }
 
@@ -43,7 +45,7 @@ final class SendTicketCreatedEmails implements Listener {
       'ticket_id' => $ticket->id(),
       'track_id' => $ticket->trackId(),
       'ticket_subject' => $ticket->subject(),
-      'ticket_url' => home_url('/support/tickets/' . $ticket->id() . '/'),
+      'ticket_url' => $this->settings->portalTicketUrl($ticket->id()),
     ];
     $agentTemplate = $this->preferences->allows(
       'ticket_created',
@@ -99,7 +101,7 @@ final class SendTicketCreatedEmails implements Listener {
           $context['ticket_url'],
           gmdate('Y-m-d H:i:s', time() + 7 * DAY_IN_SECONDS),
         ),
-        home_url('/support/'),
+        $this->settings->portalUrl(),
       );
     }
 

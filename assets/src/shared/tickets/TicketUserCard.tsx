@@ -1,5 +1,6 @@
 import { CheckOutlined, CopyOutlined, MoreOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
-import { App, Avatar, Button, Card, Dropdown, Empty, Flex, Form, Input, Modal, Space, Spin, Typography } from "antd";
+import { App, Avatar, Button, Card, Dropdown, Flex, Form, Input, Modal, Space, Spin, Typography } from "antd";
+import { NoData } from "../components/NoData";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TicketContext } from "./TicketConversation";
 
@@ -256,7 +257,7 @@ function ChangeUserModal({ open, onClose, currentId, actions }: { open: boolean;
 						</Flex>
 						<Spin spinning={loading}>
 							<div className="sbay-user-list">
-								{users.length === 0 && !loading ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No users found" /> : null}
+								{users.length === 0 && !loading ? <NoData /> : null}
 								{users.map(user => (
 									<button
 										type="button"

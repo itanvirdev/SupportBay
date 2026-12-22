@@ -6,6 +6,7 @@ namespace SupportBay\Modules\Notifications\Listeners;
 
 use SupportBay\Core\Events\Contracts\Event;
 use SupportBay\Core\Events\Contracts\Listener;
+use SupportBay\Modules\Settings\Services\GeneralSettingsService;
 use SupportBay\Modules\Customers\Repositories\WordPressUserRepository;
 use SupportBay\Modules\Customers\Services\CustomerService;
 use SupportBay\Modules\Notifications\Data\NotificationData;
@@ -25,6 +26,7 @@ final class SendTicketLifecycleEmail implements Listener {
     private readonly NotificationPreferenceService $preferences,
     private readonly CustomerService $customers,
     private readonly WordPressUserRepository $users,
+    private readonly GeneralSettingsService $settings,
   ) {
   }
 
@@ -71,7 +73,7 @@ final class SendTicketLifecycleEmail implements Listener {
         'ticket_subject' => $ticket->subject(),
         'ticket_status' => $ticket->status()->value,
         'ticket_priority' => $ticket->priority()->value,
-        'ticket_url' => home_url('/support/tickets/' . $ticket->id() . '/'),
+        'ticket_url' => $this->settings->portalTicketUrl($ticket->id()),
       ],
     );
 

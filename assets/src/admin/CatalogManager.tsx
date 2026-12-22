@@ -191,7 +191,6 @@ export function CatalogManager<T extends { id: number; status: CatalogStatus }>(
 				showSorterTooltip={false}
 				rowSelection={{ selectedRowKeys: selected, onChange: keys => setSelected(keys as number[]) }}
 				pagination={{ pageSize: 10, current: page, onChange: setPage, showSizeChanger: false }}
-				locale={{ emptyText: `No ${config.noun}s yet.` }}
 				footer={() => (
 					<Flex justify="space-between" align="center" wrap gap={8}>
 						<Space>

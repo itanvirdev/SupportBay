@@ -197,6 +197,10 @@ final class GeneralSettingsService {
     return is_string($permalink)&&$permalink!==''?$permalink:home_url('/');
   }
 
+  public function portalTicketUrl(int $ticketId): string {
+    return trailingslashit($this->portalUrl()).'tickets/'.$ticketId.'/';
+  }
+
   /** @param array<string, mixed> $data */
   public function update(array $data): array {
     $settings = $this->repository->all();

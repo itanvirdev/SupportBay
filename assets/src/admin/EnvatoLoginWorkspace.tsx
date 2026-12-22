@@ -1,5 +1,6 @@
 import { CheckOutlined, CopyOutlined } from '@ant-design/icons';
-import { App, Button, Empty, Form, Input, Space, Switch, Tabs, Typography } from 'antd';
+import { App, Button, Form, Input, Space, Switch, Tabs, Typography } from 'antd';
+import { NoData } from "../shared/components/NoData";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Preloader } from '../shared/components/Preloader';
 import { RequestState } from '../shared/components/RequestState';
@@ -63,7 +64,7 @@ export function EnvatoLoginWorkspace({ tab, onTabChange }: EnvatoLoginWorkspaceP
 	const valid = !enabled || detailFields.every(field => !field.required || field.type === 'toggle' || field.type === 'readonly' || (values[field.key] ?? '').trim() !== '');
 
 	if (error && !configuration) return <RequestState compact title="Envato settings unavailable" message={error} retry={() => void load()} />;
-	if (!provider) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No data" />;
+	if (!provider) return <NoData />;
 	if (!configuration) return <Preloader label="Loading Envato settings…" compact />;
 
 	const save = async () => {

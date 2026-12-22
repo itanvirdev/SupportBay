@@ -1,5 +1,6 @@
 import { CheckCircleOutlined, EditOutlined, LockOutlined } from "@ant-design/icons";
-import { Alert, Button, Card, Descriptions, Empty, Flex, Form, Modal, Select, Space, Tag, Timeline, Tooltip, Typography } from "antd";
+import { Alert, Button, Card, Descriptions, Flex, Form, Modal, Select, Space, Tag, Timeline, Tooltip, Typography } from "antd";
+import { NoData } from "../components/NoData";
 import { useState } from "react";
 import type { ConversationTicket, TicketContext } from "./TicketConversation";
 import { fullDate, priorityColors, priorityLabel, relativeDate, shortDate } from "./ticketUi";
@@ -196,7 +197,7 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 						) : null
 					}
 				>
-					{!context.purchase ? <Text type="secondary">No additional data.</Text> : null}
+					{!context.purchase ? <NoData /> : null}
 					{context.purchase ? (
 						<div className="sbay-data-list">
 							{[
@@ -255,7 +256,7 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 						}))}
 					/>
 				) : (
-					<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No activity yet" />
+					<NoData />
 				)}
 			</Card>
 			) : null}

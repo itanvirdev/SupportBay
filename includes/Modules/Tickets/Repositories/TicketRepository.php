@@ -206,6 +206,7 @@ final class TicketRepository extends Repository {
     foreach (['status', 'state', 'priority'] as $field) {
       if ($query->{$field} !== null) { $clauses[] = "t.{$field} = %s"; $values[] = $query->{$field}; }
     }
+    if ($query->customerId !== null) { $clauses[] = 't.customer_id = %d'; $values[] = $query->customerId; }
     if ($query->uncategorized) { $clauses[] = 't.category_id IS NULL'; }
     elseif ($query->categoryId !== null) { $clauses[] = 't.category_id = %d'; $values[] = $query->categoryId; }
     $tagIds = $query->tagIds !== [] ? $query->tagIds : ($query->tagId !== null ? [$query->tagId] : []);

@@ -1,5 +1,6 @@
 import { DeleteOutlined } from "@ant-design/icons";
-import { App, Avatar, Button, Card, Col, Descriptions, Empty, Flex, Popconfirm, Row, Tag, Typography } from "antd";
+import { App, Avatar, Button, Card, Col, Descriptions, Flex, Popconfirm, Row, Tag, Typography } from "antd";
+import { NoData } from "../../../shared/components/NoData";
 import { useEffect, useState } from "react";
 import { portalApi } from "../../api/portal";
 import type { PortalVerification } from "../../api/types";
@@ -46,7 +47,7 @@ export function PurchasesPage() {
 				<Preloader compact label="Loading verified purchases…" />
 			) : purchases.length === 0 ? (
 				<Card>
-					<Empty description="No verified purchases are connected yet." />
+					<NoData />
 				</Card>
 			) : (
 				<Row gutter={[16, 16]}>

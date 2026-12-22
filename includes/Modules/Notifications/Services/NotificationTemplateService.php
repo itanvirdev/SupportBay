@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SupportBay\Modules\Notifications\Services;
 
 use InvalidArgumentException;
+use SupportBay\Modules\Settings\Services\GeneralSettingsService;
 use SupportBay\Modules\Notifications\Data\RenderedNotificationTemplate;
 use SupportBay\Modules\Notifications\Entities\NotificationTemplate;
 use SupportBay\Modules\Notifications\Enums\NotificationRecipientType;
@@ -14,6 +15,7 @@ use SupportBay\Modules\Notifications\Repositories\NotificationTemplateRepository
 final class NotificationTemplateService {
   public function __construct(
     private readonly NotificationTemplateRepository $templates,
+    private readonly GeneralSettingsService $settings,
   ) {
   }
 
@@ -87,7 +89,7 @@ final class NotificationTemplateService {
       'ticket_status' => 'Open',
       'ticket_priority' => 'Normal',
       'category_name' => 'General',
-      'ticket_url' => home_url('/support/tickets/42/'),
+      'ticket_url' => $this->settings->portalTicketUrl(42),
       'reply_content' => 'This is a sample ticket reply.',
       'product_name' => 'SupportBay Demo Product',
       'license_type' => 'Regular License',

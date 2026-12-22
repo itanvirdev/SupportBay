@@ -1,5 +1,6 @@
 import { DeleteOutlined, UploadOutlined, UserOutlined } from "@ant-design/icons";
 import { Alert, Avatar, Button, Col, Divider, Flex, Form, Input, List, Row, Space, Tag, Typography, Upload } from "antd";
+import { NoData } from "../../../shared/components/NoData";
 import { useCallback, useEffect, useState } from "react";
 import { PortalPageLoading } from "../../components/PortalPageLoading";
 import { RequestState } from "../../../shared/components/RequestState";
@@ -215,7 +216,7 @@ export function ProfilePage({ onUpdated, showProviders = true }: ProfilePageProp
 							)}
 						/>
 					) : (
-						<Alert type="info" showIcon title="No OAuth providers are currently available." />
+						<NoData />
 					)}
 				</>
 			) : null}

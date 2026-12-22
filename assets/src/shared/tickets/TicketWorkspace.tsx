@@ -1,6 +1,7 @@
 import { ClearOutlined } from "@ant-design/icons";
 import type { SelectProps } from "antd";
-import { Alert, App, Button, Card, Divider, Empty, Flex, Input, Radio, Select, Space, Switch, Table, Tag, theme, Typography } from "antd";
+import { NoData } from "../components/NoData";
+import { Alert, App, Button, Card, Divider, Flex, Input, Radio, Select, Space, Switch, Table, Tag, theme, Typography } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RequestState } from "../components/RequestState";
 import { TicketQueueTabs } from "./workspace/TicketQueueTabs";
@@ -352,7 +353,7 @@ export function TicketWorkspace({
 	) : error && !result ? (
 		<RequestState compact title="Tickets could not be loaded" message={error} retry={() => reload(false)} />
 	) : (
-		<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
+		<NoData />
 	);
 
 	return (

@@ -1,4 +1,5 @@
 import { App, Checkbox, Form, InputNumber, Steps, Switch, Typography } from 'antd';
+import { NoData } from "../shared/components/NoData";
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Preloader } from '../shared/components/Preloader';
 import { RequestState } from '../shared/components/RequestState';
@@ -67,7 +68,7 @@ export function AutoCloseWorkspace() {
 					<Form.Item label="Exclude Tags">
 						{settings.tag_options.length ? (
 							<Checkbox.Group value={settings.excluded_tag_ids} onChange={values => change('excluded_tag_ids', values as number[])} options={settings.tag_options.map(tag => ({ value: tag.id, label: tag.name }))} />
-						) : <Typography.Text type="secondary">No active tags are available.</Typography.Text>}
+						) : <NoData />}
 					</Form.Item>
 				)}
 				{stage('Auto-Trash Closed Tickets', 'Move closed tickets to recoverable trash after the configured period.', 'auto_trash_enabled', 'trash_after_days', 'Trash After (days)')}

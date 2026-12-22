@@ -225,7 +225,6 @@ export function TicketReportWorkspace() {
 						rowKey="key"
 						dataSource={rows}
 						pagination={rows.length > 10 ? { pageSize: 10, showSizeChanger: false } : false}
-						locale={{ emptyText: 'No data in this range.' }}
 						columns={[
 							{ title: dimensionLabels[filters.dimension].title, dataIndex: 'name', key: 'name', sorter: (a, b) => a.name.localeCompare(b.name), render: (name: string, row) => <Space size={4}>{name}{row.note ? <Tooltip title={row.note}><InfoCircleOutlined /></Tooltip> : null}</Space> },
 							numberColumn('tickets', 'Tickets'),

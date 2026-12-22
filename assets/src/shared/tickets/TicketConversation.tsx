@@ -9,7 +9,8 @@ import {
 	RollbackOutlined,
 	UserOutlined,
 } from "@ant-design/icons";
-import { Alert, Avatar, Button, Card, Col, Divider, Drawer, Dropdown, Empty, Flex, Grid, List, Modal, Popconfirm, Row, Space, Spin, Tag, Tooltip, Typography } from "antd";
+import { Alert, Avatar, Button, Card, Col, Divider, Drawer, Dropdown, Flex, Grid, List, Modal, Popconfirm, Row, Space, Spin, Tag, Tooltip, Typography } from "antd";
+import { NoData } from "../components/NoData";
 import type { MenuProps } from "antd";
 import { Fragment, FormEvent, useEffect, useRef, useState } from "react";
 import { FilePicker } from "../../react/components/FilePicker";
@@ -495,7 +496,7 @@ export function TicketConversation({
 								</Fragment>
 							);
 						})}
-						{!messages.length ? <Empty description="No messages have been added yet." /> : null}
+						{!messages.length ? <NoData /> : null}
 						</div>
 						</Spin>
 
@@ -578,7 +579,7 @@ export function TicketConversation({
 						)}
 					/>
 				) : (
-					<Empty description="No saved replies are available." />
+					<NoData />
 				)}
 			</Modal>
 			<Modal
