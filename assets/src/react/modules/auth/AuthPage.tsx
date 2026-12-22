@@ -1,7 +1,6 @@
 import {
 	HomeOutlined,
 	LoginOutlined,
-	PaperClipOutlined,
 	PlusOutlined,
 	UserAddOutlined,
 	UserOutlined,
@@ -21,21 +20,19 @@ import {
 	Row,
 	Select,
 	Space,
+	Spin,
 	theme,
 	Tooltip,
 	Typography,
-	Upload,
 } from "antd";
 import TextArea from "antd/es/input/TextArea";
-import Dragger from "antd/es/upload/Dragger";
-import type { UploadChangeParam } from "antd/es/upload/interface";
 import { useEffect, useState } from "react";
 import { RichTextEditor } from "../../../shared/editor/RichTextEditor";
 import { apiGet, apiPost, apiPostForm } from "../../api/client";
 import { PortalCopyright } from "../../components/PortalCopyright";
 import { getConfig } from "../../core/config";
 import { recaptchaToken } from "../../core/recaptcha";
-import { Preloader } from "../../../shared/components/Preloader";
+import { FilePicker } from "../../components/FilePicker";
 
 const { Link, Title, Text } = Typography;
 
@@ -53,7 +50,7 @@ interface RegistrationField {
 }
 
 export function AuthPage({ mode, navigate }: AuthPageProps) {
-	const { message } = App.useApp();
+	const [form] = Form.useForm();
 	const config = getConfig();
 	const [login, setLogin] = useState("");
 	const [firstName, setFirstName] = useState("");
@@ -67,7 +64,7 @@ export function AuthPage({ mode, navigate }: AuthPageProps) {
 	const [remember, setRemember] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const [guestTicket, setGuestTicket] = useState<{ track_id: string; account_created: boolean } | null>(null);
+	const [guestTicket, setGuestTicket] = useState(false);
 	const [registrationFields, setRegistrationFields] = useState<RegistrationField[]>([]);
 	const [customFields, setCustomFields] = useState<Record<number, string>>({});
 	useEffect(() => {
@@ -94,12 +91,16 @@ export function AuthPage({ mode, navigate }: AuthPageProps) {
 				body.append("subject", subject);
 				body.append("content", description);
 				body.append("recaptcha_token", token);
-				if (files.length > 0) body.append("file", files[0]);
-				const response = await apiPostForm<{ ticket: { track_id: string }; account_created: boolean }>(
-					"portal/guest-tickets",
-					body
-				);
-				setGuestTicket({ track_id: response.ticket.track_id, account_created: response.account_created });
+				files.forEach(file => body.append("file[]", file));
+				await apiPostForm("portal/guest-tickets", body);
+				form.resetFields();
+				setFirstName("");
+				setLastName("");
+				setEmail("");
+				setSubject("");
+				setDescription("");
+				setFiles([]);
+				setGuestTicket(true);
 				setBusy(false);
 				return;
 			}
@@ -133,36 +134,11 @@ export function AuthPage({ mode, navigate }: AuthPageProps) {
 	const headingLabel = mode === "login" ? "Login" : mode === "register" ? "Register" : "Create Ticket as a Guest";
 	const { token } = theme.useToken();
 
-	const accept = config.fileUploadAllowedExtensions.map(extension => `.${extension}`).join(",");
-	const uploadProps = {
-		name: "file",
-		maxCount: 5,
-		accept: accept,
-		beforeUpload(file: File) {
-			const maxFileSize = file.size / 1024 / 1024 < config.fileUploadMaxSizeMb;
-			if (!maxFileSize) {
-				message.error(`${file.name} is larger than ${config.fileUploadMaxSizeMb}MB!`);
-				return Upload.LIST_IGNORE;
-			}
-			return true;
-		},
-		onChange({ fileList }: UploadChangeParam) {
-			const newFiles = fileList
-				.filter(f => f.status === "uploading" || (f.originFileObj && f.status === "done"))
-				.map(f => f.originFileObj as File);
-			setFiles(newFiles);
-		},
-	};
-
 	return (
 		<main className="sbay-auth-page">
-			{/* loading state */}
-			{busy ? (
-				<Preloader label="Please wait…" />
-			) : null}
-
 			<Flex className="sbay-flex" align="center" justify="center" vertical style={{ maxWidth: "620px", width: "100%" }}>
 				<Flex className="sbay-auth-page-content" align="center" justify="center" vertical>
+					<Spin spinning={busy} description="Please wait…" wrapperClassName="sbay-auth-spin">
 					<Card className="sbay-auth-card">
 						<Row>
 							{/* Logo */}
@@ -264,7 +240,7 @@ export function AuthPage({ mode, navigate }: AuthPageProps) {
 										<Alert
 											title={
 												<>
-													Success! Your ticket <strong>#{guestTicket.track_id}</strong> has been created.
+													<strong>Success!</strong> Your ticket has been created.
 													<br />
 													Our support team will review it and respond soon.
 													<br />
@@ -272,7 +248,8 @@ export function AuthPage({ mode, navigate }: AuthPageProps) {
 												</>
 											}
 											type="success"
-											closable={{ closeIcon: true, "aria-label": "close" }}
+											className="sbay-guest-success"
+											closable={{ closeIcon: true, "aria-label": "close", onClose: () => setGuestTicket(false) }}
 										/>
 									) : null}
 								</Flex>
@@ -303,7 +280,7 @@ export function AuthPage({ mode, navigate }: AuthPageProps) {
 								) : null}
 
 								<Col span={24}>
-									<Form layout="vertical" onFinish={submit} autoComplete="off">
+									<Form form={form} initialValues={{ description: "" }} layout="vertical" onFinish={submit} autoComplete="off">
 										<Row gutter={16}>
 											{mode === "register" || mode === "guest" ? (
 												<>
@@ -410,12 +387,14 @@ export function AuthPage({ mode, navigate }: AuthPageProps) {
 													{config.fileUploadEnabled ? (
 														<Col span={24}>
 															<Form.Item label={null}>
-																<Dragger {...uploadProps}>
-																	<Flex gap={4} justify={"center"} align="center">
-																		<PaperClipOutlined />
-																		Click or drag file to upload
-																	</Flex>
-																</Dragger>
+																<FilePicker
+																	files={files}
+																	onChange={setFiles}
+																	disabled={busy}
+																	uploadedCount={busy ? 0 : undefined}
+																	maxSizeMb={config.fileUploadMaxSizeMb}
+																	allowedExtensions={config.fileUploadAllowedExtensions}
+																/>
 															</Form.Item>
 														</Col>
 													) : null}
@@ -612,6 +591,7 @@ export function AuthPage({ mode, navigate }: AuthPageProps) {
 							</Col>
 						</Row>
 					</Card>
+					</Spin>
 
 					{/* Copyright Text */}
 					<PortalCopyright />

@@ -12,15 +12,31 @@ August 2026
 - Customer and staff ticket lists omit the default Support department and uncategorized metadata when no additional taxonomy has been configured.
 - Staff department, category, tag, and custom-field filters and bulk groups appear only when meaningful options exist.
 - Customer ticket lists show reply counts and an Agent Replied badge while the latest public reply is from an agent or manager; a customer follow-up clears the state.
+- The full-page loader is skipped while a dialog is open, so saving in a dialog no longer stacks two dark layers.
+- The rich text editor shows the shared loader until it is ready.
+- Customers can remove a saved purchase from the Purchases page (tickets keep working without the link), purchases whose support has run out show an expired badge, and provider names are capitalized.
+- Staff see the full purchase code; sidebar keys are bold and dark like the Additional Data labels, and the ticket user email uses the normal text colour.
+- The ticket Additional Data card shows bold labels with stacked Purchase Code and Product Name, plus the marketplace Site, for staff and customers.
 - Refreshing a saved purchase now uses the provider settings (Envato token), a missing ticket answers 404 instead of "not allowed", and failed purchase checks are written to the debug log when WP_DEBUG is on.
 - A staff reply or note added in the ticket page shows the staff name and avatar straight away, and the customer new-ticket form uses the shared loading spinner.
 - Staff ticket lists and details show the ticket customer's actual WordPress avatar while customer list rows omit avatars; both queues show a sanitized latest-reply excerpt.
 
 Current Version
 
-v0.2.39 Prerelease
+v0.2.55 Prerelease
 
 Prerelease policy: increment the patch version for every completed change set.
+
+- Fixed the customer ticket page not offering the Additional Data edit button once a purchase was connected (purchase options are now always sent). Admin top navigation uses weight 600 and the title colour.
+- The same purchase code can now be used by several customer accounts (client, developer, manager). New setting General → "Allow the same purchase code on multiple customer accounts" (on by default); each customer gets their own verification record, staff see "Also Used By N other customers", and the database unique key changed to provider + code + customer (DB version 1.0.2).
+- Customers can edit Additional Data on their ticket after a purchase is connected, to switch to another saved purchase or verify a different purchase code (previously only possible while none was connected).
+- Customers now see the full purchase code on their Purchases page and tickets. Removed unused CSS (old saved-replies panel, legacy portal grid/header rules, unused admin header rules and keyframes).
+- Fixed the blank screen after submitting a guest ticket (the rich-text editor received an undefined value when the form reset).
+- Permanent ticket delete by staff (single and bulk) now also removes the ticket messages, attachment files, activity, tags and custom-field values, the same as auto delete. The customer user account and purchases are kept.
+- Avatar menu on the ticket list is wider (no wrapped "Change Password") and right-aligned to the avatar.
+- Ticket list bulk actions: the dropdown is highlighted while tickets are selected and gains "Delete Permanently" (confirmation dialog, requires the delete-ticket capability).
+- Every default email template now ends with "Thanks, Support - {{site_name}}".
+- Guest tickets: Pixenium-style success notice, form reset after submit, loader limited to the form card, and attachments use the shared FilePicker (multiple files). Guests now receive one email (new "Guest Ticket" template, editable in Email Notifications) with a View Ticket link that signs them in; the separate "ticket received", "new reply", and WordPress new-user emails are no longer sent for guest tickets.
 
 - Ticket workspace queue tabs, table rows, pagination, and shared view types are isolated as reusable partial components while the parent retains request and filter orchestration.
 - Envato OAuth code and refresh exchanges use form-encoded client credentials without an empty bearer header, preventing duplicate client-authentication failures.

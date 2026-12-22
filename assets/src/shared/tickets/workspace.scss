@@ -20,8 +20,7 @@
 	margin-bottom: 16px;
 	background: #fafafa;
 }
-.sbay-ticket-alert,
-.sbay-ticket-bulk {
+.sbay-ticket-alert {
 	margin-bottom: 12px;
 }
 .sbay-ticket-main {
@@ -97,92 +96,7 @@
 .sbay-rich-content p:last-child {
 	margin-bottom: 0;
 }
-.sbay-saved-replies {
-	margin-left: auto;
-	position: relative;
-}
-.sbay-saved-replies__panel {
-	position: absolute;
-	z-index: 20;
-	top: calc(100% + 8px);
-	right: 0;
-	width: min(420px, 80vw);
-	padding: 14px;
-	display: grid !important;
-	gap: 10px !important;
-	border: 1px solid #ccd7d1;
-	border-radius: 10px;
-	background: #fff;
-	box-shadow: 0 14px 35px rgba(28, 50, 39, 0.16);
-}
-.sbay-saved-replies__panel label {
-	display: grid;
-	gap: 6px;
-	font-weight: 700;
-}
-.sbay-saved-replies__panel input {
-	width: 100%;
-	box-sizing: border-box;
-	padding: 9px 11px;
-	border: 1px solid #ccd7d1;
-	border-radius: 7px;
-}
-.sbay-saved-replies__panel p {
-	margin: 4px 0;
-	color: #68766f;
-}
-.sbay-saved-replies__panel ul {
-	max-height: 300px;
-	margin: 0;
-	padding: 0;
-	display: grid;
-	overflow: auto;
-	list-style: none;
-}
-.sbay-saved-replies__panel li button {
-	width: 100%;
-	padding: 10px;
-	display: grid;
-	gap: 4px;
-	border: 0;
-	border-radius: 7px;
-	background: #fff;
-	color: #25352d;
-	text-align: left;
-}
-.sbay-saved-replies__panel li button:hover,
-.sbay-saved-replies__panel li button:focus {
-	background: #edf7f2;
-}
-.sbay-saved-replies__panel li span {
-	color: #68766f;
-	font-size: 12px;
-	font-weight: 400;
-}
-.sbay-rich-text-editor__saved-replies {
-	position: absolute;
-	z-index: 5;
-	top: 5px;
-	right: 8px;
-	min-width: 145px;
-	height: 30px;
-	padding: 2px 10px;
-	border: 1px solid #9aa6a0;
-	border-radius: 4px;
-	background: #fff;
-	color: #2d3832;
-	font: 700 14px/1.2 inherit;
-	cursor: pointer;
-}
 
-@keyframes sbay-spin {
-	from {
-		transform: rotate(0deg);
-	}
-	to {
-		transform: rotate(360deg);
-	}
-}
 
 .sbay-detail-card {
 	padding: 28px;
@@ -481,4 +395,59 @@ input.sbay-ant-select-input:focus {
 /* Selected dropdown item: the readable shade of the brand colour (antd uses the raw primary). */
 [class*="-dropdown-menu-item-selected"] {
 	color: var(--sbay-link, #0a8440) !important;
+}
+
+// Additional Data card: bold label, plain value, one divider per row.
+.sbay-data-list {
+	margin: -8px -12px;
+	font-size: 14px;
+	line-height: 1.6;
+
+	.sbay-data-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 8px;
+		padding: 12px;
+		border-top: 1px solid rgba(5, 5, 5, 0.06);
+		overflow-wrap: anywhere;
+
+		&:first-child {
+			border-top: 0;
+		}
+
+		&.is-stacked {
+			flex-direction: column;
+		}
+	}
+
+	.sbay-data-label {
+		font-weight: 500;
+	}
+}
+
+// Sidebar keys (Agent, Category, ...) share the colour and weight of the Additional Data labels.
+.sbay-conversation-sidebar [class*="-descriptions-item-label"] {
+	color: rgba(0, 0, 0, 0.88);
+	font-weight: 500;
+}
+
+// Loader shown over the rich text editor while TinyMCE starts.
+.sbay-editor-container {
+	position: relative;
+
+	&:has(.sbay-editor-loading) {
+		min-height: 232px;
+	}
+
+	.sbay-editor-loading {
+		position: absolute;
+		inset: 0;
+		z-index: 5;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: #fff;
+		border: 1px solid #dcdcde;
+		border-radius: 4px;
+	}
 }

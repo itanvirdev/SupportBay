@@ -1,5 +1,6 @@
 import TextArea from "antd/es/input/TextArea";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Preloader } from "../components/Preloader";
 
 declare global {
 	interface Window {
@@ -39,7 +40,14 @@ export function RichTextEditor({
 	savedRepliesRef.current = onSavedRepliesClick;
 	const savedRepliesEnabled = showSavedReplies && Boolean(onSavedRepliesClick);
 	const containerRef = useRef<HTMLDivElement>(null);
+	// TinyMCE can take a moment to start; show the shared loader until its toolbar is ready.
+	const [ready, setReady] = useState(false);
 	useEffect(() => {
+		setReady(false);
+		if (!window.wp?.editor) {
+			setReady(true);
+			return;
+		}
 		// WordPress ships a serif content stylesheet for the editing area; use the interface font instead.
 		const style = containerRef.current ? getComputedStyle(containerRef.current) : null;
 		const family = (style?.fontFamily || "sans-serif").replace(/"/g, "'");
@@ -82,6 +90,7 @@ export function RichTextEditor({
 							})),
 						});
 					}
+					editor.on("init", () => setReady(true));
 					editor.on("change input undo redo", () => changeRef.current(editor.getContent()));
 				},
 			},
@@ -91,12 +100,18 @@ export function RichTextEditor({
 
 	useEffect(() => {
 		const editor = window.tinymce?.get(id);
-		if (editor && editor.getContent() !== value) editor.setContent(value);
+		const next = value ?? "";
+		if (editor && editor.getContent() !== next) editor.setContent(next);
 	}, [id, value]);
 
 	return (
 		<div ref={containerRef} className="wp-editor-container sbay-editor-container">
-			<TextArea id={id} defaultValue={value} disabled={disabled} />
+			{ready ? null : (
+				<div className="sbay-editor-loading">
+					<Preloader compact label="Loading editor…" />
+				</div>
+			)}
+			<TextArea id={id} defaultValue={value ?? ""} disabled={disabled} />
 		</div>
 	);
 }

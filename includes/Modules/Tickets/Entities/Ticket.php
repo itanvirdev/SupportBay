@@ -105,6 +105,10 @@ final class Ticket extends Entity {
     return $this->id;
   }
 
+  public function isGuestCreated(): bool {
+    return $this->createdByType === AuthorType::GUEST;
+  }
+
   public function trackId(): string {
     return $this->trackId;
   }

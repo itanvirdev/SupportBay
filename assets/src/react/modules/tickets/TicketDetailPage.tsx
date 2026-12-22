@@ -117,6 +117,8 @@ export function TicketDetailPage({ ticketId, navigate }: TicketDetailPageProps) 
 						product_id: verification.product_id,
 						product_name: verification.product_name,
 						license_type: verification.license_type,
+						site: verification.site,
+						support_expired: verification.support_expired,
 						purchased_at: verification.purchased_at,
 						support_expires_at: verification.support_expires_at,
 						status: verification.status,

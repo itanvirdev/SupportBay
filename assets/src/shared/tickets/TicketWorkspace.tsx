@@ -1,6 +1,6 @@
 import { ClearOutlined } from "@ant-design/icons";
 import type { SelectProps } from "antd";
-import { Alert, Button, Card, Divider, Empty, Flex, Input, Radio, Select, Space, Switch, Table, Tag, Typography } from "antd";
+import { Alert, App, Button, Card, Divider, Empty, Flex, Input, Radio, Select, Space, Switch, Table, Tag, theme, Typography } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RequestState } from "../components/RequestState";
 import { TicketQueueTabs } from "./workspace/TicketQueueTabs";
@@ -76,6 +76,8 @@ export function TicketWorkspace({
 	const [error, setError] = useState<string | null>(null);
 	const [bulkNotice, setBulkNotice] = useState<string | null>(null);
 	const [refresh, setRefresh] = useState(0);
+	const { modal } = App.useApp();
+	const { token } = theme.useToken();
 	const [bulkAction, setBulkAction] = useState("");
 	const [bulkCustomFieldValue, setBulkCustomFieldValue] = useState("");
 	const [bulkTagIds, setBulkTagIds] = useState<number[]>([]);
@@ -143,7 +145,21 @@ export function TicketWorkspace({
 		setSelected([]);
 	}, [result]);
 
-	const applyBulkAction = async () => {
+	const applyBulkAction = () => {
+		if (!bulk || !selected.length || !bulkAction) return;
+		if (bulkAction.startsWith("delete")) {
+			modal.confirm({
+				title: `Delete ${selected.length} ticket${selected.length === 1 ? "" : "s"} permanently?`,
+				content: "The tickets, their messages and attachments will be removed. This cannot be undone.",
+				okText: "Delete",
+				okButtonProps: { danger: true },
+				onOk: runBulkAction,
+			});
+			return;
+		}
+		return runBulkAction();
+	};
+	const runBulkAction = async () => {
 		if (!bulk || !selected.length || !bulkAction) return;
 		const [action, value = ""] = bulkAction.split(":");
 		const payload = action === "custom_field" ? { field_id: Number(value), value: bulkCustomFieldValue } : value;
@@ -309,6 +325,7 @@ export function TicketWorkspace({
 			options: [
 				{ value: "state:trash", label: "Move to Trash" },
 				{ value: "state:active", label: "Restore" },
+				{ value: "delete:permanent", label: "Delete Permanently" },
 			],
 		},
 	];
@@ -514,7 +531,7 @@ export function TicketWorkspace({
 							<Flex gap={8} wrap align="center">
 												<Select
 													aria-label="Bulk actions"
-													style={{ minWidth: 220 }}
+													style={{ minWidth: 220, ...(selected.length && !bulkPending ? { boxShadow: `0 0 0 1px ${token.colorPrimary}`, borderRadius: token.borderRadius } : {}) }}
 													placeholder="Bulk Actions"
 													disabled={!selected.length || bulkPending}
 													value={bulkAction || undefined}
@@ -545,7 +562,7 @@ export function TicketWorkspace({
 													disabled={!bulkAction || (bulkAction === "tags_add" && !bulkTagIds.length)}
 													onClick={applyBulkAction}
 												>
-													{bulkPending ? "Applying…" : "Apply"}
+													{bulkPending ? "Applying…" : bulkAction.startsWith("delete") ? "Delete" : "Apply"}
 												</Button>
 												{selected.length ? <Typography.Text type="secondary">{selected.length} selected</Typography.Text> : null}
 											</Flex>

@@ -6,6 +6,8 @@ namespace SupportBay\Modules\Notifications\Listeners;
 
 use SupportBay\Core\Events\Contracts\Event;
 use SupportBay\Core\Events\Contracts\Listener;
+use SupportBay\Modules\Auth\Enums\AuthTokenType;
+use SupportBay\Modules\Auth\Services\AuthService;
 use SupportBay\Modules\Customers\Services\CustomerService;
 use SupportBay\Modules\Customers\Repositories\WordPressUserRepository;
 use SupportBay\Modules\Notifications\Data\NotificationData;
@@ -24,6 +26,7 @@ final class SendTicketCreatedEmails implements Listener {
     private readonly CustomerService $customers,
     private readonly WordPressUserRepository $users,
     private readonly WeekendHolidaySettingsService $availability,
+    private readonly AuthService $auth,
   ) {
   }
 
@@ -78,22 +81,40 @@ final class SendTicketCreatedEmails implements Listener {
       return;
     }
 
+    $customerContext = [
+      ...$context,
+      'customer_name' => (string) $user->display_name,
+      'customer_email' => (string) $user->user_email,
+    ];
+    $customerEvent = 'ticket_created';
+
+    if ($ticket->isGuestCreated()) {
+      // One email for guests, with a link that signs them straight in.
+      $customerEvent = 'guest_ticket';
+      $customerContext['ticket_url'] = add_query_arg(
+        'sbay_magic_token',
+        $this->auth->generate(
+          $customer->userId(),
+          AuthTokenType::MAGIC_LOGIN,
+          $context['ticket_url'],
+          gmdate('Y-m-d H:i:s', time() + 7 * DAY_IN_SECONDS),
+        ),
+        home_url('/support/'),
+      );
+    }
+
     $customerTemplate = $this->preferences->allows(
-      'ticket_created',
+      $customerEvent,
       NotificationRecipientType::CUSTOMER,
     ) ? $this->templates->render(
-      'ticket_created',
+      $customerEvent,
       NotificationRecipientType::CUSTOMER,
-      [
-        ...$context,
-        'customer_name' => (string) $user->display_name,
-        'customer_email' => (string) $user->user_email,
-      ],
+      $customerContext,
     ) : null;
 
     if ($customerTemplate) {
       $this->notifications->enqueue(new NotificationData(
-        event: 'ticket_created',
+        event: $customerEvent,
         recipient: (string) $user->user_email,
         subject: $customerTemplate->subject,
         content: $customerTemplate->htmlContent,

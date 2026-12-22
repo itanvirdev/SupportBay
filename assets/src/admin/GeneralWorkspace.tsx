@@ -10,6 +10,7 @@ interface GeneralSettings {
   registration_override:boolean;
   disable_registration_form:boolean;
   disable_guest_ticket_creation:boolean;
+  allow_shared_purchase_codes:boolean;
   client_user_default_role:string;
   role_options:Array<{slug:string;name:string}>;
   support_portal_page_id:number;
@@ -51,7 +52,7 @@ interface GeneralSettings {
 }
 
 type GeneralDraft = Pick<GeneralSettings,
-  'registration_override'|'disable_registration_form'|'disable_guest_ticket_creation'|
+  'registration_override'|'disable_registration_form'|'disable_guest_ticket_creation'|'allow_shared_purchase_codes'|
   'client_user_default_role'|'support_portal_page_id'|'shortcode_mode'|
   'footer_copyright_text'|'portal_page_title'|'remove_powered_by_branding'|'wordpress_auth_enabled'|
   'delete_data_on_uninstall'|
@@ -87,6 +88,7 @@ const draftFrom = (settings:GeneralSettings):GeneralDraft => ({
   registration_override:settings.registration_override,
   disable_registration_form:settings.disable_registration_form,
   disable_guest_ticket_creation:settings.disable_guest_ticket_creation,
+  allow_shared_purchase_codes:settings.allow_shared_purchase_codes,
   client_user_default_role:settings.client_user_default_role,
   support_portal_page_id:settings.support_portal_page_id,
   shortcode_mode:settings.shortcode_mode,
@@ -257,6 +259,7 @@ export function GeneralWorkspace() {
 			{toggle('Enable multiple role selector for users.', 'multiple_role_selector_enabled', undefined, 'Replaces the single Role dropdown on WordPress user profile screens with a checkbox list, so a user can hold several roles.')}
 			</div>
 			<div className="sbay-setting-group">
+			{toggle('Allow the same purchase code on multiple customer accounts.', 'allow_shared_purchase_codes', undefined, 'A client, developer or manager of the same licence can each open tickets with one purchase code. Turn OFF to let only the first customer who uses a code create tickets with it.')}
 			{text('Ticket Form Provider Field Label', 'purchase_provider_field_label', 'Displayed only when more than one purchase-verification provider is available.', { maxLength: 100 })}
 			<Typography.Paragraph>Effective registration: <strong>{effectiveRegistration ? 'Enabled' : 'Disabled'}</strong></Typography.Paragraph>
 			</div>

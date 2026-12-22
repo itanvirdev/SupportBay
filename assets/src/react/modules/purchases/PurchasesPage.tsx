@@ -1,12 +1,30 @@
-import { Avatar, Card, Col, Descriptions, Empty, Flex, Row, Tag, Typography } from "antd";
+import { DeleteOutlined } from "@ant-design/icons";
+import { App, Avatar, Button, Card, Col, Descriptions, Empty, Flex, Popconfirm, Row, Tag, Typography } from "antd";
 import { useEffect, useState } from "react";
 import { portalApi } from "../../api/portal";
 import type { PortalVerification } from "../../api/types";
 import { Preloader } from "../../../shared/components/Preloader";
 import { formatDate } from "../../core/date";
 
+const capitalize = (value: string) => `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
+
 export function PurchasesPage() {
+	const { message } = App.useApp();
 	const [purchases, setPurchases] = useState<PortalVerification[] | null>(null);
+	const [removing, setRemoving] = useState<number | null>(null);
+
+	const remove = async (id: number) => {
+		setRemoving(id);
+		try {
+			await portalApi.deleteVerification(id);
+			setPurchases(current => (current ? current.filter(item => item.id !== id) : current));
+			message.success("Purchase removed.");
+		} catch (error) {
+			message.error(error instanceof Error ? error.message : "Purchase could not be removed.");
+		} finally {
+			setRemoving(null);
+		}
+	};
 
 	useEffect(() => {
 		portalApi.verifications().then(setPurchases);
@@ -41,13 +59,30 @@ export function PurchasesPage() {
 										<span>{purchase.product_name ?? "Verified product"}</span>
 									</Flex>
 								}
-								extra={<Tag color={purchase.status === "verified" ? "green" : "default"}>{purchase.status}</Tag>}
+								extra={
+									<Flex align="center" gap={8}>
+										{purchase.support_expired || purchase.status === "expired" ? (
+											<Tag color="red" style={{ margin: 0 }}>expired</Tag>
+										) : (
+											<Tag color={purchase.status === "verified" ? "green" : "default"} style={{ margin: 0 }}>{purchase.status}</Tag>
+										)}
+										<Popconfirm
+											title="Remove purchase"
+											description="Remove this purchase from your account? Tickets that used it stay, without the purchase link."
+											okText="Remove"
+											okButtonProps={{ danger: true }}
+											onConfirm={() => remove(purchase.id)}
+										>
+											<Button size="small" danger icon={<DeleteOutlined />} aria-label="Remove purchase" loading={removing === purchase.id} />
+										</Popconfirm>
+									</Flex>
+								}
 							>
 								<Descriptions
 									column={1}
 									size="small"
 									items={[
-										{ key: "provider", label: "Provider", children: purchase.provider },
+										{ key: "provider", label: "Provider", children: capitalize(purchase.provider) },
 										{ key: "license", label: "License", children: purchase.license_type ?? "Unavailable" },
 										{ key: "purchased", label: "Purchased", children: formatDate(purchase.purchased_at) },
 										{ key: "support", label: "Support until", children: formatDate(purchase.support_expires_at) },

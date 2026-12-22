@@ -37,7 +37,7 @@ export interface TicketContext {
   other_tickets?:Array<{id:number;subject:string;status:string;needs_reply:boolean}>;
   purchase_options?:{providers:PurchaseProviderOption[];purchases:SavedPurchaseOption[]}|null;
   information:{agent:string|null;agent_avatar_url?:string|null;category:string|null;priority:string;status:string;source:string};
-  purchase:{provider:string;reference:string;product_id:string|null;product_name:string|null;license_type:string|null;purchased_at:string|null;support_expires_at:string|null;status:string}|null;
+  purchase:{provider:string;reference:string;product_id:string|null;product_name:string|null;license_type:string|null;site?:string|null;support_expired?:boolean;shared_with?:number;purchased_at:string|null;support_expires_at:string|null;status:string}|null;
   activities:Array<{id:number;label:string;description:string|null;actor_type:string;created_at:string}>;
   attachments:TicketAttachment[];
   tags:Array<{id:number;name:string;color:string|null}>;

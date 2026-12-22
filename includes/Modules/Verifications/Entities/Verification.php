@@ -156,6 +156,13 @@ final class Verification extends Entity {
     return $this->providerSnapshot;
   }
 
+  /** Marketplace the item was bought on (for Envato, for example "themeforest.net"), when the provider reported it. */
+  public function site(): ?string {
+    $snapshot = $this->providerSnapshot !== null ? json_decode($this->providerSnapshot, true) : null;
+    $site = is_array($snapshot) ? ($snapshot['item']['site'] ?? null) : null;
+    return is_string($site) && $site !== '' ? sanitize_text_field($site) : null;
+  }
+
   /**
    * Metadata.
    */

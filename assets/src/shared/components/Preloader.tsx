@@ -26,6 +26,10 @@ export function Preloader({ label = 'Loading…', compact = false }: PreloaderPr
       </Flex>
     );
   }
+  // A dialog already dims the screen and its own button shows the progress; a second dark layer would only double it.
+  if (typeof document !== 'undefined' && document.querySelector('[class*="-modal-wrap"]:not([style*="display: none"]), [class*="-drawer-open"]')) {
+    return null;
+  }
   // Inside wp-admin the overlay covers only the SupportBay page, never the WordPress menu and admin bar.
   const host = typeof document === 'undefined' ? null : document.querySelector('.sbay-admin-page');
   if (host) {

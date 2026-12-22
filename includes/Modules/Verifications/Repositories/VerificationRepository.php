@@ -53,12 +53,27 @@ final class VerificationRepository extends Repository {
   public function findByReference(
     string $provider,
     string $reference,
+    ?int $customerId = null,
   ): ?Verification {
-    /** @var Verification|null */
-    return $this->first([
+    $where = [
       'provider'           => $provider,
       'provider_reference' => $reference,
-    ]);
+    ];
+
+    if ($customerId !== null) {
+      $where['customer_id'] = $customerId;
+    }
+
+    /** @var Verification|null */
+    return $this->first($where);
+  }
+
+  /** How many other customers hold a verification for the same purchase code. */
+  public function countOtherCustomers(string $provider, string $reference, int $customerId): int {
+    return count(array_filter(
+      $this->findWhere(['provider' => $provider, 'provider_reference' => $reference]),
+      static fn (Verification $item): bool => $item->customerId() !== $customerId,
+    ));
   }
 
   /**

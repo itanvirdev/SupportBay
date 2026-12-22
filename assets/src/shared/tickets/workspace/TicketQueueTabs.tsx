@@ -142,7 +142,7 @@ export function TicketQueueTabs({ mode, query, update, refresh, createTicket }: 
 			</Space>
 			{config ? (
 			<Space>
-				<Dropdown menu={{ items: avatarMenuItems }} arrow={true} trigger={["click"]}>
+				<Dropdown menu={{ items: avatarMenuItems, style: { minWidth: 200, whiteSpace: "nowrap" } }} arrow={{ pointAtCenter: true }} placement="bottomRight" trigger={["click"]}>
 					<Avatar size={"medium"} src={config?.currentUserAvatarUrl || undefined} icon={<UserOutlined />} style={{ cursor: "pointer" }} />
 				</Dropdown>
 			</Space>

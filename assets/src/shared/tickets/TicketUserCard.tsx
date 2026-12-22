@@ -73,7 +73,7 @@ export function TicketUserCard({ context, openCustomer, actions }: Props) {
 						<Text strong style={{ fontSize: 16 }}>{customer.name}</Text>
 						{customer.email ? (
 							<Flex align="center" gap={6} style={{ maxWidth: "100%" }}>
-								<Text type="secondary" ellipsis>{customer.email}</Text>
+								<Text ellipsis>{customer.email}</Text>
 								<Button
 									type="text"
 									size="small"

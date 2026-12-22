@@ -506,55 +506,6 @@ body {
 	font-weight: 700;
 	cursor: pointer;
 }
-@keyframes sbay-spin {
-	to {
-		transform: rotate(360deg);
-	}
-}
-
-
-@media (max-width: 900px) {
-	.sbay-grid {
-		grid-template-columns: 1fr;
-	}
-}
-
-
-@media (max-width: 640px) {
-	.sbay-header {
-		align-items: flex-start;
-	}
-	.sbay-stats {
-		grid-template-columns: 1fr;
-	}
-	.sbay-grid {
-		margin-top: 16px;
-	}
-	.sbay-panel {
-		padding: 19px;
-	}
-	.sbay-products article {
-		grid-template-columns: auto 1fr;
-	}
-	.sbay-verified {
-		grid-column: 2;
-		justify-self: start;
-	}
-	.sbay-page__header,
-	.sbay-ticket-header {
-		align-items: flex-start;
-		flex-direction: column;
-	}
-	.sbay-table {
-		grid-template-columns: 1fr 1fr;
-	}
-	.sbay-table > span:first-child {
-		grid-column: 1 / -1;
-	}
-	.sbay-purchase-grid {
-		grid-template-columns: 1fr;
-	}
-}
 
 
 @media (max-width: 600px) {
@@ -589,25 +540,6 @@ body {
 		flex-wrap: wrap;
 	}
 }
-.sbay-rich-text-editor__saved-replies {
-	position: absolute;
-	z-index: 5;
-	top: 5px;
-	right: 8px;
-	min-width: 150px;
-	height: 30px;
-	padding: 2px 24px 2px 8px;
-	border: 1px solid #2874ff;
-	border-radius: 4px;
-	background: #fff;
-	color: #2864c7;
-	font: 600 13px/1.2 sans-serif;
-}
-.sbay-rich-text-editor__saved-replies.has-placeholders {
-	right: 166px;
-}
-
-
 // Phones: a smaller logo and less white space around the content.
 @media (max-width: 767px) {
 	body.supportbay-portal {

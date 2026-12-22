@@ -27,6 +27,14 @@ final class DefaultNotificationTemplates {
         '<p>Hello {{customer_name}},</p><p>We received your support ticket <strong>#{{track_id}}</strong>.</p><p><strong>Subject:</strong> {{ticket_subject}}</p><p><a href="{{ticket_url}}">View ticket</a></p>',
         "Hello {{customer_name}},\n\nWe received your support ticket #{{track_id}}.\nSubject: {{ticket_subject}}\nView: {{ticket_url}}",
       ),
+      'guest_ticket:customer' => $this->template(
+        'Customer — Guest Ticket Received',
+        'guest_ticket',
+        NotificationRecipientType::CUSTOMER,
+        'Re: {{ticket_subject}}',
+        '<p>Dear {{customer_name}},</p><p>Your request (#{{track_id}}) has been received and is being reviewed by our support agent. You will receive a response as soon as possible.</p><p>To add additional comments, follow the link below:</p><p><a href="{{ticket_url}}">View Ticket</a></p><p>Thanks,<br>Support - {{site_name}}</p>',
+        "Dear {{customer_name}},\n\nYour request (#{{track_id}}) has been received and is being reviewed by our support agent. You will receive a response as soon as possible.\n\nTo add additional comments, follow the link below:\nView Ticket: {{ticket_url}}\n\nThanks,\nSupport - {{site_name}}",
+      ),
       'customer_reply:agent' => $this->template(
         'Agent — New Customer Reply',
         'customer_reply',
@@ -95,6 +103,11 @@ final class DefaultNotificationTemplates {
     string $htmlContent,
     string $plainTextContent,
   ): array {
+    if (! str_contains($htmlContent, 'Support - {{site_name}}')) {
+      $htmlContent .= '<p>Thanks,<br>Support - {{site_name}}</p>';
+      $plainTextContent .= "\n\nThanks,\nSupport - {{site_name}}";
+    }
+
     return [
       'name' => $name,
       'event' => $event,

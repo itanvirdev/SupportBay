@@ -12,4 +12,5 @@ enum TicketBulkAction: string {
   case CUSTOM_FIELD = 'custom_field';
   case PRIORITY = 'priority';
   case STATE = 'state';
+  case DELETE = 'delete';
 }

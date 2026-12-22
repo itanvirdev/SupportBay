@@ -66,7 +66,7 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 	const cardStyles = { header: { background: "#fafafa", minHeight: 38, fontWeight: 500 } };
 	const statusText = statusLabels[ticket.status] ?? context.information.status;
 	const purchaseProviders = context.purchase_options?.providers ?? [];
-	// Staff can add or replace the code; the ticket owner can add one only while none is connected.
+	// Staff and the ticket owner can add or replace the code.
 	const savePurchase: ((selection: PurchaseSelection) => Promise<void>) | null =
 		purchaseProviders.length === 0
 			? null
@@ -80,7 +80,7 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 							});
 						}
 					: null
-				: addPurchase && !context.purchase
+				: addPurchase
 					? addPurchase
 					: null;
 
@@ -197,21 +197,34 @@ export function TicketDetailSidebar({ ticket, context, statusLabels, mutate, tra
 					}
 				>
 					{!context.purchase ? <Text type="secondary">No additional data.</Text> : null}
-					{context.purchase ? <Descriptions
-						column={1}
-						size="small"
-						items={[
-							{ key: "code", label: "Purchase Code/Key", children: context.purchase.reference },
-							{
-								key: "product",
-								label: "Product Name",
-								children: context.purchase.product_name || context.purchase.product_id || "—",
-							},
-							{ key: "license", label: "License Type", children: context.purchase.license_type || "—" },
-							{ key: "support", label: "Support Time", children: shortDate(context.purchase.support_expires_at) },
-							{ key: "provider", label: "Provider", children: context.purchase.provider },
-						]}
-					/> : null}
+					{context.purchase ? (
+						<div className="sbay-data-list">
+							{[
+								{ key: "code", label: "Purchase Code", value: context.purchase.reference, stacked: true },
+								{ key: "product", label: "Product Name", value: context.purchase.product_name || context.purchase.product_id || "—", stacked: true },
+								{ key: "license", label: "License Type", value: context.purchase.license_type || "—" },
+								{
+									key: "support",
+									label: "Support Time",
+									value: (
+										<>
+											{shortDate(context.purchase.support_expires_at)}
+											{context.purchase.support_expired ? <Tag color="red" variant="filled" style={{ marginInlineStart: 8 }}>Expired</Tag> : null}
+										</>
+									),
+								},
+								...(staffView && context.purchase.shared_with
+									? [{ key: "shared", label: "Also Used By", value: `${context.purchase.shared_with} other customer${context.purchase.shared_with === 1 ? "" : "s"}` }]
+									: []),
+								{ key: "site", label: "Site", value: context.purchase.site || `${context.purchase.provider.charAt(0).toUpperCase()}${context.purchase.provider.slice(1)}` },
+							].map(row => (
+								<div key={row.key} className={`sbay-data-row${row.stacked ? " is-stacked" : ""}`}>
+									<span className="sbay-data-label">{row.label}:</span>
+									<span className="sbay-data-value">{row.value}</span>
+								</div>
+							))}
+						</div>
+					) : null}
 				</Card>
 			) : null}
 			{purchaseOpen && savePurchase ? (

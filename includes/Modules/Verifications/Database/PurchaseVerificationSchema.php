@@ -43,7 +43,7 @@ final class PurchaseVerificationSchema {
       created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY  (id),
-      UNIQUE KEY provider_reference (provider, provider_reference),
+      UNIQUE KEY provider_reference_customer (provider, provider_reference, customer_id),
       KEY customer_id (customer_id),
       KEY provider_customer_reference (provider_customer_reference),
       KEY product_id (product_id),

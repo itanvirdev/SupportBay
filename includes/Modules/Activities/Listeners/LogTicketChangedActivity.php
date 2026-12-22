@@ -26,7 +26,9 @@ final class LogTicketChangedActivity implements Listener {
       'actor_id' => $event->actorId(),
       'actor_type' => AuthorType::tryFrom($event->actorType())?->value ?? AuthorType::AGENT->value,
       'event_type' => $type->value,
-      'description' => $event->change() === 'purchase' ? 'Purchase code connected.' : $type->label() . '.',
+      'description' => $event->change() === 'purchase'
+        ? ($event->ticket()->purchaseVerificationId() === null ? 'Purchase removed.' : 'Purchase code connected.')
+        : $type->label() . '.',
     ]);
   }
 }

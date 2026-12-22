@@ -68,6 +68,7 @@ final class Activator {
       'registration_override' => false,
       'disable_registration_form' => false,
       'disable_guest_ticket_creation' => true,
+      'allow_shared_purchase_codes' => true,
       'client_user_default_role' => 'subscriber',
       'support_portal_page_id' => 0,
       'shortcode_mode' => false,

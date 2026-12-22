@@ -25,6 +25,7 @@ final class VerificationService {
     private readonly VerificationRepository $repository,
     private readonly EventDispatcher $events,
     private readonly IntegrationManager $integrations,
+    private readonly \SupportBay\Modules\Settings\Services\GeneralSettingsService $settings,
   ) {
   }
 
@@ -52,7 +53,9 @@ final class VerificationService {
       );
     }
 
-    if ($this->repository->findByReference($provider, $reference)) {
+    $ownerId = isset($data['customer_id']) ? (int) $data['customer_id'] : null;
+
+    if ($this->repository->findByReference($provider, $reference, $ownerId)) {
       throw new RuntimeException(
         sprintf(
           'Verification already exists for provider "%s".',
@@ -150,7 +153,8 @@ final class VerificationService {
 
       $existing = $this->repository->findByReference(
         $data['provider'] ?? $verification->provider(),
-        $reference
+        $reference,
+        $verification->customerId(),
       );
 
       if ($existing && $existing->id() !== $id) {
@@ -241,16 +245,25 @@ final class VerificationService {
     return $verification;
   }
 
+  /** Number of other customers who verified the same purchase code. */
+  public function sharedWithCount(Verification $verification): int {
+    return $verification->customerId() === null
+      ? 0
+      : $this->repository->countOtherCustomers($verification->provider(), $verification->providerReference(), $verification->customerId());
+  }
+
   /**
    * Find verification by provider reference.
    */
   public function findByReference(
     string $provider,
     string $reference,
+    ?int $customerId = null,
   ): ?Verification {
     return $this->repository->findByReference(
       sanitize_key($provider),
-      trim($reference)
+      trim($reference),
+      $customerId,
     );
   }
 
@@ -317,6 +330,7 @@ final class VerificationService {
     $existing = $this->repository->findByReference(
       $provider,
       $reference,
+      $customerId,
     );
 
     if ($existing) {
@@ -381,7 +395,15 @@ final class VerificationService {
       throw new RuntimeException('Provider and Purchase Code/Key are required.');
     }
 
-    $verification = $this->repository->findByReference($provider, $reference);
+    $verification = $this->repository->findByReference($provider, $reference, $customerId);
+
+    if (
+      $verification === null
+      && ! $this->settings->sharedPurchaseCodesAllowed()
+      && $this->repository->countOtherCustomers($provider, $reference, $customerId) > 0
+    ) {
+      throw new RuntimeException('Purchase Code/Key is invalid or belongs to another customer.');
+    }
 
     if ($verification === null) {
       try {

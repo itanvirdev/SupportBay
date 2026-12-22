@@ -221,6 +221,13 @@ final class PortalController {
       'permission_callback' => [$this, 'permissions'],
     ]);
 
+    register_rest_route(self::NAMESPACE, '/portal/verifications/(?P<id>\d+)', [
+      'methods'             => 'DELETE',
+      'callback'            => [$this, 'deleteVerification'],
+      'permission_callback' => [$this, 'permissions'],
+      'args'                => ['id' => ['sanitize_callback' => 'absint']],
+    ]);
+
     register_rest_route(self::NAMESPACE, '/portal/purchase-providers', [
       'methods'             => 'GET',
       'callback'            => [$this, 'purchaseProviders'],
@@ -475,6 +482,36 @@ final class PortalController {
   }
 
   /**
+   * Normalize one or many uploaded files under the `file` field.
+   *
+   * @return array<int, array<string, mixed>>
+   */
+  private function uploadedFiles(WP_REST_Request $request): array {
+    $upload = $request->get_file_params()['file'] ?? null;
+
+    if (! is_array($upload)) {
+      return [];
+    }
+
+    if (! is_array($upload['name'] ?? null)) {
+      return [$upload];
+    }
+
+    $files = [];
+    foreach (array_keys($upload['name']) as $index) {
+      $files[] = [
+        'name' => $upload['name'][$index] ?? '',
+        'type' => $upload['type'][$index] ?? '',
+        'tmp_name' => $upload['tmp_name'][$index] ?? '',
+        'error' => $upload['error'][$index] ?? 0,
+        'size' => $upload['size'][$index] ?? 0,
+      ];
+    }
+
+    return array_slice($files, 0, 5);
+  }
+
+  /**
    * Create a public presales ticket and resolve its customer by email.
    */
   public function createGuestTicket(
@@ -498,7 +535,7 @@ final class PortalController {
         'content' => RichTextSanitizer::sanitize(
           wp_unslash((string) $request->get_param('content'))
         ),
-        'file' => $request->get_file_params()['file'] ?? null,
+        'files' => $this->uploadedFiles($request),
       ]);
     } catch (InvalidArgumentException|RuntimeException $exception) {
       return RestResponse::error(
@@ -584,14 +621,14 @@ final class PortalController {
         'category' => $category,
         'status' => $ticket->status()->value,
       ],
-      // Only needed while the ticket has no purchase yet: the customer may add one.
-      'purchase_options' => $verification === null ? [
+      // The customer may add a purchase code, or change the connected one.
+      'purchase_options' => [
         'providers' => $this->portal->purchaseProviders(),
         'purchases' => array_map(
           fn(Verification $item): array => $this->verificationData($item),
           $this->portal->customerVerifiedPurchases($this->portal->currentCustomer()->id()),
         ),
-      ] : null,
+      ],
       'tags' => array_map(
         static fn($tag): array => $tag->toArray(),
         $this->portal->ticketTags($ticket->id()),
@@ -875,6 +912,16 @@ final class PortalController {
   /**
    * Return the current customer's purchase verifications.
    */
+  public function deleteVerification(WP_REST_Request $request): WP_REST_Response {
+    try {
+      $this->portal->deleteVerification(absint($request->get_param('id')));
+    } catch (\RuntimeException $exception) {
+      return RestResponse::error($exception->getMessage(), 'PURCHASE_NOT_FOUND', [], 404);
+    }
+
+    return RestResponse::success(['id' => absint($request->get_param('id'))], 'Purchase removed.');
+  }
+
   public function verifications(
     WP_REST_Request $request,
   ): WP_REST_Response {
@@ -1037,12 +1084,12 @@ final class PortalController {
     return [
       'id'                 => $verification->id(),
       'provider'           => $verification->provider(),
-      'reference'          => \SupportBay\Modules\Verifications\Data\VerificationDirectoryItem::mask(
-        $verification->providerReference()
-      ),
+      'reference'          => $verification->providerReference(),
       'product_id'         => $verification->productId(),
       'product_name'       => $verification->productName(),
       'license_type'       => $verification->licenseType(),
+      'site'               => $verification->site(),
+      'support_expired'    => $verification->supportExpired(),
       'support_expires_at' => $verification->supportExpiresAt(),
       'purchased_at'       => $verification->purchasedAt(),
       'status'             => $verification->status()->value,

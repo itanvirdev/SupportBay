@@ -25,6 +25,7 @@ use SupportBay\Modules\Tickets\Data\TicketQuery;
 use SupportBay\Modules\Tickets\Enums\TicketPriority;
 use SupportBay\Modules\Tickets\Enums\TicketState;
 use SupportBay\Modules\Tickets\Enums\TicketBulkAction;
+use SupportBay\Modules\Tickets\Services\TicketLifecycleWorker;
 use SupportBay\Common\Utilities\RichTextSanitizer;
 use WP_Error;
 use WP_REST_Request;
@@ -45,6 +46,7 @@ final class AdminTicketController {
     private readonly TicketAccessPolicy $access,
     private readonly PortalService $portal,
     private readonly GeneralSettingsService $settings,
+    private readonly TicketLifecycleWorker $lifecycle,
   ) {
   }
 
@@ -150,7 +152,7 @@ final class AdminTicketController {
       return RestResponse::error('You are not allowed to access this ticket.', 'TICKET_ACCESS_DENIED', [], 403);
     }
     try {
-      $this->tickets->delete($id);
+      $this->lifecycle->purge($id);
       return RestResponse::success(['id' => $id], 'Ticket permanently deleted.', [], 200);
     } catch (\Throwable $exception) {
       return RestResponse::error($exception->getMessage(), 'TICKET_DELETE_FAILED', [], 422);
@@ -477,10 +479,13 @@ final class AdminTicketController {
       ],
       'purchase' => $verification ? [
         'provider' => $verification->provider(),
-        'reference' => $this->mask($verification->providerReference()),
+        'reference' => $verification->providerReference(),
         'product_id' => $verification->productId(),
         'product_name' => $verification->productName(),
         'license_type' => $verification->licenseType(),
+        'site' => $verification->site(),
+        'support_expired' => $verification->supportExpired(),
+        'shared_with' => $this->verifications->sharedWithCount($verification),
         'purchased_at' => $verification->purchasedAt(),
         'support_expires_at' => $verification->supportExpiresAt(),
         'status' => $verification->status()->value,
@@ -607,6 +612,7 @@ final class AdminTicketController {
       TicketBulkAction::CUSTOM_FIELD => CapabilityManager::CHANGE_TICKET_CUSTOM_FIELDS,
       TicketBulkAction::PRIORITY => 'sbay_change_ticket_priority',
       TicketBulkAction::STATE => CapabilityManager::CHANGE_TICKET_STATUS,
+      TicketBulkAction::DELETE => 'sbay_delete_ticket',
     };
 
     if (! current_user_can($capability)) {
@@ -616,6 +622,25 @@ final class AdminTicketController {
     $denied=array_filter($ids,fn(int $id):bool=>($ticket=$this->tickets->find($id))===null||!$this->access->canView($ticket));
     if ($denied!==[]) {
       return RestResponse::error('One or more tickets are outside your permitted queue.','TICKET_ACCESS_DENIED',['ticket_ids'=>array_values($denied)],403);
+    }
+
+    if ($action === TicketBulkAction::DELETE) {
+      $deleted = [];
+      $failed = [];
+      foreach ($ids as $id) {
+        try {
+          $this->lifecycle->purge($id);
+          $deleted[] = $id;
+        } catch (\Throwable $exception) {
+          $failed[$id] = $exception->getMessage();
+        }
+      }
+
+      return RestResponse::success(['updated' => $deleted, 'failed' => $failed], 'Bulk ticket action completed.', [
+        'requested' => count($ids),
+        'updated' => count($deleted),
+        'failed' => count($failed),
+      ]);
     }
 
     if ($action === TicketBulkAction::CUSTOM_FIELD) {
@@ -767,11 +792,5 @@ final class AdminTicketController {
       'file_size' => $attachment->fileSize(),
       'mime_type' => $attachment->mimeType(),
     ];
-  }
-
-  private function mask(string $reference): string {
-    return strlen($reference) <= 8
-      ? str_repeat('•', strlen($reference))
-      : substr($reference, 0, 4) . '••••' . substr($reference, -4);
   }
 }

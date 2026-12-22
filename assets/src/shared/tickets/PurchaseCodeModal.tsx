@@ -109,7 +109,7 @@ export function PurchaseCodeModal({ providers, purchases, submit, close }: Props
 						</Form.Item>
 					) : null}
 					<Flex gap={8}>
-						<Button type="primary" onClick={() => void save()} disabled={!canSave || saving}>
+						<Button type="primary" onClick={() => void save()} loading={saving} disabled={!canSave || saving}>
 							Save Changes
 						</Button>
 						<Button onClick={close} disabled={saving}>

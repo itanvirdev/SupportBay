@@ -66,6 +66,7 @@ export const portalApi = {
   ),
   verifications: () =>
     apiGet<PortalVerification[]>('portal/verifications'),
+  deleteVerification: (id: number) => apiDelete<{ id: number }>(`portal/verifications/${id}`),
   purchaseProviders: () =>
     apiGet<PortalPurchaseProvider[]>('portal/purchase-providers'),
 };

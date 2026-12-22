@@ -336,6 +336,7 @@ final class TicketService {
           TicketBulkAction::CUSTOM_FIELD => throw new InvalidArgumentException('Custom-field bulk changes must use the Custom Field service.'),
           TicketBulkAction::PRIORITY => $this->changePriority($ticketId, TicketPriority::from(sanitize_key((string) $value)), $actorId),
           TicketBulkAction::STATE => $this->changeState($ticketId, TicketState::from(sanitize_key((string) $value)), $actorId),
+          TicketBulkAction::DELETE => throw new InvalidArgumentException('Tickets are deleted by the ticket delete flow.'),
         };
       } catch (InvalidArgumentException|\ValueError|RuntimeException $exception) {
         $failed[$ticketId] = $exception->getMessage();

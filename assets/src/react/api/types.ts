@@ -165,6 +165,8 @@ export interface PortalVerification {
   product_id: string | null;
   product_name: string | null;
   license_type: string | null;
+  site?: string | null;
+  support_expired?: boolean;
   support_expires_at: string | null;
   purchased_at: string | null;
   status: string;

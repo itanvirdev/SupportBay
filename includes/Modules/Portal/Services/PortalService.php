@@ -166,6 +166,25 @@ final class PortalService {
   }
 
   /**
+   * Remove one of the current customer's saved purchases. Tickets that used it keep working
+   * and simply lose the purchase link.
+   */
+  public function deleteVerification(int $verificationId): void {
+    $verification = $this->verification($verificationId);
+
+    if ($verification === null) {
+      throw new RuntimeException('Purchase was not found.');
+    }
+
+    $actorId = get_current_user_id();
+    foreach ($this->tickets->findByVerification($verificationId) as $ticket) {
+      $this->tickets->changePurchase($ticket->id(), null, $actorId, true, 'customer');
+    }
+
+    $this->verifications->delete($verificationId);
+  }
+
+  /**
    * Resolve a current-customer verification by ID.
    */
   public function verification(
@@ -300,7 +319,7 @@ final class PortalService {
     }
 
     $context = $this->providerConfiguration->all($provider);
-    if ($this->verifications->findByReference($provider, $reference) === null && empty($context['access_token'])) {
+    if ($this->verifications->findByReference($provider, $reference, $customerId) === null && empty($context['access_token'])) {
       $context = array_merge($this->oauth->providerContext($customerId, $provider), $context);
     }
     $context['check_support_expiry'] = false;
@@ -394,15 +413,12 @@ final class PortalService {
   }
 
   /**
-   * Let the ticket owner connect a purchase code to a ticket that has none yet.
+   * Let the ticket owner connect, or change, the purchase code of their ticket.
    *
    * @param array<string, mixed> $data
    */
   public function attachPurchase(int $ticketId, array $data): Ticket {
     $ticket = $this->ticket($ticketId);
-    if ($ticket->purchaseVerificationId() !== null) {
-      throw new RuntimeException('A purchase code is already connected to this ticket.');
-    }
     $customer = $this->currentCustomer();
     [$verification, $providerContext] = $this->resolvePurchase($customer, $data);
     if ($verification === null) {
@@ -463,7 +479,7 @@ final class PortalService {
     $verification = $selected;
     $providerContext = $selected !== null ? $this->providerConfiguration->all($provider) : [];
     if ($providerOption && $reference !== '') {
-      $existingVerification = $this->verifications->findByReference($provider, $reference);
+      $existingVerification = $this->verifications->findByReference($provider, $reference, $customer->id());
       $providerContext = $this->providerConfiguration->all($provider);
       if ($existingVerification === null && empty($providerContext['access_token'])) {
         $providerContext = array_merge(
@@ -633,8 +649,11 @@ final class PortalService {
         'content' => $content,
       ]);
 
-      $file = $data['file'] ?? null;
-      if (is_array($file) && ($file['name'] ?? '') !== '') {
+      foreach ((array) ($data['files'] ?? []) as $file) {
+        if (! is_array($file) || ($file['name'] ?? '') === '') {
+          continue;
+        }
+
         $this->attachments->storeUploadedFile($file, [
           'message_id' => $message->id(),
           'ticket_id' => $ticketId,
@@ -656,10 +675,7 @@ final class PortalService {
       throw new RuntimeException('Failed to create guest ticket.');
     }
 
-    if ($identity['account_created']) {
-      wp_send_new_user_notifications($customer->userId(), 'user');
-    }
-
+    // The guest receives a single email (with a sign-in link) from the notification system.
     return [
       'ticket' => $ticket,
       'account_created' => $identity['account_created'],

@@ -8,6 +8,7 @@ use SupportBay\Core\Events\Contracts\Event;
 use SupportBay\Core\Events\Contracts\Listener;
 use SupportBay\Modules\Customers\Services\CustomerService;
 use SupportBay\Modules\Customers\Repositories\WordPressUserRepository;
+use SupportBay\Common\Enums\AuthorType;
 use SupportBay\Modules\Messages\Events\MessageCreated;
 use SupportBay\Modules\Messages\Repositories\MessageRepository;
 use SupportBay\Modules\Notifications\Data\NotificationData;
@@ -47,7 +48,7 @@ final class SendMessageCreatedEmail implements Listener {
     }
 
     if (
-      $message->isFromCustomer()
+      ($message->isFromCustomer() || $message->authorType() === AuthorType::GUEST)
       && count($this->messages->getByTicket($ticket->id())) === 1
     ) {
       return;

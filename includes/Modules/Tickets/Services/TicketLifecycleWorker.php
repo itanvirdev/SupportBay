@@ -14,6 +14,8 @@ final class TicketLifecycleWorker{
     if($settings['auto_delete_enabled'])foreach($this->tickets->trashedCandidateIds($this->cutoff($settings['delete_after_days']))as$id){if($this->permanentlyDelete($id))$result['deleted']++;}
     return$result;
   }
-  public function permanentlyDelete(int $ticketId):bool{if($this->tickets->find($ticketId)?->state()!==TicketState::TRASH)return false;foreach($this->attachments->findByTicket($ticketId)as$attachment)$this->attachments->permanentlyDelete($attachment->id());$this->activities->deleteByTicket($ticketId);$this->customFields->deleteValuesForTicket($ticketId);$this->tags->deleteAssignmentsForTicket($ticketId);$this->messages->deleteByTicket($ticketId);return$this->tickets->delete($ticketId);}
+  public function permanentlyDelete(int $ticketId):bool{if($this->tickets->find($ticketId)?->state()!==TicketState::TRASH)return false;return$this->purge($ticketId);}
+  /** Remove a ticket with its messages, attachments (files too), activity, tags and field values. The customer's user account and purchases stay. */
+  public function purge(int $ticketId):bool{if(!$this->tickets->find($ticketId))return false;foreach($this->attachments->findByTicket($ticketId)as$attachment)$this->attachments->permanentlyDelete($attachment->id());$this->activities->deleteByTicket($ticketId);$this->customFields->deleteValuesForTicket($ticketId);$this->tags->deleteAssignmentsForTicket($ticketId);$this->messages->deleteByTicket($ticketId);return$this->tickets->delete($ticketId);}
   private function cutoff(int $days):string{return current_datetime()->modify('-'.$days.' days')->format('Y-m-d H:i:s');}
 }
