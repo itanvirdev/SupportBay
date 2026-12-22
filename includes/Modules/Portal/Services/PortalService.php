@@ -315,7 +315,7 @@ final class PortalService {
       throw new InvalidArgumentException('Please select an available purchase provider.');
     }
     if ($reference === '') {
-      throw new InvalidArgumentException(sprintf('%s is required.', $available[$provider]['purchase_field_label']));
+      throw new InvalidArgumentException(sprintf('%s is required.', esc_html($available[$provider]['purchase_field_label'])));
     }
 
     $context = $this->providerConfiguration->all($provider);
@@ -473,7 +473,7 @@ final class PortalService {
       throw new InvalidArgumentException('Please select an available purchase provider.');
     }
     if ($providerOption && $providerOption['license_required'] && $reference === '' && $selected === null) {
-      throw new InvalidArgumentException(sprintf('%s is required.', $providerOption['purchase_field_label']));
+      throw new InvalidArgumentException(sprintf('%s is required.', esc_html($providerOption['purchase_field_label'])));
     }
 
     $verification = $selected;

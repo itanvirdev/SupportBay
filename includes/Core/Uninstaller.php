@@ -54,8 +54,9 @@ final class Uninstaller {
 
   private static function removeDirectory(string $path):void{
     if(!is_dir($path)){return;}
-    $iterator=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
-    foreach($iterator as $item){$item->isDir()?rmdir($item->getPathname()):wp_delete_file($item->getPathname());}
-    rmdir($path);
+    require_once ABSPATH . 'wp-admin/includes/file.php';
+    global $wp_filesystem;
+    if(!$wp_filesystem){WP_Filesystem();}
+    if($wp_filesystem){$wp_filesystem->rmdir($path,true);}
   }
 }

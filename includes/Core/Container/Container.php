@@ -84,7 +84,7 @@ final class Container {
       throw new RuntimeException(
         sprintf(
           'Circular dependency detected while resolving [%s].',
-          $abstract
+          esc_html($abstract)
         )
       );
     }
@@ -137,7 +137,7 @@ final class Container {
     throw new RuntimeException(
       sprintf(
         'Unable to resolve [%s].',
-        $abstract
+        esc_html($abstract)
       )
     );
   }
@@ -152,7 +152,7 @@ final class Container {
       throw new RuntimeException(
         sprintf(
           'Class [%s] is not instantiable.',
-          $class
+          esc_html($class)
         )
       );
     }
@@ -174,8 +174,8 @@ final class Container {
         throw new RuntimeException(
           sprintf(
             'Unable to resolve parameter [$%s] in [%s].',
-            $parameter->getName(),
-            $class
+            esc_html($parameter->getName()),
+            esc_html($class)
           )
         );
       }
@@ -190,8 +190,8 @@ final class Container {
         throw new RuntimeException(
           sprintf(
             'Cannot autowire scalar parameter [$%s] in [%s].',
-            $parameter->getName(),
-            $class
+            esc_html($parameter->getName()),
+            esc_html($class)
           )
         );
       }

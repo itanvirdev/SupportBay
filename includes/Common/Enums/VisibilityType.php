@@ -1,3 +1,12 @@
+<?php
+
+declare(strict_types=1);
+
+if (! defined('ABSPATH')) {
+  exit;
+}
+
+/*
 <!-- I'd create the folder but wait on the enum.
 
 Today we only have:
@@ -14,3 +23,4 @@ enum VisibilityType: string
 }
 
 There's no need until we actually use it. -->
+*/

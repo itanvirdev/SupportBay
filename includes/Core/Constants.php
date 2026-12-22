@@ -20,11 +20,11 @@ final class Constants {
    */
   private static function defineVersion(): void {
     if (! defined('SBAY_VERSION')) {
-      define('SBAY_VERSION', '0.2.55');
+      define('SBAY_VERSION', '1.0.0');
     }
 
     if (! defined('SBAY_DB_VERSION')) {
-      define('SBAY_DB_VERSION', '1.0.2');
+      define('SBAY_DB_VERSION', '1.0.0');
     }
   }
 

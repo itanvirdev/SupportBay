@@ -23,12 +23,13 @@ August 2026
 
 Current Version
 
-v0.2.55 Prerelease
+v1.0.0 Stable
 
-Prerelease policy: increment the patch version for every completed change set.
+Release policy: increment the patch version for every completed change set.
 
+- v1.0.0 stable release: plugin version 1.0.0 and database migration version 1.0.0. WordPress.org Plugin Check fixes: escaped exception messages, `%i` table placeholders, WP_Filesystem for uninstall, CSV built without file functions.
 - Fixed the customer ticket page not offering the Additional Data edit button once a purchase was connected (purchase options are now always sent). Admin top navigation uses weight 600 and the title colour.
-- The same purchase code can now be used by several customer accounts (client, developer, manager). New setting General → "Allow the same purchase code on multiple customer accounts" (on by default); each customer gets their own verification record, staff see "Also Used By N other customers", and the database unique key changed to provider + code + customer (DB version 1.0.2).
+- The same purchase code can now be used by several customer accounts (client, developer, manager). New setting General → "Allow the same purchase code on multiple customer accounts" (on by default); each customer gets their own verification record, staff see "Also Used By N other customers", and the database unique key changed to provider + code + customer (DB version 1.0.0).
 - Customers can edit Additional Data on their ticket after a purchase is connected, to switch to another saved purchase or verify a different purchase code (previously only possible while none was connected).
 - Customers now see the full purchase code on their Purchases page and tickets. Removed unused CSS (old saved-replies panel, legacy portal grid/header rules, unused admin header rules and keyframes).
 - Fixed the blank screen after submitting a guest ticket (the rich-text editor received an undefined value when the form reset).

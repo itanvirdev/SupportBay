@@ -59,7 +59,7 @@ final class VerificationService {
       throw new RuntimeException(
         sprintf(
           'Verification already exists for provider "%s".',
-          $provider
+          esc_html($provider)
         )
       );
     }
@@ -237,7 +237,7 @@ final class VerificationService {
       throw new RuntimeException(
         sprintf(
           'Verification with ID %d was not found.',
-          $id
+          esc_html($id)
         )
       );
     }
@@ -343,7 +343,7 @@ final class VerificationService {
       throw new RuntimeException(
         sprintf(
           'Integration "%s" does not support purchase verification.',
-          $provider
+          esc_html($provider)
         )
       );
     }
@@ -545,7 +545,7 @@ final class VerificationService {
       throw new RuntimeException(
         sprintf(
           'Integration "%s" does not support purchase verification.',
-          $verification->provider()
+          esc_html($verification->provider())
         )
       );
     }

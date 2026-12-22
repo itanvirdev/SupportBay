@@ -766,11 +766,6 @@ final class AdminTicketController {
       return $served;
     }
 
-    $handle = fopen($attachment->path(), 'rb');
-    if ($handle === false) {
-      return $served;
-    }
-
     while (ob_get_level() > 0) { ob_end_clean(); }
     $filename = sanitize_file_name($attachment->originalName()) ?: 'attachment.' . $attachment->extension();
     header('Content-Type: ' . $attachment->mimeType());
@@ -778,8 +773,7 @@ final class AdminTicketController {
     header('Content-Disposition: attachment; filename="' . $filename . '"; filename*=UTF-8\'\'' . rawurlencode($filename));
     header('Cache-Control: private, no-store, max-age=0');
     header('X-Content-Type-Options: nosniff');
-    fpassthru($handle);
-    fclose($handle);
+    readfile($attachment->path()); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- streams a large file without loading it into memory.
     $this->attachments->recordDownload($attachment->id());
     return true;
   }

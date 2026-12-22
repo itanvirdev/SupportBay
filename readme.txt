@@ -2,9 +2,9 @@
 Contributors: themeshala
 Tags: support, helpdesk, ticket, customer portal, envato
 Requires at least: 6.7
-Tested up to: 6.9
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.2.55
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -87,15 +87,15 @@ Nothing is deleted unless "Delete data on uninstall" is enabled in the settings.
 
 == Changelog ==
 
-= 0.2.55 =
+= 1.0.0 =
 * Guest tickets: success notice, form reset, one email with an auto sign-in link and a new Guest Ticket email template.
 * The same purchase code can be used by several customers (new setting).
 * Customers can change the purchase code on their ticket and see the full code.
 * Bulk "Delete Permanently"; permanent delete removes messages and attachments.
 * Shared attachment picker with upload progress on every ticket form.
-* Cleanup of unused styles and several fixes.
+* Cleanup of unused styles, WordPress.org Plugin Check fixes and several other fixes.
 
 == Upgrade Notice ==
 
-= 0.2.55 =
-Updates the purchase verifications database key. Back up your database before updating.
+= 1.0.0 =
+First stable release. Updates the purchase verifications database key.

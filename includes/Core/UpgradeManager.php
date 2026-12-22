@@ -25,8 +25,11 @@ final class UpgradeManager {
         // detach its purchases from tickets, then delete the saved purchases.
         global $wpdb;
         $verifications = \SupportBay\Modules\Verifications\Database\PurchaseVerificationSchema::tableName();
+        $tickets = \SupportBay\Modules\Tickets\Database\TicketSchema::tableName();
         $wpdb->query($wpdb->prepare(
-          'UPDATE ' . \SupportBay\Modules\Tickets\Database\TicketSchema::tableName() . " SET purchase_verification_id = NULL WHERE purchase_verification_id IN (SELECT id FROM {$verifications} WHERE provider = %s)",
+          'UPDATE %i SET purchase_verification_id = NULL WHERE purchase_verification_id IN (SELECT id FROM %i WHERE provider = %s)',
+          $tickets,
+          $verifications,
           'lemonsqueezy'
         ));
         $wpdb->delete($verifications, ['provider' => 'lemonsqueezy']);

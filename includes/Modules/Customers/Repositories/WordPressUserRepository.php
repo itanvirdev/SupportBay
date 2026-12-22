@@ -79,7 +79,7 @@ final class WordPressUserRepository {
     ]);
 
     if ($userId instanceof WP_Error) {
-      throw new RuntimeException($userId->get_error_message());
+      throw new RuntimeException(esc_html($userId->get_error_message()));
     }
 
     return ['user_id' => (int) $userId, 'created' => true];
@@ -100,7 +100,7 @@ final class WordPressUserRepository {
     ]);
 
     if ($userId instanceof WP_Error) {
-      throw new RuntimeException($userId->get_error_message());
+      throw new RuntimeException(esc_html($userId->get_error_message()));
     }
 
     return (int) $userId;

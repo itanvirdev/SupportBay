@@ -3,7 +3,7 @@
 /**
  * Plugin Name:       SupportBay
  * Description:       A modern support ticket system for WordPress with a customer portal, staff workspace, Envato purchase verification, reports, and email notifications.
- * Version:           0.2.55
+ * Version:           1.0.0
  * Requires at least: 6.7
  * Requires PHP:      8.1
  * Author:            ThemeShala
@@ -11,7 +11,6 @@
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       supportbay
- * Domain Path:       /languages
  */
 
 declare(strict_types=1);
@@ -644,7 +643,7 @@ if (
 
       default:
         echo '<pre>';
-        echo "Unknown SupportBay test: {$test}\n\n";
+        echo esc_html("Unknown SupportBay test: {$test}") . "\n\n";
         echo "Available tests:\n";
         echo "- ticket\n";
         echo "- message\n";

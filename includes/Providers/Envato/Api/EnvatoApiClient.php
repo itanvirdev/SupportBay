@@ -131,7 +131,7 @@ final class EnvatoApiClient {
 
     if (is_wp_error($response)) {
       throw new EnvatoException(
-        $response->get_error_message()
+        esc_html($response->get_error_message())
       );
     }
 
@@ -166,8 +166,8 @@ final class EnvatoApiClient {
       $this->debugResponse($status, $response, $message);
 
       throw new EnvatoException(
-        $message,
-        $status,
+        esc_html($message),
+        (int) $status,
       );
     }
 
@@ -178,7 +178,7 @@ final class EnvatoApiClient {
         : $this->responseExcerpt($raw);
       $this->debugResponse($status, $response, $errorMessage);
 
-      throw new EnvatoException($errorMessage, $status);
+      throw new EnvatoException(esc_html($errorMessage), (int) $status);
     }
 
     if (! is_array($json)) {
@@ -186,8 +186,8 @@ final class EnvatoApiClient {
       $this->debugResponse($status, $response, $message);
       throw new EnvatoException(sprintf(
         'Envato returned an unexpected response (HTTP %d)%s.',
-        $status,
-        $message !== '' ? ': ' . $message : '',
+        (int) $status,
+        $message !== '' ? ': ' . esc_html($message) : '',
       ));
     }
 

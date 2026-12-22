@@ -86,7 +86,7 @@ final class TicketMetricController {
     header('Content-Disposition: attachment; filename="' . $filename . '"');
     header('Cache-Control: private, no-store, max-age=0');
     header('X-Content-Type-Options: nosniff');
-    echo $content;
+    echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, not HTML.
     return true;
   }
 

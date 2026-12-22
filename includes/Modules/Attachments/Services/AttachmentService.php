@@ -90,6 +90,7 @@ final class AttachmentService {
     $storedName = bin2hex(random_bytes(16)) . '.' . $checkedType['ext'];
     $destination = trailingslashit($directory) . $storedName;
 
+    // phpcs:ignore Generic.PHP.ForbiddenFunctions.Found -- validated upload moved into plugin storage.
     if (! move_uploaded_file((string) $file['tmp_name'], $destination)) {
       throw new RuntimeException('The uploaded file could not be stored.');
     }
@@ -291,7 +292,7 @@ final class AttachmentService {
     $maxBytes=($enforceCustomerPolicy?$this->settings->fileUploadMaxSizeMb():20)*1048576;
     if ((int) $file['size'] <= 0 || (int) $file['size'] > $maxBytes) {
       throw new InvalidArgumentException(
-        'Each attachment must be no larger than '.($maxBytes/1048576).' MB.'
+        'Each attachment must be no larger than '.esc_html(($maxBytes/1048576)).' MB.'
       );
     }
   }

@@ -103,7 +103,7 @@ final class ProviderConfiguration {
       );
       if ($required && empty($values[$field->key()])) {
         throw new InvalidArgumentException(
-          sprintf('%s is required.', $field->label())
+          sprintf('%s is required.', esc_html($field->label()))
         );
       }
     }
@@ -163,7 +163,7 @@ final class ProviderConfiguration {
     $provider = $this->providers->findBySlug($slug);
 
     if (! $provider) {
-      throw new RuntimeException(sprintf('Provider "%s" was not found.', $slug));
+      throw new RuntimeException(sprintf('Provider "%s" was not found.', esc_html($slug)));
     }
 
     return $provider;

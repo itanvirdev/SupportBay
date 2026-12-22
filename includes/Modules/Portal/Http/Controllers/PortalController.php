@@ -817,9 +817,7 @@ final class PortalController {
       return $served;
     }
 
-    $handle = fopen($attachment->path(), 'rb');
-
-    if ($handle === false) {
+    if (! is_file($attachment->path())) {
       return $served;
     }
 
@@ -840,8 +838,7 @@ final class PortalController {
     header('Cache-Control: private, no-store, max-age=0');
     header('X-Content-Type-Options: nosniff');
 
-    fpassthru($handle);
-    fclose($handle);
+    readfile($attachment->path()); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- streams a large file without loading it into memory.
 
     $this->portal->recordAttachmentDownload($attachment->id());
 

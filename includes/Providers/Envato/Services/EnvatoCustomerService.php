@@ -42,8 +42,9 @@ final class EnvatoCustomerService {
     } catch (EnvatoException $exception) {
       $errorMessage = $exception->getMessage();
       throw new EnvatoException(
-        'Envato could not retrieve the authenticated account email: ' . $errorMessage,
+        'Envato could not retrieve the authenticated account email: ' . esc_html($errorMessage),
         0,
+        // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- previous exception object, not output.
         $exception,
       );
     }

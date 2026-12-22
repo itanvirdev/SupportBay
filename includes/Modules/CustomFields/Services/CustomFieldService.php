@@ -395,7 +395,7 @@ final class CustomFieldService {
   private function normalizeValue(CustomField $field, mixed $value): ?string {
     $raw = is_scalar($value) ? trim((string) $value) : '';
     if ($raw === '') {
-      if ($field->isRequired()) { throw new InvalidArgumentException($field->name() . ' is required.'); }
+      if ($field->isRequired()) { throw new InvalidArgumentException(esc_html($field->name()) . ' is required.'); }
       return null;
     }
     return match ($field->type()) {
@@ -403,25 +403,25 @@ final class CustomFieldService {
       CustomFieldType::TEXTAREA => sanitize_textarea_field($raw),
       CustomFieldType::NUMBER => is_numeric($raw)
         ? (string) (float) $raw
-        : throw new InvalidArgumentException($field->name() . ' must be a number.'),
+        : throw new InvalidArgumentException(esc_html($field->name()) . ' must be a number.'),
       CustomFieldType::SELECT => in_array(sanitize_text_field($raw), $field->options(), true)
         ? sanitize_text_field($raw)
-        : throw new InvalidArgumentException('Please select an available ' . $field->name() . ' option.'),
+        : throw new InvalidArgumentException('Please select an available ' . esc_html($field->name()) . ' option.'),
       CustomFieldType::CHECKBOX => rest_sanitize_boolean($value) ? '1' : '0',
       CustomFieldType::DATE => $this->normalizeDate($field, $raw),
       CustomFieldType::EMAIL => is_email($raw)
         ? sanitize_email($raw)
-        : throw new InvalidArgumentException($field->name() . ' must be a valid email address.'),
+        : throw new InvalidArgumentException(esc_html($field->name()) . ' must be a valid email address.'),
       CustomFieldType::URL => filter_var($raw, FILTER_VALIDATE_URL)
         ? esc_url_raw($raw)
-        : throw new InvalidArgumentException($field->name() . ' must be a valid URL.'),
+        : throw new InvalidArgumentException(esc_html($field->name()) . ' must be a valid URL.'),
     };
   }
 
   private function normalizeDate(CustomField $field, string $value): string {
     $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
     if (! $date || $date->format('Y-m-d') !== $value) {
-      throw new InvalidArgumentException($field->name() . ' must use the Y-m-d date format.');
+      throw new InvalidArgumentException(esc_html($field->name()) . ' must use the Y-m-d date format.');
     }
     return $value;
   }

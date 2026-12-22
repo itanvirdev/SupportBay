@@ -42,7 +42,7 @@ final class IntegrationManager {
       throw new RuntimeException(
         sprintf(
           'Integration "%s" is not registered.',
-          $slug
+          esc_html($slug)
         )
       );
     }

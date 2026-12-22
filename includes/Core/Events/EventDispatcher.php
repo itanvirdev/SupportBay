@@ -52,7 +52,7 @@ final class EventDispatcher {
     if (!$listener instanceof Listener) {
       throw new RuntimeException(sprintf(
         'Listener [%s] is not registered in the container.',
-        $listenerClass
+        esc_html($listenerClass)
       ));
     }
 

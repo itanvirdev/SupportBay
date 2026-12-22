@@ -382,7 +382,7 @@ final class CustomerService {
 
       if ($length > $maximumLength) {
         throw new InvalidArgumentException(
-          sprintf('%s is too long.', ucfirst($field))
+          esc_html(sprintf('%s is too long.', ucfirst($field)))
         );
       }
 

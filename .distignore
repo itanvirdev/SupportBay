@@ -20,7 +20,6 @@ includes/Modules/Tickets/Services/TicketSlaBreachWorker.php
 includes/Modules/Tickets/Services/TicketSlaPolicyService.php
 includes/Modules/Activities/Listeners/LogTicketSlaBreachedActivity.php
 includes/Modules/Notifications/Listeners/SendTicketSlaBreachedEmail.php
-composer.json
 composer.lock
 .distignore
 .editorconfig

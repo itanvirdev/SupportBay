@@ -57,7 +57,7 @@ abstract class Repository {
 
     if ($result === false) {
       throw new RuntimeException(
-        'Database insert failed: ' . $this->db->last_error
+        'Database insert failed: ' . esc_html($this->db->last_error)
       );
     }
 
@@ -83,7 +83,7 @@ abstract class Repository {
 
     if ($result === false) {
       throw new RuntimeException(
-        'Database update failed: ' . $this->db->last_error
+        'Database update failed: ' . esc_html($this->db->last_error)
       );
     }
 
@@ -102,7 +102,7 @@ abstract class Repository {
 
     if ($result === false) {
       throw new RuntimeException(
-        'Database delete failed: ' . $this->db->last_error
+        'Database delete failed: ' . esc_html($this->db->last_error)
       );
     }
 

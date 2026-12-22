@@ -41,8 +41,8 @@ final class DatabaseInstaller {
         throw new RuntimeException(
           sprintf(
             'Database migration failed for %s: %s',
-            $table::tableName(),
-            $wpdb->last_error,
+            esc_html($table::tableName()),
+            esc_html($wpdb->last_error),
           )
         );
       }
@@ -56,7 +56,7 @@ final class DatabaseInstaller {
         throw new RuntimeException(
           sprintf(
             'Database migration did not create %s.',
-            $table::tableName(),
+            esc_html($table::tableName()),
           )
         );
       }

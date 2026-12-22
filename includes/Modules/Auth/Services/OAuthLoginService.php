@@ -138,7 +138,7 @@ final class OAuthLoginService {
       throw new RuntimeException(
         sprintf(
           'Integration "%s" does not support OAuth login.',
-          $provider
+          esc_html($provider)
         )
       );
     }

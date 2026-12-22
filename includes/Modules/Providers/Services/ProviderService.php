@@ -32,7 +32,7 @@ final class ProviderService {
       throw new RuntimeException(
         sprintf(
           'Provider "%s" already exists.',
-          $slug
+          esc_html($slug)
         )
       );
     }

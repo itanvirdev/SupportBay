@@ -27,7 +27,7 @@ final class IntegrationRegistry {
       throw new RuntimeException(
         sprintf(
           'Integration "%s" is already registered.',
-          $slug
+          esc_html($slug)
         )
       );
     }

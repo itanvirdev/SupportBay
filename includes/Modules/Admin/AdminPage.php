@@ -198,6 +198,7 @@ final class AdminPage {
 
     foreach ($links as $linkSection => [$label, $slug]) {
       $class = $section === $linkSection ? ' class="is-active" aria-current="page"' : '';
+      // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $class is a fixed attribute string.
       echo '<a' . $class . ' href="' . esc_url(admin_url('admin.php?page=' . $slug)) . '">' . esc_html($label) . '</a>';
     }
 

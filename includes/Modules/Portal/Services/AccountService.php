@@ -62,7 +62,7 @@ final class AccountService {
     ]);
 
     if (is_wp_error($result)) {
-      throw new RuntimeException($result->get_error_message());
+      throw new RuntimeException(esc_html($result->get_error_message()));
     }
 
     return $this->account();
@@ -98,7 +98,7 @@ final class AccountService {
 
     if (! is_array($uploaded) || isset($uploaded['error'])) {
       throw new InvalidArgumentException(
-        is_array($uploaded) ? (string) $uploaded['error'] : 'The image could not be uploaded.'
+        is_array($uploaded) ? esc_html((string) $uploaded['error']) : 'The image could not be uploaded.'
       );
     }
 
@@ -161,7 +161,7 @@ final class AccountService {
 
     if ($this->length($new) < self::MIN_PASSWORD_LENGTH) {
       throw new InvalidArgumentException(
-        sprintf('The new password must be at least %d characters.', self::MIN_PASSWORD_LENGTH)
+        sprintf('The new password must be at least %d characters.', (int) self::MIN_PASSWORD_LENGTH)
       );
     }
 
