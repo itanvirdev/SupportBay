@@ -10,10 +10,12 @@ use SupportBay\Modules\AssignRules\Http\Controllers\AssignRuleController;
 use SupportBay\Modules\AssignRules\Listeners\ApplyAssignRules;
 use SupportBay\Modules\AssignRules\Repositories\AssignRuleRepository;
 use SupportBay\Modules\AssignRules\Services\AssignRuleService;
+use SupportBay\Modules\Notifications\Listeners\SendTicketCreatedEmails;
 use SupportBay\Modules\Tickets\Events\TicketCreated;
 
 final class AssignRuleServiceProvider extends ServiceProvider {
-  protected array $listeners = [TicketCreated::class => [ApplyAssignRules::class]];
+  // The new-ticket staff email runs after the assign rules so it sees the final assignee.
+  protected array $listeners = [TicketCreated::class => [ApplyAssignRules::class, SendTicketCreatedEmails::class]];
   public function register(Container $container): void {
     $container->singleton(AssignRuleRepository::class);
     $container->singleton(AssignRuleService::class);

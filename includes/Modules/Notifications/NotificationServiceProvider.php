@@ -32,9 +32,6 @@ use SupportBay\Modules\Tickets\Events\TicketResolved;
 final class NotificationServiceProvider extends ServiceProvider {
   /** @var array<class-string, array<class-string>> */
   protected array $listeners = [
-    TicketCreated::class => [
-      SendTicketCreatedEmails::class,
-    ],
     MessageCreated::class => [
       SendMessageCreatedEmail::class,
     ],

@@ -59,7 +59,11 @@ final class SendTicketCreatedEmails implements Listener {
     ) : null;
 
     if ($agentTemplate) {
-      foreach ($this->staffRecipients->forTicket($ticket) as $staffEmail) {
+      // The "assigned" email is only sent when both its preference and its template are active.
+      $assignedEmailOn = $this->preferences->allows('ticket_assigned', NotificationRecipientType::AGENT)
+        && (bool) $this->templates->find('ticket_assigned', NotificationRecipientType::AGENT)?->isActive();
+
+      foreach ($this->staffRecipients->forTicket($ticket, $assignedEmailOn) as $staffEmail) {
         $this->notifications->enqueue(new NotificationData(
           event: 'ticket_created',
           recipient: $staffEmail,

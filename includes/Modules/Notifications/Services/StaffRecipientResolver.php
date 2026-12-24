@@ -26,13 +26,13 @@ final class StaffRecipientResolver {
   }
 
   /** @return string[] */
-  public function forTicket(Ticket $ticket): array {
+  public function forTicket(Ticket $ticket, bool $agentAlreadyNotified = false): array {
     $current = $this->tickets->find($ticket->id()) ?? $ticket;
     $emails = [];
     $agentId = $current->assignedAgentId();
     $agent = $agentId !== null ? $this->staffUser($agentId) : null;
 
-    if ($agent) {
+    if ($agent && ! $agentAlreadyNotified) {
       $emails[] = (string) $agent->user_email;
     }
 
@@ -48,7 +48,8 @@ final class StaffRecipientResolver {
 
     $emails = $this->unique($emails);
 
-    if ($emails === []) {
+    // An agent who already received the "assigned to you" email needs no second one.
+    if ($emails === [] && ! ($agent && $agentAlreadyNotified)) {
       $emails = $this->unique([(string) get_option('admin_email')]);
     }
 
