@@ -363,6 +363,21 @@ input.sbay-ant-select-input:focus {
 	.sbay-filter-search {
 		flex-basis: 100%;
 	}
+	// Active / Inactive / Closed / All share one full-width row.
+	.sbay-ticket-filters .sbay-ant-radio-group {
+		display: flex;
+		flex: 1 1 100%;
+		flex-wrap: nowrap;
+		width: 100%;
+		.sbay-ant-radio-button-wrapper {
+			flex: 1 1 0;
+			min-width: 0;
+			padding-inline: 4px;
+			text-align: center;
+			white-space: nowrap;
+			font-size: 13px;
+		}
+	}
 }
 
 // "Other Tickets" card in the staff sidebar: left-aligned wrapping titles in the text color, rows split by dividers.

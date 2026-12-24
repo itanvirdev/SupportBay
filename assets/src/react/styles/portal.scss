@@ -558,20 +558,34 @@ body {
 		.sbay-portal-layout > .sbay-ant-layout-header .sbay-portal-container {
 			gap: 8px !important;
 		}
-		.sbay-portal-layout .sbay-portal-container > a {
+		.sbay-portal-layout > header .sbay-portal-container > a,
+		.sbay-portal-layout > .sbay-ant-layout-header .sbay-portal-container > a {
 			flex: 0 1 auto;
 			min-width: 0;
 			max-width: 38%;
 		}
-		.sbay-portal-layout .sbay-portal-container > a img {
+		.sbay-portal-layout > header .sbay-portal-container > a img,
+		.sbay-portal-layout > .sbay-ant-layout-header .sbay-portal-container > a img {
 			max-width: 100%;
 			object-fit: contain;
 			object-position: left center;
 		}
+		.sbay-portal-layout > header .sbay-portal-container > div,
+		.sbay-portal-layout > .sbay-ant-layout-header .sbay-portal-container > div {
+			flex: 0 0 auto;
+		}
+		// antd lays horizontal menu items out as inline-blocks, which wrap: make it a real flex row.
 		.sbay-portal-menu.sbay-ant-menu {
+			display: flex;
+			flex: 0 0 auto !important;
 			flex-wrap: nowrap;
+			width: max-content;
 			border-bottom: 0;
 			line-height: 46px;
+			&::before,
+			&::after {
+				display: none;
+			}
 			.sbay-ant-menu-item {
 				padding-inline: 6px;
 				font-size: 13px;
