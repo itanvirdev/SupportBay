@@ -553,12 +553,28 @@ body {
 		.sbay-portal-logo {
 			height: 28px !important;
 		}
-		// Home and Tickets stay on one line.
+		// Home, Tickets and Purchases stay on one line inside the header.
+		.sbay-portal-layout > header .sbay-portal-container,
+		.sbay-portal-layout > .sbay-ant-layout-header .sbay-portal-container {
+			gap: 8px !important;
+		}
+		.sbay-portal-layout .sbay-portal-container > a {
+			flex: 0 1 auto;
+			min-width: 0;
+			max-width: 38%;
+		}
+		.sbay-portal-layout .sbay-portal-container > a img {
+			max-width: 100%;
+			object-fit: contain;
+			object-position: left center;
+		}
 		.sbay-portal-menu.sbay-ant-menu {
 			flex-wrap: nowrap;
 			border-bottom: 0;
+			line-height: 46px;
 			.sbay-ant-menu-item {
-				padding-inline: 10px;
+				padding-inline: 6px;
+				font-size: 13px;
 				white-space: nowrap;
 			}
 		}

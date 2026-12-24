@@ -98,11 +98,13 @@ final class AssignRuleService {
     return $result;
   }
 
-  /** Apply active rules in ID order. Only the first assignment rule claims the ticket. */
+  /** Apply active rules, category-specific rules first and all-category fallbacks last (ID order within each group). Only the first assignment rule claims the ticket. */
   public function applyToTicket(Ticket $ticket): void {
     $assigned = $ticket->assignedAgentId() !== null;
     $prioritized = false;
-    foreach ($this->repository->active() as $rule) {
+    $rules = $this->repository->active();
+    usort($rules, static fn(AssignRule $a, AssignRule $b): int => (int) $a->appliesToAllCategories() <=> (int) $b->appliesToAllCategories() ?: $a->id() <=> $b->id());
+    foreach ($rules as $rule) {
       if (! $rule->matchesCategory($ticket->categoryId())) { continue; }
       if ($rule->type() === AssignRuleType::NOTIFY) {
         $this->notify($rule, $ticket);

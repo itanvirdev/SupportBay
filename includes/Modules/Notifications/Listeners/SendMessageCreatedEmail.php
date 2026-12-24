@@ -15,6 +15,7 @@ use SupportBay\Modules\Messages\Repositories\MessageRepository;
 use SupportBay\Modules\Notifications\Data\NotificationData;
 use SupportBay\Modules\Notifications\Enums\NotificationRecipientType;
 use SupportBay\Modules\Notifications\Services\NotificationService;
+use SupportBay\Modules\Notifications\Services\StaffRecipientResolver;
 use SupportBay\Modules\Notifications\Services\NotificationPreferenceService;
 use SupportBay\Modules\Notifications\Services\NotificationTemplateService;
 use SupportBay\Modules\Tickets\Services\TicketService;
@@ -29,6 +30,7 @@ final class SendMessageCreatedEmail implements Listener {
     private readonly MessageRepository $messages,
     private readonly WordPressUserRepository $users,
     private readonly GeneralSettingsService $settings,
+    private readonly StaffRecipientResolver $staffRecipients,
   ) {
   }
 
@@ -56,7 +58,7 @@ final class SendMessageCreatedEmail implements Listener {
       return;
     }
 
-    $recipient = (string) get_option('admin_email');
+    $recipients = $this->staffRecipients->forTicket($ticket);
     $eventKey = 'customer_reply';
     $recipientType = NotificationRecipientType::AGENT;
     $customerName = '';
@@ -77,7 +79,7 @@ final class SendMessageCreatedEmail implements Listener {
         return;
       }
 
-      $recipient = (string) $user->user_email;
+      $recipients = [(string) $user->user_email];
       $eventKey = 'ticket_reply';
       $recipientType = NotificationRecipientType::CUSTOMER;
       $customerName = (string) $user->display_name;
@@ -109,16 +111,18 @@ final class SendMessageCreatedEmail implements Listener {
       return;
     }
 
-    $this->notifications->enqueue(new NotificationData(
-      event: $eventKey,
-      recipient: $recipient,
-      subject: $template->subject,
-      content: $template->htmlContent,
-      headers: ['Content-Type: text/html; charset=UTF-8'],
-      metadata: [
-        'ticket_id'  => $ticket->id(),
-        'message_id' => $message->id(),
-      ],
-    ));
+    foreach ($recipients as $recipient) {
+      $this->notifications->enqueue(new NotificationData(
+        event: $eventKey,
+        recipient: $recipient,
+        subject: $template->subject,
+        content: $template->htmlContent,
+        headers: ['Content-Type: text/html; charset=UTF-8'],
+        metadata: [
+          'ticket_id'  => $ticket->id(),
+          'message_id' => $message->id(),
+        ],
+      ));
+    }
   }
 }

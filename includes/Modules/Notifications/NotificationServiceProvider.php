@@ -20,6 +20,7 @@ use SupportBay\Modules\Notifications\Repositories\NotificationTemplateRepository
 use SupportBay\Modules\Notifications\Services\EmailLayout;
 use SupportBay\Modules\Notifications\Services\NotificationPreferenceService;
 use SupportBay\Modules\Notifications\Services\NotificationService;
+use SupportBay\Modules\Notifications\Services\StaffRecipientResolver;
 use SupportBay\Modules\Notifications\Services\NotificationTemplateService;
 use SupportBay\Modules\Notifications\Templates\DefaultNotificationTemplates;
 use SupportBay\Modules\Tickets\Events\TicketCreated;
@@ -65,6 +66,7 @@ final class NotificationServiceProvider extends ServiceProvider {
     $container->singleton(NotificationTemplateService::class);
     $container->singleton(NotificationPreferenceService::class);
     $container->singleton(DefaultNotificationTemplates::class);
+    $container->singleton(StaffRecipientResolver::class);
     $container->singleton(SendTicketCreatedEmails::class);
     $container->singleton(SendTicketLifecycleEmail::class);
     $container->singleton(SendTicketAssignedEmail::class);

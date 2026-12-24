@@ -14,6 +14,7 @@ use SupportBay\Modules\Customers\Repositories\WordPressUserRepository;
 use SupportBay\Modules\Notifications\Data\NotificationData;
 use SupportBay\Modules\Notifications\Enums\NotificationRecipientType;
 use SupportBay\Modules\Notifications\Services\NotificationService;
+use SupportBay\Modules\Notifications\Services\StaffRecipientResolver;
 use SupportBay\Modules\Notifications\Services\NotificationPreferenceService;
 use SupportBay\Modules\Notifications\Services\NotificationTemplateService;
 use SupportBay\Modules\Tickets\Events\TicketCreated;
@@ -29,6 +30,7 @@ final class SendTicketCreatedEmails implements Listener {
     private readonly WeekendHolidaySettingsService $availability,
     private readonly AuthService $auth,
     private readonly GeneralSettingsService $settings,
+    private readonly StaffRecipientResolver $staffRecipients,
   ) {
   }
 
@@ -57,14 +59,16 @@ final class SendTicketCreatedEmails implements Listener {
     ) : null;
 
     if ($agentTemplate) {
-      $this->notifications->enqueue(new NotificationData(
-        event: 'ticket_created',
-        recipient: (string) get_option('admin_email'),
-        subject: $agentTemplate->subject,
-        content: $agentTemplate->htmlContent,
-        headers: ['Content-Type: text/html; charset=UTF-8'],
-        metadata: ['ticket_id' => $ticket->id()],
-      ));
+      foreach ($this->staffRecipients->forTicket($ticket) as $staffEmail) {
+        $this->notifications->enqueue(new NotificationData(
+          event: 'ticket_created',
+          recipient: $staffEmail,
+          subject: $agentTemplate->subject,
+          content: $agentTemplate->htmlContent,
+          headers: ['Content-Type: text/html; charset=UTF-8'],
+          metadata: ['ticket_id' => $ticket->id()],
+        ));
+      }
     }
 
     if (! $ticket->hasCustomer()) {

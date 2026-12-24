@@ -47,6 +47,8 @@ final class GeneralSettingsService {
       'disable_registration_form'=>$disabled,
       'disable_guest_ticket_creation'=>(bool)($settings['disable_guest_ticket_creation']??true),
       'allow_shared_purchase_codes'=>(bool)($settings['allow_shared_purchase_codes']??true),
+      'staff_email_admin_copy'=>(bool)($settings['staff_email_admin_copy']??true),
+      'staff_email_manager_copy_assigned'=>(bool)($settings['staff_email_manager_copy_assigned']??false),
       'client_user_default_role'=>$role,
       'role_options'=>$this->roleOptions(),
       'support_portal_page_id'=>$pageId,
@@ -111,6 +113,8 @@ final class GeneralSettingsService {
 
     return get_role($role) ? $role : 'subscriber';
   }
+  public function adminCopiedOnStaffEmails(): bool { return (bool)($this->repository->all()['staff_email_admin_copy']??true); }
+  public function managersCopiedOnAssigned(): bool { return (bool)($this->repository->all()['staff_email_manager_copy_assigned']??false); }
   public function sharedPurchaseCodesAllowed(): bool { return (bool)($this->repository->all()['allow_shared_purchase_codes']??true); }
   public function guestTicketCreationEnabled(): bool { return !(bool)($this->repository->all()['disable_guest_ticket_creation']??true); }
   /** @return array{enabled:bool,site_key:string,secret_key:string,show_login:bool,show_registration:bool,show_guest_ticket:bool} */
@@ -213,6 +217,11 @@ final class GeneralSettingsService {
     }
     if (array_key_exists('allow_shared_purchase_codes', $data)) {
       $settings['allow_shared_purchase_codes'] = filter_var($data['allow_shared_purchase_codes'], FILTER_VALIDATE_BOOL);
+    }
+    foreach (['staff_email_admin_copy', 'staff_email_manager_copy_assigned'] as $staffEmailKey) {
+      if (array_key_exists($staffEmailKey, $data)) {
+        $settings[$staffEmailKey] = filter_var($data[$staffEmailKey], FILTER_VALIDATE_BOOL);
+      }
     }
     if (array_key_exists('disable_guest_ticket_creation', $data)) {
       $settings['disable_guest_ticket_creation'] = filter_var($data['disable_guest_ticket_creation'], FILTER_VALIDATE_BOOL);
